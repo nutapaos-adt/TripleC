@@ -185,6 +185,54 @@
 
   .form-actions{display:flex;gap:var(--space-3);align-items:center;}
 
+  /* Reset-password card */
+  .reset-pw-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;}
+  .reset-pw-row .txt p{color:var(--color-neutral-700);margin-top:2px;font-size:12.5px;}
+
+  /* Radio card (Nurse/Admin-decision pattern reused per DESIGN.md 3.4) */
+  .radio-cards{display:flex;flex-direction:column;gap:var(--space-3);}
+  .radio-card{position:relative;border:2px solid var(--color-neutral-300);background:var(--color-neutral-100);border-radius:var(--radius-md);padding:var(--space-4);cursor:pointer;display:block;}
+  .radio-card input[type="radio"]{position:absolute;top:var(--space-4);right:var(--space-4);width:18px;height:18px;accent-color:var(--color-primary-700);cursor:pointer;}
+  .radio-card .rc-title{font-size:14.5px;font-weight:700;color:var(--color-neutral-900);margin-bottom:4px;padding-right:var(--space-6);}
+  .radio-card .rc-desc{font-size:12.5px;line-height:18px;color:var(--color-neutral-700);}
+  .radio-card:hover{border-color:var(--color-primary-500);}
+  .radio-card.selected{border-color:var(--color-primary-700);background:var(--color-primary-100);}
+  .radio-card.selected .rc-title{color:var(--color-primary-700);}
+
+  /* Modal overlay */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(34,32,26,0.45);
+    align-items:center;justify-content:center;padding:var(--space-5);z-index:100;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-box{
+    background:var(--color-surface);border:1px solid var(--color-neutral-200);
+    border-radius:var(--radius-lg);box-shadow:var(--shadow-md);
+    padding:var(--space-6);max-width:480px;width:100%;max-height:90vh;overflow-y:auto;
+  }
+  .modal-box h2{margin-bottom:var(--space-1);}
+  .modal-box .modal-desc{color:var(--color-neutral-500);font-size:12.5px;margin-bottom:var(--space-5);}
+  .modal-actions{display:flex;gap:var(--space-3);align-items:center;margin-top:var(--space-6);}
+
+  .temp-pw-box{
+    background:var(--color-primary-50);border:1px dashed var(--color-primary-300);
+    border-radius:var(--radius-md);padding:var(--space-4);text-align:center;margin-bottom:var(--space-4);
+  }
+  .temp-pw-box .pw-value{
+    font-family:'Sarabun',monospace;font-size:20px;font-weight:700;letter-spacing:.04em;
+    color:var(--color-primary-700);background:var(--color-surface);
+    border:1px solid var(--color-primary-300);border-radius:var(--radius-sm);
+    padding:8px 14px;display:inline-block;margin-top:var(--space-2);
+  }
+  .modal-note{font-size:12.5px;line-height:18px;color:var(--color-neutral-700);margin-top:var(--space-3);}
+  .modal-success{
+    display:flex;gap:var(--space-3);align-items:flex-start;
+    background:var(--color-success-tint);border:1px solid var(--color-success);
+    border-radius:var(--radius-md);padding:var(--space-4);
+  }
+  .modal-success .ico{color:var(--color-success);font-size:18px;flex-shrink:0;}
+  .modal-success strong{color:var(--color-success);}
+
   @media (max-width:860px){
     .app-shell{flex-direction:column;}
     .sidebar{
@@ -286,8 +334,78 @@
           <a class="btn btn-secondary" href="admin-users-list.html">ยกเลิก</a>
         </div>
       </form>
+
+      <div class="card">
+        <h2>รีเซ็ตรหัสผ่าน</h2>
+        <p class="card-desc">ใช้เมื่อผู้ใช้งานลืมรหัสผ่านหรือต้องการให้ตั้งรหัสผ่านใหม่ — การกระทำนี้ไม่กระทบสิทธิ์หรือแผนกของผู้ใช้งาน</p>
+        <div class="reset-pw-row">
+          <div class="txt">
+            <div style="font-weight:600;font-size:14px;">นางสาวสุภาพร วงศ์เจริญ</div>
+            <p>supaporn.w@hospital.go.th</p>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="openResetModal()">รีเซ็ตรหัสผ่าน</button>
+        </div>
+      </div>
     </div>
   </main>
+</div>
+
+<!-- ============ RESET PASSWORD MODAL ============ -->
+<div class="modal-overlay" id="resetModalOverlay" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modal-box">
+
+    <!-- Step 1: choose option -->
+    <div id="resetStepChoose">
+      <h2 id="resetModalTitle">รีเซ็ตรหัสผ่าน</h2>
+      <p class="modal-desc">เลือกวิธีรีเซ็ตรหัสผ่านสำหรับ นางสาวสุภาพร วงศ์เจริญ (supaporn.w@hospital.go.th)</p>
+
+      <div class="radio-cards">
+        <label class="radio-card selected" data-value="temp" onclick="selectResetOption(this)">
+          <input type="radio" name="reset_option" value="temp" checked>
+          <div class="rc-title">สุ่มรหัสผ่านชั่วคราวให้ทันที</div>
+          <div class="rc-desc">ระบบจะสุ่มรหัสผ่านชั่วคราวให้ทันที แอดมินต้องนำรหัสนี้ไปแจ้งผู้ใช้งานเองโดยตรง และผู้ใช้งานจะถูกบังคับให้เปลี่ยนรหัสผ่านทันทีในการเข้าสู่ระบบครั้งถัดไป</div>
+        </label>
+        <label class="radio-card" data-value="link" onclick="selectResetOption(this)">
+          <input type="radio" name="reset_option" value="link">
+          <div class="rc-title">ส่งลิงก์ตั้งรหัสผ่านใหม่ไปยังอีเมลผู้ใช้</div>
+          <div class="rc-desc">ระบบจะส่งอีเมลพร้อมลิงก์สำหรับตั้งรหัสผ่านใหม่ไปยังอีเมลที่ลงทะเบียนไว้ ลิงก์นี้จะหมดอายุภายในเวลาที่กำหนด และผู้ใช้งานเป็นผู้ตั้งรหัสผ่านใหม่ด้วยตนเอง (ขั้นตอนเดียวกับหน้า "ตั้งรหัสผ่านใหม่")</div>
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="confirmReset()">ยืนยันรีเซ็ตรหัสผ่าน</button>
+        <button type="button" class="btn btn-secondary" onclick="closeResetModal()">ยกเลิก</button>
+      </div>
+    </div>
+
+    <!-- Step 2a: temp password result -->
+    <div id="resetResultTemp" style="display:none;">
+      <h2>สร้างรหัสผ่านชั่วคราวแล้ว</h2>
+      <p class="modal-desc">สำหรับ นางสาวสุภาพร วงศ์เจริญ (supaporn.w@hospital.go.th)</p>
+      <div class="temp-pw-box">
+        <div style="font-size:12.5px;color:var(--color-neutral-700);">รหัสผ่านชั่วคราว</div>
+        <div class="pw-value">Tc9x-Kp42</div>
+      </div>
+      <p class="modal-note">กรุณาส่งต่อรหัสนี้ให้ผู้ใช้ด้วยช่องทางที่ปลอดภัย และระบบจะบังคับให้เปลี่ยนรหัสผ่านในการเข้าสู่ระบบครั้งถัดไป</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="closeResetModal()">เสร็จสิ้น</button>
+      </div>
+    </div>
+
+    <!-- Step 2b: reset link sent result -->
+    <div id="resetResultLink" style="display:none;">
+      <h2>ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว</h2>
+      <p class="modal-desc">สำหรับ นางสาวสุภาพร วงศ์เจริญ (supaporn.w@hospital.go.th)</p>
+      <div class="modal-success">
+        <span class="ico">&#10003;</span>
+        <span><strong>ส่งอีเมลสำเร็จ</strong> — เราได้ส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปยังอีเมลของผู้ใช้งานแล้ว ลิงก์นี้จะหมดอายุภายใน 60 นาที และผู้ใช้งานจะเป็นผู้ตั้งรหัสผ่านใหม่ด้วยตนเอง</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="closeResetModal()">เสร็จสิ้น</button>
+      </div>
+    </div>
+
+  </div>
 </div>
 
 <script>
@@ -302,6 +420,43 @@
     var info = map[sel.value];
     preview.innerHTML = '<span class="chip ' + info.chipClass + '"><span class="chip-dot"></span>' + info.label + '</span>';
   }
+
+  var resetSelectedOption = 'temp';
+
+  function openResetModal(){
+    document.getElementById('resetStepChoose').style.display = 'block';
+    document.getElementById('resetResultTemp').style.display = 'none';
+    document.getElementById('resetResultLink').style.display = 'none';
+    document.getElementById('resetModalOverlay').classList.add('open');
+  }
+
+  function closeResetModal(){
+    document.getElementById('resetModalOverlay').classList.remove('open');
+  }
+
+  function selectResetOption(card){
+    var cards = document.querySelectorAll('#resetStepChoose .radio-card');
+    cards.forEach(function(c){ c.classList.remove('selected'); });
+    card.classList.add('selected');
+    card.querySelector('input[type="radio"]').checked = true;
+    resetSelectedOption = card.getAttribute('data-value');
+  }
+
+  function confirmReset(){
+    document.getElementById('resetStepChoose').style.display = 'none';
+    if (resetSelectedOption === 'temp') {
+      document.getElementById('resetResultTemp').style.display = 'block';
+    } else {
+      document.getElementById('resetResultLink').style.display = 'block';
+    }
+  }
+
+  document.getElementById('resetModalOverlay').addEventListener('click', function(e){
+    if (e.target === this) { closeResetModal(); }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { closeResetModal(); }
+  });
 </script>
 </body>
 </html>

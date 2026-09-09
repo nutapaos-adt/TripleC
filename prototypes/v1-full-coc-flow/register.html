@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ลงทะเบียน — Chira Continuity Care</title>
+<style>
+  :root{
+    --color-primary-900:#212B1C;
+    --color-primary-800:#2C3A22;
+    --color-primary-700:#3C4D2A;
+    --color-primary-600:#4C5F35;
+    --color-primary-500:#62784A;
+    --color-primary-300:#AAB994;
+    --color-primary-100:#E9EDDF;
+    --color-primary-50:#F5F6EF;
+
+    --color-neutral-900:#22201A;
+    --color-neutral-700:#4A4739;
+    --color-neutral-500:#7C7863;
+    --color-neutral-300:#C9C4AD;
+    --color-neutral-200:#DEDAC6;
+    --color-neutral-100:#F1EEE0;
+    --color-surface:#FFFFFF;
+
+    --color-accent-blue:#3E7CA6;
+    --color-accent-gold:#C9932E;
+
+    --color-risk:#B23B2C;
+    --color-risk-tint:#F7E7E2;
+    --color-warning:#C2891F;
+    --color-warning-tint:#FBF0DC;
+    --color-success:#3E8E49;
+    --color-success-tint:#E5F2E4;
+
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px;
+    --space-12:48px; --space-16:64px;
+
+    --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-pill:999px;
+    --shadow-sm:0 1px 2px rgba(34,32,26,0.06);
+    --shadow-md:0 1px 2px rgba(34,32,26,0.06), 0 4px 14px rgba(34,32,26,0.08);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',system-ui,sans-serif;
+    background:var(--color-primary-50);
+    color:var(--color-neutral-900);
+    font-size:14px;
+    line-height:22px;
+    min-height:100vh;
+  }
+  h1,h2,h3{margin:0;}
+  h1{font-size:24px;line-height:32px;font-weight:700;}
+  p{margin:0;}
+  a{color:var(--color-primary-700);}
+  :focus-visible{outline:3px solid var(--color-primary-700);outline-offset:2px;}
+
+  .auth-shell{
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;padding:var(--space-6);
+  }
+  .auth-card{
+    background:var(--color-surface);
+    border:1px solid var(--color-neutral-200);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-md);
+    padding:var(--space-8);
+    width:100%;max-width:460px;
+  }
+  .auth-brand{display:flex;flex-direction:column;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6);text-align:center;}
+  .logo-mark{position:relative;width:64px;height:52px;}
+  .logo-mark span{position:absolute;top:0;width:34px;height:34px;border-radius:50%;border:4px solid;background:transparent;}
+  .logo-mark span.r1{left:0;border-color:var(--color-accent-blue);}
+  .logo-mark span.r2{left:15px;border-color:var(--color-primary-500);}
+  .logo-mark span.r3{left:30px;border-color:var(--color-accent-gold);}
+  .auth-brand .brand-name{font-weight:800;font-size:19px;letter-spacing:.02em;color:var(--color-primary-900);}
+  .auth-brand .brand-sub{font-size:12.5px;color:var(--color-neutral-500);}
+
+  .auth-head{text-align:center;margin-bottom:var(--space-6);}
+  .auth-head .lead{margin-top:var(--space-1);color:var(--color-neutral-700);font-size:13px;}
+
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:var(--space-5);}
+  .field label{font-size:12.5px;font-weight:600;color:var(--color-neutral-700);}
+  .field .hint{font-size:11.5px;color:var(--color-neutral-500);}
+  input[type=email],input[type=password],input[type=text],select{
+    background:var(--color-neutral-100);
+    border:1px solid var(--color-neutral-300);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+    font-size:14px;font-family:inherit;color:var(--color-neutral-900);
+    width:100%;
+  }
+  input:focus,select:focus{
+    outline:2px solid var(--color-primary-700);outline-offset:1px;
+    border-color:var(--color-primary-700);background:#fff;
+  }
+  .field.has-error input{border-color:var(--color-risk);background:var(--color-risk-tint);}
+  .error-text{font-size:11.5px;color:var(--color-risk);margin-top:2px;font-weight:600;}
+
+  .role-note{
+    display:flex;gap:var(--space-3);align-items:flex-start;
+    background:var(--color-primary-100);
+    border-radius:var(--radius-md);
+    padding:var(--space-4);
+    margin-bottom:var(--space-5);
+    font-size:12.5px;line-height:18px;
+    color:var(--color-primary-800);
+  }
+  .role-note .ico{font-size:16px;line-height:1;flex-shrink:0;color:var(--color-primary-700);}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
+    font-family:inherit;font-size:14px;font-weight:700;
+    border-radius:var(--radius-md);padding:12px 20px;
+    border:1px solid transparent;cursor:pointer;text-decoration:none;
+    line-height:20px;width:100%;
+  }
+  .btn-primary{background:var(--color-primary-700);color:#fff;}
+  .btn-primary:hover{background:var(--color-primary-600);}
+  .btn:focus-visible{outline:3px solid var(--color-primary-700);outline-offset:2px;}
+
+  .auth-links{margin-top:var(--space-5);text-align:center;}
+  .auth-links a{font-size:13px;font-weight:600;text-decoration:none;}
+  .auth-links a:hover{text-decoration:underline;}
+  .auth-links .muted{color:var(--color-neutral-700);font-weight:400;}
+</style>
+</head>
+<body>
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="logo-mark" aria-hidden="true"><span class="r1"></span><span class="r2"></span><span class="r3"></span></div>
+      <div class="brand-name">TRIPLE C</div>
+      <div class="brand-sub">Chira Continuity Care — ระบบติดตามเยี่ยมบ้านและดูแลต่อเนื่อง</div>
+    </div>
+
+    <div class="auth-head">
+      <h1>ลงทะเบียน</h1>
+      <p class="lead">สร้างบัญชีผู้ใช้งานสำหรับบุคลากรของโรงพยาบาล</p>
+    </div>
+
+    <form onsubmit="event.preventDefault(); alert('ต้นแบบนี้เป็นไฟล์ตัวอย่างแบบสถิต — ในระบบจริงจะพาไปยังหน้าเข้าสู่ระบบพร้อมข้อความยืนยันการลงทะเบียนสำเร็จ');">
+      <div class="field">
+        <label for="fullname">ชื่อ-นามสกุล</label>
+        <input type="text" id="fullname" placeholder="เช่น นางสาวสุภาพร วงศ์เจริญ" required>
+      </div>
+      <div class="field">
+        <label for="email">อีเมล</label>
+        <input type="email" id="email" placeholder="เช่น supaporn.w@hospital.go.th" required>
+        <span class="hint">ใช้อีเมลของโรงพยาบาลในการลงทะเบียน</span>
+      </div>
+      <div class="field">
+        <label for="department">แผนก/หน่วยงาน</label>
+        <select id="department" required>
+          <option value="" selected disabled>เลือกแผนก/หน่วยงาน</option>
+          <option value="ward_female">หอผู้ป่วยหญิง</option>
+          <option value="ward_male">หอผู้ป่วยชาย</option>
+          <option value="icu">หอผู้ป่วยหนัก</option>
+          <option value="er">ห้องฉุกเฉิน</option>
+          <option value="opd">แผนกตรวจโรคผู้ป่วยนอก</option>
+          <option value="health_promotion">แผนกส่งเสริมสุขภาพและเวชกรรมป้องกัน</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="position">ตำแหน่ง</label>
+        <select id="position" required>
+          <option value="" selected disabled>เลือกตำแหน่ง</option>
+          <option value="head">หัวหน้าหอผู้ป่วย/หัวหน้าแผนก</option>
+          <option value="nurse">พยาบาล</option>
+          <option value="nurse_aide">ผู้ช่วยพยาบาล</option>
+          <option value="nursing_support">พนักงานช่วยการพยาบาล</option>
+          <option value="other">เจ้าหน้าที่อื่นๆ</option>
+        </select>
+        <span class="hint">ใช้เป็นข้อมูลประกอบให้แอดมินพิจารณาปรับสิทธิ์การใช้งาน — ไม่ได้กำหนดสิทธิ์ทันทีที่ลงทะเบียน</span>
+      </div>
+      <div class="field">
+        <label for="password">รหัสผ่าน</label>
+        <input type="password" id="password" placeholder="อย่างน้อย 8 ตัวอักษร" required minlength="8">
+      </div>
+      <div class="field">
+        <label for="password_confirm">ยืนยันรหัสผ่าน</label>
+        <input type="password" id="password_confirm" placeholder="พิมพ์รหัสผ่านอีกครั้ง" required minlength="8">
+      </div>
+
+      <div class="role-note">
+        <span class="ico">&#8505;</span>
+        <span>บัญชีใหม่จะเริ่มต้นด้วยสิทธิ์ <strong>"พยาบาล/เจ้าหน้าที่หอผู้ป่วย"</strong> เสมอ ไม่ว่าจะเลือกตำแหน่งใด — แอดมินจะเป็นผู้พิจารณาปรับสิทธิ์ (เช่น สิทธิ์แอดมินสำหรับหัวหน้าหอผู้ป่วย) ภายหลังจากหน้าจัดการผู้ใช้งาน</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary">ลงทะเบียน</button>
+
+      <div class="auth-links">
+        <span class="muted">มีบัญชีอยู่แล้ว? <a href="login.html">เข้าสู่ระบบ</a></span>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+</html>
