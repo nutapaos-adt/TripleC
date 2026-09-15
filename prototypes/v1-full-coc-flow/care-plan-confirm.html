@@ -46,8 +46,6 @@
     --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-pill:999px;
     --shadow-sm:0 1px 2px rgba(34,32,26,0.06);
     --shadow-md:0 1px 2px rgba(34,32,26,0.06), 0 4px 14px rgba(34,32,26,0.08);
-
-    --sidebar-width:248px;
   }
 
   *{box-sizing:border-box;}
@@ -78,77 +76,39 @@
   .app-shell{display:flex;min-height:100vh;}
 
   .sidebar{
-    width:var(--sidebar-width);
-    flex:0 0 var(--sidebar-width);
-    background:linear-gradient(180deg,var(--color-primary-900) 0%, var(--color-primary-800) 100%);
-    color:var(--color-neutral-100);
-    display:flex;
-    flex-direction:column;
-    position:fixed;
-    top:0;left:0;bottom:0;
-    overflow-y:auto;
+    width:250px;flex-shrink:0;
+    background:linear-gradient(180deg,var(--color-primary-900),var(--color-primary-800));
+    color:#EDE9DA;display:flex;flex-direction:column;
+    position:sticky;top:0;height:100vh;z-index:10;
   }
+  .sidebar-brand{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);}
+  .brand-text strong{display:block;font-size:18px;font-weight:800;letter-spacing:.5px;color:#F4F8FA;}
+  .brand-text span{display:block;font-size:11.5px;color:#C7CBB8;margin-top:2px;}
 
-  .sidebar-brand{
-    display:flex;
-    align-items:center;
-    gap:var(--space-3);
-    padding:var(--space-5) var(--space-5) var(--space-4);
-    border-bottom:1px solid rgba(241,238,224,0.12);
-  }
-  .brand-mark{
-    width:36px;height:36px;border-radius:50%;
-    background:radial-gradient(circle at 35% 35%, var(--color-accent-gold), var(--color-primary-700) 65%);
-    flex:0 0 36px;
-    box-shadow:inset 0 0 0 2px rgba(255,255,255,0.15);
-  }
-  .brand-text{line-height:1.2;}
-  .brand-text strong{display:block;font-size:15px;color:#F6F4EA;}
-  .brand-text span{display:block;font-size:11px;color:var(--color-primary-300);letter-spacing:.02em;}
-
-  .nav{flex:1;padding:var(--space-4) var(--space-3);}
+  .nav{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:4px;}
   .nav-group-label{
-    font-size:11.5px;
-    font-weight:600;
-    letter-spacing:.04em;
-    color:var(--color-primary-300);
-    padding:var(--space-4) var(--space-3) var(--space-2);
+    padding:14px 12px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--color-primary-300);font-weight:700;
   }
   .nav a{
-    display:flex;
-    align-items:center;
-    gap:var(--space-3);
-    padding:var(--space-3) var(--space-3);
-    border-radius:var(--radius-md);
-    color:#EAE8DA;
-    text-decoration:none;
-    font-size:14px;
-    margin-bottom:2px;
+    display:flex;align-items:center;gap:10px;
+    padding:11px 12px;border-radius:var(--radius-md);
+    color:#DCD9C8;text-decoration:none;font-size:14px;font-weight:600;
+    border-left:3px solid transparent;
   }
-  .nav a .ico{
-    width:20px;height:20px;flex:0 0 20px;
-    display:inline-flex;align-items:center;justify-content:center;
-    font-size:14px;
-  }
-  .nav a:hover{background:rgba(170,185,148,0.14);}
+  .nav a svg{width:18px;height:18px;flex-shrink:0;}
+  .nav a:hover{background:rgba(255,255,255,0.06);}
   .nav a.active{
-    background:rgba(60,77,42,0.55);
-    color:#fff;
+    background:rgba(60,77,42,0.38);color:#FFFFFF;border-left-color:var(--color-primary-300);
     font-weight:600;
-    box-shadow:inset 3px 0 0 var(--color-accent-gold);
   }
-  .nav a.sub{padding-left:var(--space-8);font-size:13px;}
 
-  .sidebar-footer{
-    padding:var(--space-4) var(--space-5);
-    border-top:1px solid rgba(241,238,224,0.12);
-    font-size:12.5px;
-    color:var(--color-primary-300);
-  }
-  .sidebar-footer strong{display:block;color:#F1EEE0;font-size:13.5px;font-weight:600;}
+  .sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;}
+  .user-avatar{width:34px;height:34px;border-radius:50%;background:var(--color-primary-500);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0;}
+  .sidebar-footer .user-name{font-size:12.5px;font-weight:700;color:#F1EEE0;}
+  .sidebar-footer .user-role{font-size:11px;color:#B7BBA5;}
 
   .main{
-    margin-left:var(--sidebar-width);
     flex:1;
     min-width:0;
     padding:var(--space-8) var(--space-8) var(--space-16);
@@ -490,28 +450,15 @@
   /* ---------- Responsive ---------- */
   @media (max-width:860px){
     .app-shell{flex-direction:column;}
-    .sidebar{
-      position:relative;
-      width:100%;
-      flex:0 0 auto;
-      flex-direction:row;
-      overflow-x:auto;
-      overflow-y:visible;
-      align-items:center;
-    }
-    .sidebar-brand{border-bottom:none;border-right:1px solid rgba(241,238,224,0.12);flex:0 0 auto;}
-    .nav{
-      display:flex;
-      flex:1;
-      padding:var(--space-2);
-      gap:4px;
-      overflow-x:auto;
-    }
+    .sidebar{width:100%;height:auto;position:sticky;top:0;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 10px;gap:8px;}
+    .sidebar-brand{border-bottom:none;padding:4px 12px;border-right:1px solid rgba(255,255,255,0.1);flex-shrink:0;}
+    .brand-text span{display:none;}
+    .nav{flex-direction:row;padding:0;gap:6px;overflow-x:auto;}
     .nav-group-label{display:none;}
-    .nav a{white-space:nowrap;margin-bottom:0;}
-    .nav a.sub{padding-left:var(--space-4);}
+    .nav a{flex-direction:column;gap:3px;font-size:11px;white-space:nowrap;padding:8px 12px;border-left:none;border-bottom:3px solid transparent;margin-bottom:0;}
+    .nav a.active{border-left:none;border-bottom-color:var(--color-primary-300);}
     .sidebar-footer{display:none;}
-    .main{margin-left:0;padding:var(--space-5);}
+    .main{padding:var(--space-5);}
     .field-grid{grid-template-columns:1fr;}
     .chip-row{margin-left:0;}
   }
@@ -523,29 +470,55 @@
   <!-- ============ SIDEBAR ============ -->
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="brand-mark" aria-hidden="true"></div>
       <div class="brand-text">
-        <strong>Triple C</strong>
+        <strong>TRIPLE C</strong>
         <span>Chira Continuity Care</span>
       </div>
     </div>
 
     <nav class="nav" aria-label="เมนูหลัก">
-      <a href="dashboard.html"><span class="ico">&#9635;</span> Dashboard</a>
-      <a href="referrals-list.html" class="active"><span class="ico">&#9776;</span> รายการเคส</a>
-      <a href="followup-list.html"><span class="ico">&#128197;</span> บันทึกการเยี่ยมบ้าน</a>
-      <a href="ward-visit-results.html"><span class="ico">&#128101;</span> ติดตามผลการเยี่ยม</a>
-      <a href="monthly-visit-report.html"><span class="ico">&#128202;</span> สรุปรายงานประจำเดือน</a>
+      <a href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+        <span>ภาพรวม</span>
+      </a>
+      <a href="referrals-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 3.5h6v2H9zM9 10h6M9 14h6"/></svg>
+        <span>รายการเคส</span>
+      </a>
+      <a href="care-plan-pending-list.html" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 13l2 2 4-4"/></svg>
+        <span>วิเคราะห์แผนการพยาบาล</span>
+      </a>
+      <a href="followup-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 4.5v-1M16 4.5v-1"/><path d="M7 13.5h3M7 16.5h6"/></svg>
+        <span>บันทึกการเยี่ยมบ้าน</span>
+      </a>
+      <a href="monthly-visit-report.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span>สรุปรายงานประจำเดือน</span>
+      </a>
+      <a href="satisfaction-survey-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.5l2 2 4-4.5"/><circle cx="12" cy="12" r="9"/></svg>
+        <span>ประเมินความพึงพอใจ</span>
+      </a>
 
       <div class="nav-group-label">จัดการระบบ</div>
-      <a href="admin-case-types-list.html" class="sub"><span class="ico">&#9881;</span> ประเภทเคส</a>
-      <a href="admin-users-list.html" class="sub"><span class="ico">&#9881;</span> ผู้ใช้งาน</a>
+      <a href="admin-case-types-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.65 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.65 1.7 1.7 0 0 0 10.03 3.09V3a2 2 0 1 1 4 0v.09c0 .69.4 1.3 1.03 1.56.61.25 1.32.12 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06c-.46.55-.6 1.26-.34 1.87.25.61.87 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09c-.69 0-1.31.4-1.56 1.03z"/></svg>
+        <span>ประเภทเคส</span>
+      </a>
+      <a href="admin-users-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-1a4 4 0 0 0-3-3.87"/><path d="M16.5 3.3a3.2 3.2 0 0 1 0 6.2"/></svg>
+        <span>ผู้ใช้งาน</span>
+      </a>
     </nav>
 
     <div class="sidebar-footer">
-      <strong>พว. สุนีย์ วงศ์ประเสริฐ</strong>
-      ทีมเยี่ยมบ้าน (home visit team)<br>
-      ทีมเยี่ยมบ้านชุมชน
+      <div class="user-avatar">กร</div>
+      <div>
+        <div class="user-name">พว.กัญญา รักษ์ผู้ป่วย</div>
+        <div class="user-role">ทีมเยี่ยมบ้าน</div>
+      </div>
     </div>
   </aside>
 

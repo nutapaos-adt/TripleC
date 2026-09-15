@@ -69,6 +69,7 @@
   .nav-item svg{width:18px;height:18px;flex-shrink:0;}
   .nav-item:hover{background:rgba(255,255,255,0.06);}
   .nav-item.active{background:rgba(60,77,42,0.38);color:#FFFFFF;border-left-color:var(--color-primary-300);}
+  .nav-group-label{padding:14px 12px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--color-primary-300);font-weight:700;}
   .sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;}
   .user-avatar{
     width:34px;height:34px;border-radius:50%;background:var(--color-primary-500);
@@ -137,6 +138,7 @@
     .sidebar-nav{flex-direction:row;padding:0;gap:6px;overflow-x:auto;}
     .nav-item{flex-direction:column;gap:3px;font-size:11px;white-space:nowrap;padding:8px 12px;border-left:none;border-bottom:3px solid transparent;}
     .nav-item.active{border-left:none;border-bottom-color:var(--color-primary-300);}
+    .nav-group-label{display:none;}
     .sidebar-footer{display:none;}
     .main{padding:16px;}
     table.data{display:block;overflow-x:auto;white-space:nowrap;}
@@ -157,7 +159,7 @@
       </a>
       <a class="nav-item" href="referrals-list.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 3.5h6v2H9zM9 10h6M9 14h6"/></svg>
-        <span>ใบส่งต่อ</span>
+        <span>รายการเคส</span>
       </a>
       <a class="nav-item" href="care-plan-pending-list.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 13l2 2 4-4"/></svg>
@@ -174,6 +176,16 @@
       <a class="nav-item" href="satisfaction-survey-list.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.5l2 2 4-4.5"/><circle cx="12" cy="12" r="9"/></svg>
         <span>ประเมินความพึงพอใจ</span>
+      </a>
+
+      <div class="nav-group-label">จัดการระบบ</div>
+      <a class="nav-item" href="admin-case-types-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.65 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.65 1.7 1.7 0 0 0 10.03 3.09V3a2 2 0 1 1 4 0v.09c0 .69.4 1.3 1.03 1.56.61.25 1.32.12 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06c-.46.55-.6 1.26-.34 1.87.25.61.87 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09c-.69 0-1.31.4-1.56 1.03z"/></svg>
+        <span>ประเภทเคส</span>
+      </a>
+      <a class="nav-item" href="admin-users-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-1a4 4 0 0 0-3-3.87"/><path d="M16.5 3.3a3.2 3.2 0 0 1 0 6.2"/></svg>
+        <span>ผู้ใช้งาน</span>
       </a>
     </nav>
     <div class="sidebar-footer">

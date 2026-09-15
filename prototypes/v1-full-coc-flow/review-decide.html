@@ -110,6 +110,7 @@
     border-left:3px solid transparent;
   }
   .nav-item .ic{ width:18px; text-align:center; flex-shrink:0; }
+  .nav-item svg{ width:18px; height:18px; flex-shrink:0; }
   .nav-item:hover{ background:rgba(60,77,42,0.35); }
   .nav-item.active{
     background:rgba(60,77,42,0.55);
@@ -472,23 +473,40 @@
       </div>
     </div>
     <nav>
-      <div class="nav-group-label">ภาพรวม</div>
-      <a class="nav-item" href="dashboard.html"><span class="ic">&#9635;</span> Dashboard</a>
+      <a class="nav-item" href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+        ภาพรวม
+      </a>
+      <a class="nav-item" href="referrals-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 3.5h6v2H9zM9 10h6M9 14h6"/></svg>
+        รายการเคส
+      </a>
+      <a class="nav-item" href="care-plan-pending-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 13l2 2 4-4"/></svg>
+        วิเคราะห์แผนการพยาบาล
+      </a>
+      <a class="nav-item active" href="followup-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 4.5v-1M16 4.5v-1"/><path d="M7 13.5h3M7 16.5h6"/></svg>
+        บันทึกการเยี่ยมบ้าน
+      </a>
+      <a class="nav-item" href="monthly-visit-report.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        สรุปรายงานประจำเดือน
+      </a>
+      <a class="nav-item" href="satisfaction-survey-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.5l2 2 4-4.5"/><circle cx="12" cy="12" r="9"/></svg>
+        ประเมินความพึงพอใจ
+      </a>
 
-      <div class="nav-group-label">งานส่งต่อ</div>
-      <a class="nav-item" href="referrals-list.html"><span class="ic">&#9776;</span> ใบส่งต่อ</a>
-      <a class="nav-item" href="care-plan-pending-list.html"><span class="ic">&#10003;</span> ยืนยันแผนดูแล</a>
-
-      <div class="nav-group-label">ติดตามเยี่ยมบ้าน</div>
-      <a class="nav-item" href="followup-record.html"><span class="ic">&#9998;</span> บันทึกผลติดตาม</a>
-      <a class="nav-item active" href="review-decide.html"><span class="ic">&#9888;</span> ตรวจสอบและตัดสินใจ</a>
-
-      <div class="nav-group-label">รายงาน</div>
-      <a class="nav-item" href="monthly-visit-report.html"><span class="ic">&#128202;</span> สรุปรายงานประจำเดือน</a>
-
-      <div class="nav-group-label">ระบบ</div>
-      <a class="nav-item" href="admin-case-types-list.html"><span class="ic">&#9881;</span> ประเภทเคส</a>
-      <a class="nav-item" href="admin-users-list.html"><span class="ic">&#128101;</span> ผู้ใช้งาน</a>
+      <div class="nav-group-label">จัดการระบบ</div>
+      <a class="nav-item" href="admin-case-types-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.65 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.65 1.7 1.7 0 0 0 10.03 3.09V3a2 2 0 1 1 4 0v.09c0 .69.4 1.3 1.03 1.56.61.25 1.32.12 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06c-.46.55-.6 1.26-.34 1.87.25.61.87 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09c-.69 0-1.31.4-1.56 1.03z"/></svg>
+        ประเภทเคส
+      </a>
+      <a class="nav-item" href="admin-users-list.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-1a4 4 0 0 0-3-3.87"/><path d="M16.5 3.3a3.2 3.2 0 0 1 0 6.2"/></svg>
+        ผู้ใช้งาน
+      </a>
     </nav>
     <div class="user-box">
       <strong>พว.สุนีย์ ปานทอง</strong>
@@ -638,7 +656,7 @@
         หากเลือก "ติดตามซ้ำ" หรือ "ส่งต่อ" ระบบจะสร้างกำหนดการติดตามครั้งถัดไปให้อัตโนมัติ (คำนวณช่วงเวลาใหม่จาก
         PPS Score หากเป็นเคส Palliative) — หากเลือก "ปิดเคส" ระบบจะยกเลิกกำหนดการที่เหลือทั้งหมดและปิดเคส
         <br>
-        <a class="back-link" href="dashboard.html">&#8592; กลับสู่ Dashboard</a>
+        <a class="back-link" href="dashboard.html">&#8592; กลับสู่ภาพรวม</a>
       </div>
 
     </div>
