@@ -88,7 +88,7 @@ class MonthlyReportContinuingVisitsTest extends TestCase
 
         $response = $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-11']))->assertOk();
 
-        $response->assertSee('6.2 เยี่ยม/โทรติดตามต่อเนื่อง')->assertSee('นางเฉลียว ส่งต่อตุลา')->assertSee('แผลแห้งดี')
+        $response->assertSee('6.2 เยี่ยมติดตามต่อเนื่อง')->assertSee('นางเฉลียว ส่งต่อตุลา')->assertSee('แผลแห้งดี')
             ->assertSee('เยี่ยมต่อเนื่อง')->assertDontSee('บันทึกผิดที่ถูกลบ');
         $this->assertCount(1, $response->viewData('report')['continuing_log']);
         // ไม่มีใบส่งต่อที่สร้างในเดือน แต่มีเคสเยี่ยมต่อเนื่อง → ยังแสดงรายงาน (ไม่ใช่ "ไม่มีข้อมูล")
