@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="a">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ต้นแบบปรับหน้าตา (แนว A / แนว C) — Chira Continuity Care (Triple C)</title>
+<style>
+  /* =====================================================================
+     ธีม: ทุกสี/รัศมี/เงา มาจากตัวแปรด้านล่าง — markup เดียวกัน สลับด้วย data-theme บน <html>
+     แนว A = สะอาด ทางการ (เขียวอมฟ้า teal, sidebar สว่าง)
+     แนว C = คงน้ำเงินเทาเดิมจาก DESIGN.md แต่เปลี่ยนเทาอุ่นเป็นเทาเย็น (sidebar เข้ม)
+     ===================================================================== */
+  :root,[data-theme="a"]{
+    --bg:#F6F8FA; --surface:#FFFFFF; --surface-2:#F1F5F8; --surface-3:#E8EEF2;
+    --text:#10222B; --text-2:#41555F; --text-3:#5A6D77;
+    --border:#E2E8EC; --border-2:#C6D1D8;
+    --primary:#0F766E; --primary-hover:#0B625B; --primary-press:#094F49;
+    --primary-tint:#E3F4F1; --primary-tint-2:#CBEBE6; --primary-ink:#0B625B; --on-primary:#FFFFFF;
+    --focus:#0D9488; --ring:rgba(20,184,166,.28);
+    --ai-border:#7FCFC5; --ai-bg:#F2FBF9;
+    --risk:#B42318; --risk-tint:#FDECEA; --risk-bar:#D92D20;
+    --warn-ink:#85560A; --warn-tint:#FEF3D7; --warn-bar:#E5A00D;
+    --ok-ink:#1B7237; --ok-tint:#E2F5E8; --ok-bar:#2E9E4F;
+    --sb-bg:#FFFFFF; --sb-border:#E2E8EC; --sb-text:#2B3E48; --sb-muted:#5A6D77;
+    --sb-hover:#F1F5F8; --sb-active-bg:#E3F4F1; --sb-active-text:#0B625B; --sb-accent:#0F766E;
+    --brand-bg:#0F766E; --brand-ink:#FFFFFF;
+    --r-sm:10px; --r-md:12px; --r-lg:16px;
+    --sh-1:0 1px 2px rgba(16,34,43,.05),0 2px 8px rgba(16,34,43,.04);
+    --sh-2:0 2px 4px rgba(16,34,43,.05),0 12px 28px rgba(16,34,43,.10);
+    --h1:30px; --pad-card:24px;
+  }
+  [data-theme="c"]{
+    --bg:#F2F5F8; --surface:#FFFFFF; --surface-2:#EEF2F5; --surface-3:#E3E9EE;
+    --text:#17232B; --text-2:#44535D; --text-3:#5C6B75;
+    --border:#DCE3E8; --border-2:#C0CBD3;
+    --primary:#2C5166; --primary-hover:#3D6B84; --primary-press:#1E3644;
+    --primary-tint:#E1EBEF; --primary-tint-2:#CFDFE6; --primary-ink:#2C5166; --on-primary:#FFFFFF;
+    --focus:#3D6B84; --ring:rgba(85,134,160,.30);
+    --ai-border:#A8C4D2; --ai-bg:#F4F8FA;
+    --risk:#B23B2C; --risk-tint:#F9E9E5; --risk-bar:#B23B2C;
+    --warn-ink:#80560B; --warn-tint:#FBF0DC; --warn-bar:#C2891F;
+    --ok-ink:#2E7A3A; --ok-tint:#E5F2E4; --ok-bar:#3E8E49;
+    --sb-bg:linear-gradient(180deg,#16232C 0%,#1E3644 100%); --sb-border:transparent; --sb-text:#E4ECF0; --sb-muted:#A8C4D2;
+    --sb-hover:rgba(168,196,210,.14); --sb-active-bg:rgba(168,196,210,.22); --sb-active-text:#FFFFFF; --sb-accent:#C9932E;
+    --brand-bg:#F4F8FA; --brand-ink:#2C5166;
+    --r-sm:6px; --r-md:8px; --r-lg:10px;
+    --sh-1:0 1px 2px rgba(22,35,44,.06);
+    --sh-2:0 1px 3px rgba(22,35,44,.08),0 6px 16px rgba(22,35,44,.09);
+    --h1:26px; --pad-card:22px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',system-ui,sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;line-height:24px;
+    overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    transition:background-color .2s,color .2s;
+  }
+  [hidden]{display:none !important;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;font-size:inherit;color:inherit;}
+  h1,h2,h3,p{margin:0;}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px;}
+  .num{font-variant-numeric:tabular-nums;}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  .muted{color:var(--text-2);} .faint{color:var(--text-3);}
+  .h1{font-size:var(--h1);line-height:1.25;font-weight:800;letter-spacing:-.01em;}
+  .h2{font-size:19px;line-height:28px;font-weight:700;}
+  .h3{font-size:16px;line-height:24px;font-weight:700;}
+  .eyebrow{font-size:13px;line-height:18px;font-weight:700;color:var(--text-3);letter-spacing:.02em;}
+
+  /* ============ แถบควบคุมต้นแบบ (ไม่ใช่ส่วนของระบบ) ============ */
+  .protobar{
+    position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:12px 16px;flex-wrap:nowrap;
+    padding:8px 20px;min-height:56px;background:#14202A;color:#EAF1F5;box-shadow:0 2px 8px rgba(0,0,0,.18);
+  }
+  .protobar .pb-title{font-weight:700;font-size:14px;white-space:nowrap;}
+  .protobar .pb-title small{font-weight:500;color:#9FB4C1;margin-left:8px;font-size:12.5px;}
+  .pb-spacer{flex:1;}
+  .theme-seg{display:inline-flex;padding:4px;gap:4px;background:rgba(255,255,255,.10);border-radius:999px;}
+  .theme-seg button{
+    min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:#D5E1E8;
+    font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,transform .1s;
+  }
+  .theme-seg button:hover{background:rgba(255,255,255,.14);color:#fff;}
+  .theme-seg button:active{transform:scale(.97);}
+  .theme-seg button[aria-pressed="true"]{background:#fff;color:#14202A;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+  .theme-seg button:focus-visible{outline-color:#7DD3C8;}
+  .theme-seg small{display:inline;font-weight:500;margin-left:6px;opacity:.85;}
+  .kbd{display:inline-block;min-width:24px;padding:0 6px;border:1px solid #5B7282;border-bottom-width:2px;border-radius:6px;font-size:12.5px;line-height:20px;text-align:center;color:#EAF1F5;}
+  .pb-key{font-size:12.5px;color:#9FB4C1;white-space:nowrap;}
+
+  .legend{
+    position:fixed;right:16px;bottom:16px;z-index:55;max-width:290px;display:flex;gap:10px;align-items:flex-start;
+    background:#14202A;color:#EAF1F5;border-radius:14px;padding:12px 12px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.28);
+    font-size:13px;line-height:19px;
+  }
+  .legend b{color:#fff;}
+  .legend button{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:16px;line-height:1;}
+  .legend button:hover{background:rgba(255,255,255,.22);}
+  .legend button:focus-visible{outline-color:#7DD3C8;}
+
+  /* ============ Layout ============ */
+  .app{display:flex;align-items:flex-start;min-height:calc(100vh - 56px);}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;}
+
+  /* ============ Sidebar ============ */
+  .sidebar{
+    width:268px;flex-shrink:0;background:var(--sb-bg);color:var(--sb-text);border-right:1px solid var(--sb-border);
+    display:flex;flex-direction:column;gap:20px;padding:20px 14px;
+    position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:12px;padding:0 8px 4px;}
+  .brand-mark{width:40px;height:40px;flex:none;border-radius:var(--r-md);background:var(--brand-bg);color:var(--brand-ink);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh-1);}
+  .brand-mark svg{width:24px;height:24px;}
+  .brand-text{display:flex;flex-direction:column;line-height:1.2;min-width:0;}
+  .brand-text .full{font-weight:800;font-size:15px;white-space:nowrap;}
+  .brand-text .sub{font-size:12.5px;color:var(--sb-muted);}
+  .nav{display:flex;flex-direction:column;gap:4px;}
+  .nav-heading{padding:8px 14px 4px;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--sb-muted);}
+  .nav-item{
+    position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 14px;border-radius:var(--r-md);
+    font-weight:600;font-size:15px;line-height:20px;color:var(--sb-text);cursor:pointer;
+    transition:background .15s,color .15s,transform .1s;
+  }
+  .nav-item svg{width:20px;height:20px;flex:none;opacity:.85;}
+  .nav-item:hover{background:var(--sb-hover);}
+  .nav-item:active{transform:scale(.985);}
+  .nav-item[aria-current="page"]{background:var(--sb-active-bg);color:var(--sb-active-text);font-weight:700;box-shadow:inset 4px 0 0 var(--sb-accent);}
+  .nav-item[aria-current="page"] svg{opacity:1;}
+  .nav-item.sub{font-weight:500;font-size:14.5px;padding-left:18px;}
+  [data-theme="c"] .nav-item:focus-visible{outline-color:#fff;}
+  .nav-badge{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--warn-bar);color:#2A1B00;font-size:13px;font-weight:800;line-height:24px;text-align:center;}
+  .sidebar-footer{margin-top:auto;padding:12px 14px;font-size:13px;color:var(--sb-muted);border-top:1px solid color-mix(in srgb,var(--sb-muted) 25%,transparent);}
+
+  /* ============ Topbar + tabs ============ */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 32px;background:var(--surface);border-bottom:1px solid var(--border);}
+  .topbar-title{font-size:16px;font-weight:700;}
+  .user-chip{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;border:1px solid var(--border);border-radius:999px;background:var(--surface);box-shadow:var(--sh-1);}
+  .user-avatar{width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;}
+  .user-chip .who{display:flex;flex-direction:column;line-height:1.2;}
+  .user-chip .name{font-weight:700;font-size:14px;}
+  .user-chip .role{font-size:12.5px;color:var(--text-3);}
+  .content{padding:28px 32px 48px;display:flex;flex-direction:column;gap:24px;max-width:1240px;width:100%;}
+  .tabs{display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--border-2);overflow-x:auto;scrollbar-width:thin;}
+  .tabs .tl{flex:none;align-self:center;font-size:13px;font-weight:700;color:var(--text-3);padding-right:12px;}
+  .tab{
+    flex:none;min-height:48px;padding:0 18px;border:0;background:transparent;font-weight:700;color:var(--text-2);cursor:pointer;
+    border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:var(--r-sm) var(--r-sm) 0 0;white-space:nowrap;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .tab:hover{background:var(--primary-tint);color:var(--primary-ink);}
+  .tab[aria-selected="true"]{color:var(--primary-ink);border-bottom-color:var(--primary);background:var(--primary-tint);}
+  .screen{display:flex;flex-direction:column;gap:24px;min-width:0;animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .page-head{display:flex;flex-direction:column;gap:6px;}
+  .page-head .sub{color:var(--text-2);font-size:15px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;}
+
+  /* ============ Cards ============ */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-1);min-width:0;transition:box-shadow .2s;}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:var(--pad-card) var(--pad-card) 12px;}
+  .card-head .sub{color:var(--text-2);font-size:14px;margin-top:2px;}
+  .card-body{padding:4px var(--pad-card) var(--pad-card);display:flex;flex-direction:column;gap:20px;}
+  .head-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .divider{height:1px;background:var(--border);border:0;margin:0;}
+
+  /* ============ Buttons ============ */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;
+    border:1px solid transparent;border-radius:var(--r-md);font-weight:700;font-size:15px;line-height:22px;cursor:pointer;
+    transition:background .15s,border-color .15s,box-shadow .15s,transform .1s,color .15s;text-align:center;
+  }
+  .btn svg{width:18px;height:18px;flex:none;}
+  .btn:active:not(:disabled){transform:translateY(1px) scale(.99);}
+  .btn-primary{background:var(--primary);color:var(--on-primary);box-shadow:0 1px 2px rgba(0,0,0,.14),0 4px 12px color-mix(in srgb,var(--primary) 28%,transparent);}
+  .btn-primary:hover:not(:disabled){background:var(--primary-hover);box-shadow:0 2px 4px rgba(0,0,0,.16),0 8px 18px color-mix(in srgb,var(--primary) 34%,transparent);}
+  .btn-primary:active:not(:disabled){background:var(--primary-press);}
+  .btn-primary:disabled{background:var(--surface-3);color:var(--text-3);box-shadow:none;cursor:not-allowed;}
+  .btn-secondary{background:var(--surface);color:var(--text);border-color:var(--border-2);box-shadow:var(--sh-1);}
+  .btn-secondary:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink);}
+  .btn-secondary:active{background:var(--primary-tint-2);}
+  .btn-outline{background:var(--surface);color:var(--primary-ink);border:1.5px solid var(--primary);}
+  .btn-outline:hover{background:var(--primary-tint);}
+  .btn-outline:active{background:var(--primary-tint-2);}
+  .btn-ghost{background:transparent;color:var(--text-2);}
+  .btn-ghost:hover{background:var(--surface-2);color:var(--text);}
+  .btn-sm{min-height:40px;padding:6px 14px;font-size:14px;}
+  .btn-xs{min-height:36px;padding:4px 12px;font-size:13.5px;font-weight:600;}
+  .btn-block{width:100%;}
+  .btn-lg{min-height:54px;font-size:16px;padding:12px 28px;}
+  .btn-link{background:none;border:0;padding:0 4px;min-height:40px;color:var(--primary-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+  .btn-link:hover{color:var(--primary-hover);}
+  .btn-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+  .chev{
+    width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);
+    border:1px solid var(--border-2);border-radius:var(--r-md);cursor:pointer;color:var(--text-2);transition:background .15s,border-color .15s,color .15s;
+  }
+  .chev:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink);}
+  .chev svg{width:18px;height:18px;transition:transform .2s;}
+  .chev[aria-expanded="true"]{background:var(--primary-tint);color:var(--primary-ink);border-color:var(--primary);}
+  .chev[aria-expanded="true"] svg{transform:rotate(180deg);}
+
+  /* ============ Chips / badges (สี + ข้อความเสมอ) ============ */
+  .chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:13px;font-weight:600;line-height:20px;padding:2px 11px;border-radius:999px;background:var(--surface-2);color:var(--text-2);}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;}
+  .chip.nodot::before{display:none;}
+  .chip-risk{background:var(--risk-tint);color:var(--risk);}
+  .chip-warn{background:var(--warn-tint);color:var(--warn-ink);}
+  .chip-ok{background:var(--ok-tint);color:var(--ok-ink);}
+  .chip-zone{background:var(--primary-tint);color:var(--primary-ink);}
+  .chip-out{background:var(--surface-3);color:var(--text-2);}
+  .chip-ai{border:1px dashed currentColor;}
+  .gchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;line-height:20px;padding:2px 10px;border-radius:calc(var(--r-sm) - 2px);white-space:nowrap;}
+  .gchip::before{content:"";width:8px;height:8px;background:currentColor;flex:none;}
+  .g-red{background:var(--risk-tint);color:var(--risk);}
+  .g-yellow{background:var(--warn-tint);color:var(--warn-ink);}
+  .g-green{background:var(--ok-tint);color:var(--ok-ink);}
+  .g-pall{background:var(--primary-tint);color:var(--primary-ink);}
+  .tagchip{display:inline-block;font-size:13px;line-height:20px;padding:2px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);}
+
+  /* ============ KPI tiles (สรุปตัวเลขด้านบน) ============ */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;}
+  .kpi{
+    display:flex;flex-direction:column;gap:2px;padding:18px 18px 16px;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r-lg);box-shadow:var(--sh-1);text-align:left;min-width:0;transition:box-shadow .2s,transform .15s,border-color .15s;
+  }
+  button.kpi{cursor:pointer;}
+  button.kpi:hover{box-shadow:var(--sh-2);transform:translateY(-2px);border-color:var(--border-2);}
+  button.kpi:active{transform:translateY(0);}
+  .kpi-label{font-size:13.5px;font-weight:700;color:var(--text-2);line-height:20px;}
+  .kpi-num{font-size:34px;line-height:42px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+  .kpi-num small{font-size:14px;font-weight:600;color:var(--text-2);margin-left:6px;letter-spacing:0;}
+  .kpi-sub{font-size:13px;color:var(--text-3);line-height:18px;}
+  .kpi.is-risk .kpi-num{color:var(--risk);} .kpi.is-risk{border-color:color-mix(in srgb,var(--risk) 28%,var(--border));}
+  .kpi.is-warn .kpi-num{color:var(--warn-ink);}
+  .kpi.is-ok .kpi-num{color:var(--ok-ink);}
+
+  /* ============ Alerts ============ */
+  .alerts{display:flex;flex-direction:column;gap:10px;}
+  .alert-row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--r-md);border:1px solid;border-left-width:6px;font-size:15px;box-shadow:var(--sh-1);}
+  .alert-row.risk{background:var(--risk-tint);border-color:var(--risk-bar);}
+  .alert-row.warn{background:var(--warn-tint);border-color:var(--warn-bar);}
+  .alert-row .ico{width:22px;height:22px;flex:none;}
+  .alert-row.risk .ico{color:var(--risk);} .alert-row.warn .ico{color:var(--warn-ink);}
+  .alert-row .txt{flex:1;min-width:0;font-weight:600;}
+
+  /* ============ Action tiles ============ */
+  .tile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
+  .tile{
+    display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px;background:var(--surface);border:1px solid var(--border);
+    border-top:5px solid var(--border-2);border-radius:var(--r-lg);box-shadow:var(--sh-1);cursor:pointer;min-width:0;
+    transition:box-shadow .2s,transform .15s,border-color .15s;
+  }
+  .tile:hover{box-shadow:var(--sh-2);transform:translateY(-2px);}
+  .tile:active{transform:translateY(0);}
+  .tile.t-red{border-top-color:var(--risk-bar);} .tile.t-orange{border-top-color:var(--warn-bar);} .tile.t-green{border-top-color:var(--ok-bar);}
+  .tile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;}
+  .tile-label{font-size:15px;font-weight:700;}
+  .tile-num{font-size:34px;line-height:42px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .tile-num small{font-size:14px;font-weight:600;color:var(--text-2);margin-left:6px;}
+  .tile.t-red .tile-num{color:var(--risk);} .tile.t-orange .tile-num{color:var(--warn-ink);}
+  .tile-sub{font-size:13.5px;color:var(--text-2);line-height:19px;}
+
+  /* ============ Filter chips ============ */
+  .filter-bar{padding:16px 20px;display:flex;flex-direction:column;gap:10px;}
+  .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;}
+  .filter-row .glabel{font-size:14px;font-weight:700;color:var(--text-2);}
+  .seg{display:flex;flex-wrap:wrap;gap:8px;}
+  .seg button{
+    min-height:42px;padding:0 18px;border:1px solid var(--border-2);border-radius:999px;background:var(--surface);color:var(--text);
+    font-weight:700;font-size:14.5px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s,border-color .15s,color .15s,transform .1s;
+  }
+  .seg button:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink);}
+  .seg button:active{transform:scale(.97);}
+  .seg button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary);box-shadow:0 2px 8px color-mix(in srgb,var(--primary) 30%,transparent);}
+  .filter-hint{font-size:13.5px;color:var(--text-3);}
+  .switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;background:none;border:0;cursor:pointer;font-weight:600;padding:0;}
+  .switch .track{width:44px;height:26px;border-radius:999px;background:var(--border-2);position:relative;flex:none;transition:background .15s;}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s;}
+  .switch[aria-checked="true"] .track{background:var(--primary);}
+  .switch[aria-checked="true"] .track::after{left:21px;}
+
+  /* ============ Work rows ============ */
+  .wlist{list-style:none;margin:0;padding:0;}
+  .wrow{border-top:1px solid var(--border);transition:background .15s;}
+  .wrow:hover{background:var(--surface-2);}
+  .wrow.is-overdue{box-shadow:inset 4px 0 0 var(--risk-bar);}
+  .wmain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:16px var(--pad-card);align-items:center;}
+  .wl1,.wl2,.wl3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;}
+  .wl2{font-size:14px;color:var(--text-2);margin-top:6px;}
+  .wl3{margin-top:8px;gap:6px;}
+  .pname{font-weight:800;font-size:16.5px;overflow-wrap:anywhere;}
+  .phn{font-size:14px;color:var(--text-3);font-variant-numeric:tabular-nums;}
+  .vno{font-size:14px;font-weight:600;color:var(--text-2);}
+  .wright{display:flex;align-items:center;gap:10px;}
+  .tel{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--primary-ink);font-weight:700;font-variant-numeric:tabular-nums;text-decoration:underline;text-underline-offset:3px;}
+  .tel svg{width:15px;height:15px;}
+  .nophone{color:var(--text-3);}
+  .group-head{padding:10px var(--pad-card);background:var(--surface-2);font-weight:700;font-size:14px;color:var(--text-2);border-top:1px solid var(--border);}
+  .hidden-note{padding:10px var(--pad-card) 14px;font-size:14px;color:var(--text-2);border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;gap:4px;}
+  .empty{padding:var(--pad-card);color:var(--text-2);border-top:1px solid var(--border);}
+  .wdetail{padding:16px var(--pad-card) 20px;background:var(--primary-tint);border-top:1px dashed var(--primary-soft,var(--border-2));animation:fadein .2s ease;}
+  .ddl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:0 0 16px;}
+  .ddl .full{grid-column:1/-1;}
+  .ddl dt{font-size:13px;font-weight:700;color:var(--text-3);}
+  .ddl dd{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere;}
+  .ddl ul{margin:2px 0 0;padding-left:20px;}
+  .call-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
+  .callbtn{
+    display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:8px 18px;border-radius:var(--r-md);background:var(--primary-tint);
+    color:var(--primary-ink);border:1px solid var(--primary-tint-2);font-weight:800;font-size:15.5px;font-variant-numeric:tabular-nums;line-height:19px;text-align:left;
+    transition:background .15s,box-shadow .15s,transform .1s;
+  }
+  .callbtn svg{width:20px;height:20px;flex:none;}
+  .callbtn small{display:block;font-size:12.5px;font-weight:500;color:var(--text-2);}
+  a.callbtn:hover{background:var(--surface);box-shadow:var(--sh-2);border-color:var(--primary);}
+  a.callbtn:active{transform:scale(.98);}
+  .callbtn.none{background:var(--surface-2);color:var(--text-3);border-style:dashed;border-color:var(--border-2);font-weight:600;}
+
+  /* ============ Forms ============ */
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .field > label,.field > .flabel,legend.flabel{font-size:14px;line-height:20px;font-weight:700;color:var(--text);}
+  .field .hint,.hint{font-size:13.5px;line-height:19px;color:var(--text-3);}
+  input[type="text"],input[type="number"],input[type="date"],input[type="time"],select,textarea{
+    width:100%;min-height:48px;padding:10px 14px;background:#fff;color:var(--text);border:1.5px solid var(--border-2);
+    border-radius:var(--r-md);font-family:inherit;font-size:15px;line-height:24px;
+    transition:border-color .15s,box-shadow .15s,background-color .15s;
+  }
+  input::placeholder,textarea::placeholder{color:#8A9AA3;}
+  input:hover:not(:disabled):not([type=checkbox]):not([type=radio]),select:hover:not(:disabled),textarea:hover:not(:disabled){border-color:var(--text-3);}
+  input[type="text"]:focus,input[type="number"]:focus,input[type="date"]:focus,input[type="time"]:focus,select:focus,textarea:focus{
+    outline:none;border-color:var(--primary);box-shadow:0 0 0 4px var(--ring);
+  }
+  input:disabled,select:disabled,textarea:disabled{background:var(--surface-2);color:var(--text-2);cursor:not-allowed;border-color:var(--border);}
+  textarea{min-height:104px;resize:vertical;line-height:25px;}
+  select{
+    appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2341555F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;background-size:18px;
+  }
+  .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;}
+  .input-unit{position:relative;}
+  .input-unit input{padding-right:62px;font-variant-numeric:tabular-nums;font-weight:600;}
+  .input-unit .unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text-3);pointer-events:none;font-weight:600;}
+  .vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;}
+
+  /* checkbox / radio ที่เป็นช่องติ๊กจริง (ไม่ใช่แท่ง) */
+  input[type="checkbox"],input[type="radio"]{
+    appearance:none;-webkit-appearance:none;margin:0;flex:none;width:24px;height:24px;border:2px solid var(--border-2);background:#fff;cursor:pointer;
+    transition:background-color .15s,border-color .15s,box-shadow .15s;
+  }
+  input[type="checkbox"]{border-radius:7px;}
+  input[type="radio"]{border-radius:50%;}
+  input[type="checkbox"]:checked{
+    background:var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.6l3.2 3.2 6.4-7' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;
+    border-color:var(--primary);
+  }
+  input[type="radio"]:checked{background:var(--primary);border-color:var(--primary);box-shadow:inset 0 0 0 4px #fff;}
+  input[type="checkbox"]:hover:not(:disabled),input[type="radio"]:hover:not(:disabled){border-color:var(--primary);}
+  input[type="checkbox"]:focus-visible,input[type="radio"]:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
+  .tick{
+    display:flex;gap:12px;align-items:flex-start;min-height:54px;padding:14px 16px;background:#fff;border:1.5px solid var(--border-2);
+    border-radius:var(--r-md);cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;min-width:0;
+  }
+  .tick:hover{border-color:var(--primary);background:var(--surface-2);}
+  .tick:has(input:checked){border-color:var(--primary);background:var(--primary-tint);box-shadow:0 0 0 1px var(--primary);}
+  .tick .tbody{display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .tick .ttitle{font-weight:700;line-height:24px;}
+  .tick .tsub{font-size:13.5px;color:var(--text-2);line-height:19px;}
+  .tick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+  fieldset{border:0;margin:0;padding:0;min-width:0;}
+  .confirm-check{display:flex;gap:14px;align-items:flex-start;cursor:pointer;font-weight:700;padding:14px 16px;background:var(--surface);border:1.5px solid var(--border-2);border-radius:var(--r-md);}
+  .confirm-check:hover{border-color:var(--primary);}
+  .confirm-check:has(input:checked){border-color:var(--primary);background:var(--primary-tint);}
+
+  /* ============ Banner ============ */
+  .banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r-md);border:1px solid;border-left-width:6px;font-size:15px;line-height:23px;}
+  .banner svg{width:22px;height:22px;flex:none;margin-top:1px;}
+  .banner.risk{background:var(--risk-tint);border-color:var(--risk-bar);} .banner.risk svg{color:var(--risk);}
+  .banner.ok{background:var(--ok-tint);border-color:var(--ok-bar);} .banner.ok svg{color:var(--ok-ink);}
+  .banner b{font-weight:800;}
+
+  /* ============ Patient info card (หน้า 2) ============ */
+  .info-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;}
+  .info-col{display:flex;flex-direction:column;gap:16px;min-width:0;}
+  .info-item dt{font-size:13px;font-weight:700;color:var(--text-3);margin-bottom:2px;}
+  .info-item dd{margin:0;font-size:15.5px;overflow-wrap:anywhere;}
+  .info-item dd .row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;}
+  dl.info-col{margin:0;}
+  .vital-pills{display:flex;flex-wrap:wrap;gap:8px;}
+  .vpill{padding:4px 12px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border);font-size:14px;font-variant-numeric:tabular-nums;}
+  .vpill b{font-weight:800;margin-left:4px;}
+  .note-box{background:var(--surface-2);border-radius:var(--r-md);padding:16px 18px;border-left:4px solid var(--border-2);}
+  .note-box p{font-size:16px;line-height:27px;max-width:78ch;}
+
+  /* ============ AI draft box (เส้นประ -> เส้นทึบเมื่อยืนยัน) ============ */
+  .ai-box{position:relative;border:2px dashed var(--ai-border);background:var(--ai-bg);border-radius:var(--r-lg);padding:32px var(--pad-card) var(--pad-card);display:flex;flex-direction:column;gap:20px;transition:border-color .2s,background .2s;}
+  .ai-label{position:absolute;top:-15px;left:16px;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 32px);background:var(--primary-tint);color:var(--primary-ink);font-size:13.5px;font-weight:800;line-height:20px;padding:4px 14px;border-radius:999px;border:1px solid var(--ai-border);}
+  .ai-box.is-confirmed{border-style:solid;border-color:var(--primary);background:var(--surface);box-shadow:var(--sh-1);}
+  .ai-box.is-confirmed .ai-label{background:var(--primary);color:var(--on-primary);border-color:var(--primary);}
+  .ai-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+  .ai-top .hint{flex:1;min-width:200px;}
+  .ai-box.loading textarea,.ai-box.loading select{opacity:.55;}
+
+  /* ============ Nurse decision box ============ */
+  .decision-box{position:relative;border:4px solid var(--primary);border-radius:var(--r-lg);background:var(--surface);padding:34px var(--pad-card) var(--pad-card);display:flex;flex-direction:column;gap:18px;box-shadow:var(--sh-2);}
+  .decision-label{position:absolute;top:-16px;left:16px;max-width:calc(100% - 32px);background:var(--primary);color:var(--on-primary);font-size:14px;font-weight:800;line-height:22px;padding:4px 16px;border-radius:999px;}
+  .radio-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+  .rcard{display:flex;gap:12px;align-items:flex-start;min-height:76px;padding:16px;background:#fff;border:1.5px solid var(--border-2);border-radius:var(--r-md);cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .1s;min-width:0;}
+  .rcard:hover{border-color:var(--primary);background:var(--surface-2);}
+  .rcard:active{transform:scale(.99);}
+  .rcard:has(input:checked){border-color:var(--primary);background:var(--primary-tint);box-shadow:0 0 0 1px var(--primary);}
+  .rcard .rt{font-weight:800;font-size:16px;line-height:24px;}
+  .rcard .rs{font-size:13.5px;color:var(--text-2);line-height:19px;}
+  .rcard.danger:has(input:checked){border-color:var(--risk);background:var(--risk-tint);box-shadow:0 0 0 1px var(--risk);}
+  .rcard.danger:has(input:checked) input{background:var(--risk);border-color:var(--risk);}
+
+  /* ============ Visit screen ============ */
+  .stepper{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;}
+  .step{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text-3);}
+  .step .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--border-2);display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--surface);}
+  .step.active{color:var(--primary-ink);} .step.active .dot{border-color:var(--primary);background:var(--primary);color:#fff;}
+  .step.done{color:var(--ok-ink);} .step.done .dot{border-color:var(--ok-bar);background:var(--ok-tint);color:var(--ok-ink);}
+  .patient-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+  .avatar-lg{width:56px;height:56px;border-radius:50%;background:var(--primary-tint);color:var(--primary-ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none;}
+  .ai-status{display:flex;align-items:center;gap:14px;padding:14px 18px;border:1px dashed var(--ai-border);background:var(--ai-bg);border-radius:var(--r-md);color:var(--text-2);}
+  .ai-status .st-title{font-weight:700;color:var(--text);}
+  .ai-status .st-sub{font-size:13.5px;}
+  .spinner{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid var(--primary-tint-2);border-top-color:var(--primary);animation:spin 1.4s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .bar{height:4px;border-radius:4px;background:var(--primary-tint-2);overflow:hidden;margin-top:6px;}
+  .bar::after{content:"";display:block;height:100%;width:40%;background:var(--primary);border-radius:4px;animation:slide 2.2s ease-in-out infinite;}
+  @keyframes slide{0%{margin-left:-40%;}100%{margin-left:100%;}}
+
+  /* ============ Toast ============ */
+  .toast-wrap{position:fixed;left:0;right:0;bottom:20px;display:flex;justify-content:center;pointer-events:none;z-index:200;padding:0 16px;}
+  .toast{background:#14202A;color:#fff;padding:12px 20px;border-radius:var(--r-md);box-shadow:var(--sh-2);font-weight:600;max-width:480px;animation:fadein .2s ease;}
+
+  footer.credit{padding:0 32px 32px;color:var(--text-3);font-size:13px;}
+
+  /* ============ Responsive ============ */
+  @media (max-width:1100px){
+    .info-cols{gap:0 24px;}
+    .radio-cards{grid-template-columns:minmax(0,1fr);}
+  }
+  @media (max-width:860px){
+    .protobar{padding:8px 14px;}
+    .protobar .pb-title small,.pb-key,.theme-seg small{display:none;}
+    .app{flex-direction:column;align-items:stretch;}
+    .sidebar{
+      position:static;width:100%;height:auto;flex-direction:row;align-items:center;gap:10px;overflow-x:auto;overflow-y:hidden;
+      padding:10px 12px;border-right:0;border-bottom:1px solid var(--sb-border);
+    }
+    .brand{padding:0;} .brand-text .sub{display:none;}
+    .nav{flex-direction:row;gap:4px;} .nav-heading,.sidebar-footer{display:none;}
+    .nav-item{white-space:nowrap;padding:8px 14px;min-height:44px;}
+    .nav-item[aria-current="page"]{box-shadow:inset 0 -4px 0 var(--sb-accent);}
+    .nav-item.sub{padding-left:14px;}
+    .topbar{padding:12px 16px;}
+    .content{padding:18px 16px 36px;gap:20px;}
+    .h1{font-size:calc(var(--h1) - 4px);}
+    .card-head{padding:18px 16px 10px;}
+    .card-body{padding:4px 16px 18px;}
+    .wmain{padding:14px 16px;}
+    .group-head,.hidden-note,.empty{padding-left:16px;padding-right:16px;}
+    .wdetail{padding:14px 16px 18px;}
+    .ai-box,.decision-box{padding-left:16px;padding-right:16px;}
+    footer.credit{padding:0 16px 24px;}
+    .legend{right:10px;bottom:10px;max-width:250px;}
+  }
+  @media (max-width:700px){
+    .info-cols{grid-template-columns:minmax(0,1fr);gap:16px;}
+    .wmain{grid-template-columns:minmax(0,1fr);}
+    .wright{flex-wrap:wrap;} .wright .btn-outline{flex:1;}
+    .ddl,.grid-2,.grid-3{grid-template-columns:minmax(0,1fr);}
+    .callbtn{flex:1 1 100%;}
+    .btn-actions .btn{width:100%;}
+    .alert-row{flex-wrap:wrap;} .alert-row .btn{width:100%;}
+    .user-chip .who .role{display:none;}
+    .kpi-num,.tile-num{font-size:30px;line-height:38px;}
+    .kpi{padding:14px;}
+  }
+  @media (max-width:420px){
+    .protobar .pb-title{font-size:13px;}
+    .theme-seg button{padding:0 14px;}
+    .tab{padding:0 12px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ แถบควบคุมต้นแบบ ============ -->
+<div class="protobar" role="group" aria-label="ตัวควบคุมต้นแบบ (ไม่ใช่ส่วนของระบบ)">
+  <span class="pb-title">ต้นแบบปรับหน้าตา<small>เฉพาะรูปลักษณ์ — ขั้นตอนและข้อความเหมือนเดิม</small></span>
+  <span class="pb-spacer"></span>
+  <div class="theme-seg" role="group" aria-label="แนวหน้าตา">
+    <button type="button" data-theme-btn="a" aria-pressed="true" title="สะอาด ทางการ แบบเว็บโรงพยาบาลสมัยใหม่">แนว A<small id="subA">สะอาด ทางการ</small></button>
+    <button type="button" data-theme-btn="c" aria-pressed="false" title="คงสีน้ำเงินเทาเดิมแต่ขัดให้ทันสมัย">แนว C<small id="subC">น้ำเงินเทาเดิม</small></button>
+  </div>
+  <span class="pb-key">กด <span class="kbd">t</span> เพื่อสลับ</span>
+</div>
+
+<div class="app">
+
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div class="brand-text"><span class="full">Chira Continuity Care</span><span class="sub">Triple C</span></div>
+    </div>
+
+    <nav class="nav" aria-label="เมนูงานหลัก">
+      <a class="nav-item" href="#" data-nav="dash" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>แดชบอร์ด</span>
+      </a>
+      <a class="nav-item" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h9a1 1 0 0 1 1 1v15l-4-3-4 3-4-3-4 3V8z"/><path d="M12 9h4M12 13h4"/></svg>
+        <span>รายการเคส</span>
+      </a>
+      <a class="nav-item" href="#" data-nav="plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 13l2 2 4-4"/></svg>
+        <span>วิเคราะห์แผนการพยาบาล</span>
+        <span class="nav-badge" id="navBadgePlan" aria-label="รอตรวจ 3 ราย">3</span>
+      </a>
+      <a class="nav-item" href="#" data-nav="visit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 4.5v-1M16 4.5v-1"/><path d="M7 13.5h3M7 16.5h6"/></svg>
+        <span>บันทึกการเยี่ยมบ้าน</span>
+      </a>
+      <a class="nav-item" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        <span>ติดตามผลการเยี่ยม</span>
+      </a>
+      <a class="nav-item" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        <span>สรุปข้อมูลสำคัญงานเยี่ยมบ้าน</span>
+      </a>
+      <a class="nav-item" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
+        <span>สรุปรายงานประจำเดือน</span>
+      </a>
+      <a class="nav-item" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 12.5l2 2 4-4.5"/><circle cx="12" cy="12" r="9"/></svg>
+        <span>ประเมินความพึงพอใจ</span>
+      </a>
+    </nav>
+
+    <nav class="nav" aria-label="จัดการระบบ">
+      <div class="nav-heading">จัดการระบบ</div>
+      <a class="nav-item sub" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+        <span>ประเภทเคส</span>
+      </a>
+      <a class="nav-item sub" href="#" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-1a4 4 0 0 0-3-3.87"/><path d="M16.5 3.3a3.2 3.2 0 0 1 0 6.2"/></svg>
+        <span>ผู้ใช้งาน</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">พว.กัญญา รักษ์ผู้ป่วย &middot; ทีมเยี่ยมบ้าน</div>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topTitle">แดชบอร์ด</div>
+      <div class="user-chip">
+        <div class="user-avatar" aria-hidden="true">กญ</div>
+        <div class="who"><span class="name">กัญญา รักษ์ผู้ป่วย</span><span class="role">พยาบาลทีมเยี่ยมบ้าน</span></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <div class="tabs" role="tablist" aria-label="หน้าที่ดู">
+        <span class="tl">หน้าที่ดู</span>
+        <button type="button" class="tab" role="tab" data-nav="dash" aria-selected="true">1 · แดชบอร์ด</button>
+        <button type="button" class="tab" role="tab" data-nav="plan" aria-selected="false">2 · วิเคราะห์แผนการพยาบาล</button>
+        <button type="button" class="tab" role="tab" data-nav="visit" aria-selected="false">3 · บันทึกผลเยี่ยมบ้าน</button>
+      </div>
+
+      <!-- ====================================================== -->
+      <!-- หน้า 1 : แดชบอร์ด (work board)                           -->
+      <!-- ====================================================== -->
+      <section class="screen" id="screen-dash" aria-label="แดชบอร์ด">
+        <div class="page-head">
+          <h1 class="h1">ภาพรวมทีมเยี่ยมบ้าน</h1>
+          <span class="sub">วันนี้ <span class="num">30/11/2569</span> <span class="faint">&middot;</span> เยี่ยม/โทรแล้ววันนี้ <span class="num">2</span> ราย</span>
+        </div>
+
+        <section aria-label="ตัวเลขสรุป">
+          <div class="kpi-grid" id="kpiGrid"></div>
+        </section>
+
+        <section class="alerts" id="alerts" aria-label="แจ้งเตือนสำคัญ"></section>
+
+        <section aria-labelledby="h-tiles">
+          <div class="h2" id="h-tiles" style="margin-bottom:12px;">ต้องทำตอนนี้</div>
+          <div class="tile-grid" id="tileGrid"></div>
+        </section>
+
+        <section class="card filter-bar" aria-labelledby="h-filter">
+          <div class="h3" id="h-filter">กรองรายการ <span class="muted" style="font-weight:500;font-size:14.5px;">— ใช้กับทั้ง &quot;ลงพื้นที่เยี่ยมบ้าน&quot; และ &quot;โทรติดตาม&quot; ด้านล่าง</span></div>
+          <div class="filter-row">
+            <div class="seg" id="timeFilter" role="group" aria-label="กรองตามกำหนด"></div>
+          </div>
+          <div class="filter-hint">&quot;ต้องทำ&quot; = เกินกำหนด + วันนี้ + 7 วันข้างหน้า (นัดที่ยังอีกไกลจะถูกซ่อนไว้)</div>
+        </section>
+
+        <section class="card" id="visits" aria-labelledby="h-visits">
+          <div class="card-head">
+            <div>
+              <h2 class="h2" id="h-visits">ลงพื้นที่เยี่ยมบ้าน</h2>
+              <div class="sub" id="visitsCount"></div>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="switch" role="switch" aria-checked="false" data-action="group" id="groupSwitch"><span class="track" aria-hidden="true"></span>จัดกลุ่มตามตำบล</button>
+            </div>
+          </div>
+          <ul class="wlist" id="visitsList"></ul>
+          <div id="visitsFoot"></div>
+        </section>
+
+        <section class="card" id="calls" aria-labelledby="h-calls">
+          <div class="card-head">
+            <div>
+              <h2 class="h2" id="h-calls">โทรติดตาม</h2>
+              <div class="sub" id="callsCount"></div>
+            </div>
+          </div>
+          <ul class="wlist" id="callsList"></ul>
+          <div id="callsFoot"></div>
+        </section>
+      </section>
+
+      <!-- ====================================================== -->
+      <!-- หน้า 2 : วิเคราะห์แผนการพยาบาล                           -->
+      <!-- ====================================================== -->
+      <section class="screen" id="screen-plan" aria-label="วิเคราะห์แผนการพยาบาล" hidden>
+        <div class="page-head">
+          <h1 class="h1">วิเคราะห์แผนการพยาบาล</h1>
+          <span class="sub"><span class="chip chip-warn">รอยืนยันแผน</span> ส่งเยี่ยมรายใหม่ <span class="num">3</span> ราย · รอมานานสุด <span class="num">5</span> วัน</span>
+        </div>
+
+        <!-- ข้อมูลผู้ป่วยจากใบส่งต่อ -->
+        <section class="card" aria-labelledby="h-brief">
+          <div class="card-head">
+            <div><h2 class="h2" id="h-brief">ข้อมูลผู้ป่วยจากใบส่งต่อ</h2><div class="sub">ข้อมูลตามที่ผู้ส่งต่อกรอก — ใช้ประกอบการตรวจสอบแผน</div></div>
+            <span class="chip chip-warn">กลุ่ม 2 · บ้านสีเหลือง (ร่าง)</span>
+          </div>
+          <div class="card-body">
+            <div class="info-cols">
+              <dl class="info-col">
+                <div class="info-item"><dt>ผู้ป่วย / HN / อายุ</dt><dd><div class="row"><b>นางสมมติ ตัวอย่าง</b><span class="num faint">HN 5900123</span><span class="num">อายุ 74 ปี</span></div></dd></div>
+                <div class="info-item"><dt>การวินิจฉัยโรค</dt><dd>COPD with acute exacerbation ร่วมกับ Pneumonia (J44.1, J18.9)</dd></div>
+                <div class="info-item"><dt>โรคประจำตัว</dt><dd>COPD, ความดันโลหิตสูง, เบาหวานชนิดที่ 2</dd></div>
+                <div class="info-item"><dt>อุปกรณ์</dt><dd>เครื่องผลิตออกซิเจน (Oxygen concentrator) 2 ลิตร/นาที, เครื่องพ่นยา (Nebulizer)</dd></div>
+                <div class="info-item"><dt>ประวัติแพ้ยา</dt><dd><span class="chip chip-risk">แพ้ยา: Penicillin (ผื่นขึ้นทั่วตัว)</span></dd></div>
+                <div class="info-item"><dt>สัญญาณชีพก่อนกลับบ้าน</dt><dd><div class="vital-pills"><span class="vpill">BP<b>128/76</b></span><span class="vpill">PR<b>92</b></span><span class="vpill">RR<b>22</b></span><span class="vpill">Temp<b>37.2</b></span><span class="vpill">SpO2<b>94%</b></span></div></dd></div>
+              </dl>
+              <dl class="info-col">
+                <div class="info-item"><dt>ส่งต่อจาก</dt><dd>หอผู้ป่วยอายุรกรรมหญิง 2 · แพทย์เจ้าของไข้ นพ.ธนา ใจดี</dd></div>
+                <div class="info-item"><dt>วันที่สำคัญ</dt><dd class="num">รับส่งต่อ 24/11/2569 · จำหน่าย 26/11/2569<br>เยี่ยมครั้งแรกต้องไม่เกิน 08/12/2569</dd></div>
+                <div class="info-item"><dt>สถานะ / สิทธิ</dt><dd>จำหน่ายแล้ว (ผู้ป่วยใน) · สิทธิบัตรทอง (UC)</dd></div>
+                <div class="info-item"><dt>ความยินยอมเยี่ยมบ้าน</dt><dd><span class="chip chip-ok">ยินยอมให้เยี่ยมบ้านและโทรติดตาม</span></dd></div>
+                <div class="info-item"><dt>ที่อยู่</dt><dd>88/4 หมู่ 5 ต.ตัวอย่างหนึ่ง อ.ตัวอย่าง จ.ตัวอย่าง</dd></div>
+                <div class="info-item"><dt>เบอร์ติดต่อ + ผู้ดูแล</dt><dd>
+                  <div class="row"><a class="tel" href="tel:0810000123"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>081-000-0123</a><span class="faint">ผู้ป่วย</span></div>
+                  <div class="row"><span>นายสมชาย ตัวอย่าง (บุตรชาย)</span><a class="tel" href="tel:0810000124">081-000-0124</a></div>
+                </dd></div>
+              </dl>
+            </div>
+            <hr class="divider">
+            <div>
+              <div class="h3" style="margin-bottom:10px;">บันทึกอาการและสถานการณ์ผู้ป่วย (จากผู้ส่งต่อ)</div>
+              <div class="note-box"><p>ผู้ป่วยหญิง อายุ 74 ปี มีโรคประจำตัว COPD เข้ารับการรักษาด้วยอาการหอบเหนื่อย ไข้ ไอมีเสมหะเหลืองเขียวนาน 5 วัน ได้รับการวินิจฉัย COPD with acute exacerbation ร่วมกับปอดอักเสบ ให้ยาปฏิชีวนะทางหลอดเลือดดำ 5 วัน อาการดีขึ้นและจำหน่ายกลับบ้านพร้อมเครื่องผลิตออกซิเจน ก่อนกลับบ้าน SpO2 94% ขณะได้ออกซิเจน 2 ลิตร/นาที บุตรชายเป็นผู้ดูแลหลัก ยังไม่คล่องในการใช้เครื่องผลิตออกซิเจนและการพ่นยา จึงขอให้ทีมเยี่ยมบ้านประเมินการใช้อุปกรณ์และติดตามอาการหอบเหนื่อยภายใน 2 สัปดาห์</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ตรวจสอบข้อมูลต้นทาง -->
+        <section class="card" aria-labelledby="h-origin">
+          <div class="card-head"><div><h2 class="h2" id="h-origin">ตรวจสอบข้อมูลต้นทาง</h2><div class="sub">พยาบาลตรวจเขตพื้นที่และ Clinical tracer ก่อนยืนยันแผน</div></div></div>
+          <div class="card-body">
+            <div class="field" style="max-width:520px;">
+              <label for="zoneSel">เขตพื้นที่</label>
+              <select id="zoneSel">
+                <option value="in" selected>ในเขต</option>
+                <option value="out">นอกเขต</option>
+              </select>
+              <span class="hint">ระบบตรวจจากหมู่ที่ในที่อยู่ — เขตรับผิดชอบคือ หมู่ 1–2 ต.ตัวอย่างหนึ่ง</span>
+            </div>
+            <div class="banner risk" id="zoneBanner" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>
+              <div><b>เขตไม่ตรงกับที่อยู่</b> — ที่อยู่ในใบส่งต่อ (หมู่ 5 ต.ตัวอย่างหนึ่ง) อยู่นอกเขตรับผิดชอบ แต่เลือกเป็น &quot;ในเขต&quot; ไว้ กรุณาตรวจสอบเขตก่อนยืนยันแผน</div>
+            </div>
+            <div class="banner ok" id="zoneOk" role="status" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+              <div><b>เขตตรงกับที่อยู่แล้ว</b> — ระบบจะกำหนดวิธีติดตามตามเขตที่เลือก</div>
+            </div>
+
+            <fieldset>
+              <legend class="flabel" style="margin-bottom:4px;">Clinical tracer</legend>
+              <div class="hint" style="margin-bottom:12px;">ติ๊กได้หลายข้อ — เลือกเฉพาะที่ตรงกับอาการของผู้ป่วย</div>
+              <div class="tick-grid">
+                <label class="tick"><input type="checkbox" name="tracer" value="sepsis"><span class="tbody"><span class="ttitle">Sepsis</span></span></label>
+                <label class="tick"><input type="checkbox" name="tracer" value="stroke"><span class="tbody"><span class="ttitle">Stroke</span></span></label>
+                <label class="tick"><input type="checkbox" name="tracer" value="heat"><span class="tbody"><span class="ttitle">Heat stroke</span></span></label>
+                <label class="tick"><input type="checkbox" name="tracer" value="stemi"><span class="tbody"><span class="ttitle">STEMI</span></span></label>
+                <label class="tick"><input type="checkbox" name="tracer" value="pneumonia" id="trPneu"><span class="tbody"><span class="ttitle">Pneumonia</span><span class="chip chip-warn" id="pneuHint" style="align-self:flex-start;">ตรงกับการวินิจฉัย — ควรพิจารณาติ๊ก</span></span></label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <!-- AI draft -->
+        <section class="ai-box" id="aiBox" aria-labelledby="aiLabel">
+          <span class="ai-label" id="aiLabel">ร่างจาก AI — ยังไม่ยืนยัน</span>
+          <div class="ai-top">
+            <div class="hint">AI สรุปจากใบส่งต่อเป็นร่างเท่านั้น — ทุกช่องแก้ไขได้ และยังไม่มีผลกับกำหนดการจนกว่าพยาบาลจะกดยืนยัน</div>
+            <button type="button" class="btn btn-secondary btn-xs" id="aiRedo" data-action="ai-redo">↻ ขอให้ AI สรุปใหม่</button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="caseType">ประเภทเคส</label>
+              <select id="caseType">
+                <option>ผู้ป่วยโรคทางเดินหายใจเรื้อรัง (COPD)</option>
+                <option>ผู้ป่วยติดเตียงที่ใช้อุปกรณ์การแพทย์</option>
+                <option>Palliative Care</option>
+                <option>โรคเรื้อรัง (เบาหวาน/ความดันโลหิตสูง)</option>
+                <option>ผ่าตัดกระดูก/ข้อ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="severity">การจำแนกกลุ่มความรุนแรง</label>
+              <select id="severity">
+                <option>กลุ่ม 1 · บ้านสีเขียว</option>
+                <option selected>กลุ่ม 2 · บ้านสีเหลือง</option>
+                <option>กลุ่ม 3 · บ้านสีแดง</option>
+                <option>กลุ่ม 4 · Palliative</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="aiSummary">สรุปสภาพผู้ป่วย</label>
+            <textarea id="aiSummary">ผู้ป่วยหญิงสูงอายุ 74 ปี COPD ร่วมกับปอดอักเสบ เพิ่งจำหน่ายหลังรักษาตัว 5 วัน ใช้ออกซิเจนที่บ้าน 2 ลิตร/นาที สัญญาณชีพก่อนกลับบ้านค่อนข้างคงที่ (SpO2 94%) มีบุตรชายเป็นผู้ดูแลหลัก</textarea>
+          </div>
+          <div class="field">
+            <label for="aiProblem">ปัญหาหลัก</label>
+            <textarea id="aiProblem">1) เสี่ยงอาการหอบเหนื่อยกำเริบซ้ำ 2) ผู้ดูแลยังใช้เครื่องผลิตออกซิเจนและเครื่องพ่นยาไม่คล่อง 3) เสี่ยงติดเชื้อทางเดินหายใจซ้ำ</textarea>
+          </div>
+          <div class="field">
+            <label for="aiFollow">ประเด็นที่ต้องติดตาม</label>
+            <textarea id="aiFollow">- ประเมินอาการหอบเหนื่อยและวัดระดับออกซิเจน (SpO2)&#10;- ตรวจสอบเทคนิคการพ่นยาและการใช้เครื่องผลิตออกซิเจน&#10;- ทบทวนการกินยาปฏิชีวนะให้ครบ และเฝ้าระวังอาการแพ้ยา (แพ้ Penicillin)</textarea>
+          </div>
+          <div class="btn-actions" id="planActions">
+            <button type="button" class="btn btn-primary btn-lg" data-action="plan-confirm" id="btnConfirm">ยืนยันแผนติดตาม</button>
+            <button type="button" class="btn btn-secondary btn-lg" data-action="plan-confirm-next" id="btnConfirmNext">ยืนยันและไปเคสถัดไป (เหลือ 3)</button>
+            <button type="button" class="btn btn-ghost" data-action="toast" data-msg="กลับไปหน้าใบส่งต่อ (นอกตัวอย่าง)">กลับไปหน้าใบส่งต่อ</button>
+          </div>
+          <div class="hint" id="confirmedNote" hidden>แผนติดตามถูกยืนยันแล้ว — ระบบสร้างกำหนดการเยี่ยมครั้งแรกให้ <button type="button" class="btn-link" data-action="plan-undo" style="min-height:32px;">ยกเลิกการยืนยัน (เฉพาะตัวอย่าง)</button></div>
+        </section>
+      </section>
+
+      <!-- ====================================================== -->
+      <!-- หน้า 3 : บันทึกผลเยี่ยมบ้าน                              -->
+      <!-- ====================================================== -->
+      <section class="screen" id="screen-visit" aria-label="บันทึกผลเยี่ยมบ้าน" hidden>
+        <div class="page-head">
+          <h1 class="h1">บันทึกผลเยี่ยมบ้าน</h1>
+          <div class="stepper" aria-label="ขั้นตอน">
+            <span class="step active" id="step1"><span class="dot">1</span>บันทึกผลการติดตาม</span>
+            <span class="step" id="step2"><span class="dot">2</span>ตรวจสอบและตัดสินใจ</span>
+          </div>
+        </div>
+
+        <section class="card" aria-labelledby="h-vhead">
+          <div class="card-body" style="padding-top:var(--pad-card);">
+            <div class="patient-head">
+              <div class="avatar-lg" aria-hidden="true">สม</div>
+              <div style="flex:1;min-width:200px;">
+                <div class="h2" id="h-vhead">นางสมมติ ตัวอย่าง <span class="phn num" style="font-weight:500;">HN 5900123</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center;">
+                  <span class="chip chip-zone">เยี่ยมบ้านครั้งที่ 2</span>
+                  <span class="gchip g-yellow">กลุ่ม 2 · บ้านสีเหลือง</span>
+                  <span class="chip chip-zone">ในเขต</span>
+                  <span class="chip chip-risk">แพ้ยา: Penicillin</span>
+                </div>
+              </div>
+              <span class="chip chip-warn num" id="visitStatus">แผนที่ 2 · ครบกำหนดวันนี้</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="banner ok" id="savedBanner" role="status" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+          <div><b>บันทึกผลเยี่ยมบ้านแล้ว</b> เมื่อ <span class="num" id="savedAt"></span> — กรุณาตรวจสอบและตัดสินใจด้านล่าง <button type="button" class="btn-link" data-action="visit-edit" style="min-height:32px;">แก้ไขบันทึก</button></div>
+        </div>
+
+        <section class="card" aria-labelledby="h-vform">
+          <div class="card-head"><div><h2 class="h2" id="h-vform">บันทึกผลการติดตาม</h2><div class="sub">กรอกเท่าที่มี — ไม่บังคับทุกช่อง</div></div></div>
+          <fieldset id="visitFields" class="card-body">
+            <div class="grid-2" style="max-width:640px;">
+              <div class="field"><label for="vDate">วันที่เยี่ยม</label><input type="date" id="vDate" value="2026-11-30"></div>
+              <div class="field"><label for="vTime">เวลา</label><input type="time" id="vTime" value="10:30"></div>
+            </div>
+
+            <div>
+              <div class="flabel h3" style="margin-bottom:10px;">สัญญาณชีพ</div>
+              <div class="vitals">
+                <div class="field"><label for="vBP">BP (ความดันโลหิต)</label><div class="input-unit"><input type="text" id="vBP" inputmode="numeric" value="118/74" placeholder="120/80"><span class="unit">mmHg</span></div></div>
+                <div class="field"><label for="vPR">PR (ชีพจร)</label><div class="input-unit"><input type="number" id="vPR" value="88" placeholder="80"><span class="unit">/นาที</span></div></div>
+                <div class="field"><label for="vRR">RR (หายใจ)</label><div class="input-unit"><input type="number" id="vRR" value="20" placeholder="18"><span class="unit">/นาที</span></div></div>
+                <div class="field"><label for="vT">Temp (อุณหภูมิ)</label><div class="input-unit"><input type="number" id="vT" step="0.1" value="36.9" placeholder="36.5"><span class="unit">°C</span></div></div>
+                <div class="field"><label for="vSpO2">SpO2</label><div class="input-unit"><input type="number" id="vSpO2" value="95" placeholder="98"><span class="unit">%</span></div></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="h3" style="margin-bottom:10px;">ADL / PPS</div>
+              <div class="grid-2" style="max-width:640px;">
+                <div class="field"><label for="vADL">คะแนน ADL (Barthel Index)</label><div class="input-unit"><input type="number" id="vADL" value="85" placeholder="0–100"><span class="unit">/100</span></div></div>
+                <div class="field"><label for="vPPS">PPS Score</label>
+                  <select id="vPPS"><option>ไม่ประเมิน (ไม่ใช่เคส Palliative)</option><option>90%</option><option>80%</option><option>70%</option><option>60%</option><option>50%</option><option>40%</option><option>30%</option><option>20%</option><option>10%</option></select>
+                </div>
+              </div>
+            </div>
+
+            <fieldset>
+              <legend class="flabel" style="margin-bottom:10px;">ประเด็นที่หอฝากติดตาม — ทำแล้ว</legend>
+              <div class="tick-grid">
+                <label class="tick"><input type="checkbox" checked><span class="tbody"><span class="ttitle">ประเมินอาการหอบเหนื่อยและวัด SpO2</span></span></label>
+                <label class="tick"><input type="checkbox" checked><span class="tbody"><span class="ttitle">ตรวจสอบเทคนิคการพ่นยา</span></span></label>
+                <label class="tick"><input type="checkbox"><span class="tbody"><span class="ttitle">ทบทวนการกินยาปฏิชีวนะ</span></span></label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="vNote">บันทึกผลการติดตาม</label>
+              <textarea id="vNote">ผู้ป่วยรู้สึกตัวดี พูดคุยโต้ตอบได้ หอบเหนื่อยลดลงจากครั้งก่อน ไอมีเสมหะสีขาวเล็กน้อย ไม่มีไข้ บุตรชายสาธิตย้อนกลับการพ่นยาได้ถูกต้อง แต่ยังตั้งอัตราไหลออกซิเจนไม่แน่ใจ ได้สอนซ้ำและให้เบอร์ติดต่อทีมเยี่ยมบ้าน</textarea>
+            </div>
+          </fieldset>
+          <div class="card-body" style="padding-top:0;">
+            <div class="btn-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btnSave" data-action="visit-save">บันทึกผล</button>
+              <button type="button" class="btn btn-ghost" data-action="toast" data-msg="ยกเลิกการบันทึก (นอกตัวอย่าง)">ยกเลิก</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- AI วิเคราะห์เบื้องหลัง -->
+        <section aria-label="สถานะการวิเคราะห์ของ AI" id="aiStatusWrap">
+          <div class="ai-status" id="aiIdle">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:none;"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+            <div><div class="st-title">AI จะเริ่มวิเคราะห์หลังกดบันทึกผล</div><div class="st-sub">ผลวิเคราะห์เป็นร่างเท่านั้น พยาบาลต้องยืนยันเสมอ</div></div>
+          </div>
+          <div class="ai-status" id="aiBusy" role="status" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <div style="flex:1;min-width:0;"><div class="st-title">AI กำลังวิเคราะห์เบื้องหลัง…</div><div class="st-sub">ปิดหน้านี้ได้ ผลจะขึ้นเตือนที่แดชบอร์ดเมื่อวิเคราะห์เสร็จ</div><div class="bar" aria-hidden="true"></div></div>
+          </div>
+        </section>
+
+        <!-- ขั้นตอนที่ 2 : ตรวจสอบและตัดสินใจ -->
+        <section id="reviewStep" hidden aria-label="ตรวจสอบและตัดสินใจ" style="display:flex;flex-direction:column;gap:28px;">
+          <div class="ai-box" id="aiResult" hidden>
+            <span class="ai-label">ร่างจาก AI — ยังไม่ยืนยัน</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <span class="chip chip-warn chip-ai">AI พบสัญญาณที่ควรเฝ้าระวัง</span>
+              <span class="hint">วิเคราะห์เสร็จแล้ว — ร่างนี้ยังไม่มีผลต่อกำหนดการ</span>
+            </div>
+            <div class="field"><span class="flabel">สรุปผลวิเคราะห์</span><p style="max-width:78ch;">อาการหอบเหนื่อยดีขึ้นเมื่อเทียบกับครั้งก่อน SpO2 95% ใกล้เคียงค่าก่อนกลับบ้าน แต่ผู้ดูแลยังตั้งอัตราไหลออกซิเจนไม่มั่นใจ ซึ่งเสี่ยงต่อการได้ออกซิเจนไม่เหมาะสม</p></div>
+            <div class="field"><span class="flabel">คำแนะนำเบื้องต้น</span><p style="max-width:78ch;">ควรติดตามซ้ำและเยี่ยมประเมินการใช้เครื่องผลิตออกซิเจนภายใน 14 วัน (คัดลอกไปเป็นค่าเริ่มต้นของ &quot;หมายเหตุการตัดสินใจ&quot; ด้านล่างแล้ว)</p></div>
+          </div>
+
+          <div class="decision-box">
+            <span class="decision-label">การตัดสินใจของพยาบาล — ต้องยืนยันเสมอ</span>
+            <fieldset>
+              <legend class="vh">เลือกการตัดสินใจ</legend>
+              <div class="radio-cards" id="decisionCards">
+                <label class="rcard"><input type="radio" name="decision" value="repeat"><span><span class="rt">ติดตามซ้ำ</span><br><span class="rs">สร้างกำหนดการเยี่ยมครั้งถัดไปอัตโนมัติ</span></span></label>
+                <label class="rcard"><input type="radio" name="decision" value="refer"><span><span class="rt">ส่งต่อ</span><br><span class="rs">ส่งต่อเพื่อประเมินซ้ำหรือพบแพทย์</span></span></label>
+                <label class="rcard danger"><input type="radio" name="decision" value="close"><span><span class="rt">ปิดเคส</span><br><span class="rs">ยกเลิกนัดที่เหลือทั้งหมด ย้อนกลับไม่ได้</span></span></label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label for="dNote">หมายเหตุการตัดสินใจ</label>
+              <textarea id="dNote">ควรติดตามซ้ำและเยี่ยมประเมินการใช้เครื่องผลิตออกซิเจนภายใน 14 วัน</textarea>
+            </div>
+            <label class="confirm-check"><input type="checkbox" id="dCheck"><span>ฉันตรวจสอบแล้ว</span></label>
+            <div class="btn-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btnDecide" data-action="decide" disabled>ยืนยันการตัดสินใจ</button>
+              <span class="hint" id="decideHint">เลือกการตัดสินใจและติ๊ก &quot;ฉันตรวจสอบแล้ว&quot; เพื่อเปิดปุ่มยืนยัน</span>
+            </div>
+          </div>
+
+          <div class="banner ok" id="decidedBanner" role="status" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+            <div><b>ยืนยันการตัดสินใจแล้ว: <span id="decidedText"></span></b> — ยืนยันโดย พว.กัญญา รักษ์ผู้ป่วย เมื่อ <span class="num" id="decidedAt"></span> <button type="button" class="btn-link" data-action="visit-reset" style="min-height:32px;">เริ่มตัวอย่างใหม่</button></div>
+          </div>
+        </section>
+      </section>
+
+    </main>
+    <footer class="credit">Chira Continuity Care (Triple C) — ต้นแบบปรับหน้าตาเพื่อสาธิตเท่านั้น ข้อมูลผู้ป่วยทั้งหมดเป็นข้อมูลจำลอง</footer>
+  </div>
+</div>
+
+<div class="legend" id="legend" role="note">
+  <span>ลองสลับ <b>แนว A / แนว C</b> ด้วยปุ่มด้านบนหรือกด <span class="kbd">t</span> — ดูช่องกรอก ช่องติ๊ก ปุ่ม และการ์ดที่เปลี่ยนไป</span>
+  <button type="button" data-action="legend-close" aria-label="ซ่อนคำแนะนำ">&times;</button>
+</div>
+<div class="toast-wrap"><div class="toast" id="toast" role="status" aria-live="polite" hidden></div></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- helpers ---------- */
+  var TODAY=Date.UTC(2026,10,30);
+  function pad(n){return (n<10?'0':'')+n;}
+  function fmtOff(o){var d=new Date(TODAY+o*86400000);return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+'/'+(d.getUTCFullYear()+543);}
+  function nowStr(){var d=new Date();return '30/11/2569 '+pad(d.getHours())+':'+pad(d.getMinutes());}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function $(s,r){return (r||document).querySelector(s);}
+  function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+  function digits(p){return String(p).replace(/[^0-9]/g,'');}
+  var ICON_PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+  var ICON_CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var ICON_ALERT='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>';
+
+  /* ---------- state (ตัวแปรเท่านั้น ไม่ใช้ storage) ---------- */
+  var theme='a';
+  var screen='dash';
+  var S={filter:'must',group:false,expanded:{}};
+  var toastTimer=null,aiTimer=null;
+
+  /* ---------- theme ---------- */
+  function setTheme(t){
+    theme=t;
+    document.documentElement.setAttribute('data-theme',t);
+    $$('[data-theme-btn]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-theme-btn')===t?'true':'false');});
+  }
+  function toggleTheme(){setTheme(theme==='a'?'c':'a');toast('สลับเป็น แนว '+theme.toUpperCase()+(theme==='a'?' — สะอาด ทางการ':' — น้ำเงินเทาเดิมที่ขัดใหม่'));}
+
+  /* ---------- screens ---------- */
+  var TITLES={dash:'แดชบอร์ด',plan:'วิเคราะห์แผนการพยาบาล',visit:'บันทึกการเยี่ยมบ้าน'};
+  function showScreen(id){
+    screen=id;
+    ['dash','plan','visit'].forEach(function(k){$('#screen-'+k).hidden=(k!==id);});
+    $$('.tab').forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-nav')===id?'true':'false');});
+    $$('.nav-item[data-nav]').forEach(function(a){
+      if(a.getAttribute('data-nav')===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    });
+    $('#topTitle').textContent=TITLES[id];
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- toast ---------- */
+  function toast(msg){
+    var t=$('#toast');t.textContent=msg;t.hidden=false;
+    clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true;},2400);
+  }
+
+  /* ---------- ข้อมูลสมมติ (แดชบอร์ด) ---------- */
+  var SUB1='ต.ตัวอย่างหนึ่ง',SUB2='ต.ตัวอย่างสอง',SUB3='ต.ตัวอย่างสาม',ADDR='อ.ตัวอย่าง จ.ตัวอย่าง';
+  var visits=[
+    {id:'v1',name:'นายสมชาย ใจเย็น',hn:'5900112',g:3,no:3,zone:'in',sub:SUB1,addr:'88/4 หมู่ 2 '+SUB1+' '+ADDR,phone:'081-000-0112',cg:{name:'นางสมใจ ใจเย็น',rel:'ภรรยา',phone:'081-000-0113'},allergy:'Penicillin',consent:'all',eq:['Oxygen','NG-Tube'],tags:['หอบเหนื่อย/ออกซิเจน','สายให้อาหาร','พลิกตัวกันแผลกดทับ'],concerns:['ประเมินอาการหอบเหนื่อยและวัดระดับออกซิเจน','ตรวจการให้อาหารทางสายและความสะอาดของสาย','สอนผู้ดูแลพลิกตัวป้องกันแผลกดทับ'],type:'ผู้ป่วยติดเตียงที่ใช้อุปกรณ์การแพทย์',due:-4},
+    {id:'v2',name:'นางบุญเลี้ยง แก้วมณี',hn:'5900127',g:4,no:5,zone:'in',sub:SUB2,addr:'12 หมู่ 5 '+SUB2+' '+ADDR,phone:null,cg:{name:'น.ส.มณี แก้วมณี',rel:'บุตรสาว',phone:'081-000-0128'},allergy:null,consent:'all',eq:['เตียงปรับระดับ','Syringe driver'],tags:['ปรับยาแก้ปวด','ประเมิน PPS Score'],concerns:['ประเมินอาการปวดและปรับยา','ประเมิน PPS Score','ให้ข้อมูลและให้กำลังใจผู้ดูแล'],type:'Palliative Care',due:-1},
+    {id:'v3',name:'นายประสิทธิ์ วงศ์ทอง',hn:'5900133',g:2,no:0,zone:'in',sub:SUB1,addr:'205 หมู่ 1 '+SUB1+' '+ADDR,phone:'081-000-0133',cg:{name:'นายธนา วงศ์ทอง',rel:'บุตรชาย',phone:'081-000-0134'},allergy:null,consent:'novisit',eq:['ไม้เท้า 3 ขา'],tags:['แผลผ่าตัด TKA','บวมที่เข่า'],concerns:['ติดตามอาการหลังผ่าตัดเปลี่ยนข้อเข่า (TKA)','ตรวจแผลผ่าตัดและอาการบวม'],type:'ผ่าตัดเปลี่ยนข้อเข่า (TKA)',due:0},
+    {id:'v4',name:'น.ส.รัตนา สุขใจ',hn:'5900140',g:1,no:2,zone:'in',sub:SUB3,addr:'47/2 หมู่ 7 '+SUB3+' '+ADDR,phone:'081-000-0140',cg:{name:'นางสุข สุขใจ',rel:'มารดา',phone:'081-000-0141'},allergy:null,consent:'call',eq:['ไม่มี'],tags:['ระดับน้ำตาล','ฉีดอินซูลิน'],concerns:['ติดตามการควบคุมระดับน้ำตาล','ทบทวนการฉีดอินซูลิน'],type:'โรคเรื้อรัง (เบาหวาน)',due:0},
+    {id:'v5',name:'นายวิชัย พูลผล',hn:'5900148',g:3,no:0,zone:'out',sub:SUB1,addr:'301 หมู่ 3 '+SUB1+' '+ADDR,phone:'081-000-0148',cg:{name:'นางสมร พูลผล',rel:'ภรรยา',phone:'081-000-0149'},allergy:null,consent:'all',eq:['Tracheostomy tube','เครื่องดูดเสมหะ'],tags:['ท่อหายใจ','ดูดเสมหะ','แผลกดทับ'],concerns:['ประเมินการดูแลท่อหายใจ','สอนผู้ดูแลดูดเสมหะ','ตรวจแผลกดทับที่ก้นกบ','ประเมินภาวะโภชนาการ'],type:'ผู้ป่วยใส่ท่อช่วยหายใจที่บ้าน',due:2},
+    {id:'v6',name:'นางทองดี มีสุข',hn:'5900155',g:2,no:2,zone:'out',sub:null,addr:'ยังไม่ระบุตำบล — ตรวจสอบที่อยู่จากใบส่งต่อ',phone:'081-000-0155',cg:null,allergy:null,consent:'all',eq:['Walker'],tags:['หลังผ่าตัดสะโพก','เสี่ยงหกล้ม'],concerns:['ติดตามอาการหลังผ่าตัดกระดูกสะโพก','ประเมินความเสี่ยงหกล้มในบ้าน'],type:'ผ่าตัดกระดูกสะโพก',due:5},
+    {id:'v7',name:'นายอนันต์ ทองคำ',hn:'5900176',g:2,no:3,zone:'in',sub:SUB1,addr:'150 หมู่ 2 '+SUB1+' '+ADDR,phone:'081-000-0176',cg:{name:'นางสาย ทองคำ',rel:'ภรรยา',phone:'081-000-0177'},allergy:null,consent:'all',eq:['อุปกรณ์ทำแผล'],tags:['แผลเบาหวานที่เท้','ระดับน้ำตาล'],concerns:['ติดตามแผลเบาหวานที่เท้า','ตรวจระดับน้ำตาล'],type:'แผลเรื้อรัง',due:9},
+    {id:'v8',name:'นางพิมพ์ใจ ศรีนวล',hn:'5900170',g:1,no:2,zone:'in',sub:SUB2,addr:'66 หมู่ 6 '+SUB2+' '+ADDR,phone:'081-000-0170',cg:{name:'นายชัย ศรีนวล',rel:'บุตรชาย',phone:'081-000-0171'},allergy:null,consent:'all',eq:['ไม่มี'],tags:['ความดันโลหิต','การกินยา'],concerns:['ติดตามความดันโลหิตและการกินยา'],type:'โรคเรื้อรัง (ความดันโลหิตสูง)',due:12}
+  ];
+  var calls=[
+    {id:'c1',name:'นางบุญมา แสงทอง',hn:'5900188',g:3,no:4,zone:'in',sub:SUB2,addr:'30 หมู่ 5 '+SUB2+' '+ADDR,phone:'081-000-0188',cg:{name:'นายสมพงษ์ แสงทอง',rel:'บุตรชาย',phone:'081-000-0189'},allergy:null,consent:'all',eq:['NG-Tube'],tags:['หลังปรับยา','อาหารทางสาย'],concerns:['ติดตามอาการหลังปรับยา','สอบถามการให้อาหารทางสาย'],type:'ผู้ป่วยติดเตียง',due:-2},
+    {id:'c2',name:'นายสมศักดิ์ รักดี',hn:'5900192',g:1,no:2,zone:'in',sub:SUB1,addr:'71 หมู่ 1 '+SUB1+' '+ADDR,phone:'081-000-0192',cg:null,allergy:null,consent:'all',eq:['ไม่มี'],tags:['อาการหลังจำหน่าย','ทบทวนยา'],concerns:['สอบถามอาการหลังจำหน่าย','ทบทวนการใช้ยา'],type:'โรคเรื้อรัง (หัวใจล้มเหลว)',due:0},
+    {id:'c3',name:'น.ส.พรทิพย์ จันทร์เพ็ญ',hn:'5900199',g:2,no:3,zone:'out',sub:SUB3,addr:'18/5 หมู่ 8 '+SUB3+' '+ADDR,phone:null,cg:{name:'นางจันทร์ จันทร์เพ็ญ',rel:'มารดา',phone:'081-000-0200'},allergy:null,consent:'all',eq:['ไม้เท้า'],tags:['กายภาพบำบัด'],concerns:['ติดตามการทำกายภาพบำบัด'],type:'ผ่าตัดเปลี่ยนข้อเข่า (TKA)',due:3},
+    {id:'c4',name:'นายเกรียงไกร ศรีสุข',hn:'5900205',g:4,no:6,zone:'in',sub:SUB1,addr:'5 หมู่ 3 '+SUB1+' '+ADDR,phone:'081-000-0205',cg:{name:'นางศรี ศรีสุข',rel:'ภรรยา',phone:'081-000-0206'},allergy:null,consent:'all',eq:['Oxygen concentrator'],tags:['หอบเหนื่อย','ยาที่เหลือ'],concerns:['สอบถามอาการหอบเหนื่อย','ตรวจสอบปริมาณยาที่เหลือ'],type:'Palliative Care',due:10}
+  ];
+  var NEW={count:3,red:1,oldest:5};
+
+  function filterOk(p){
+    var f=S.filter;
+    if(f==='all')return true;
+    if(f==='must')return p.due<=7;
+    if(f==='today')return p.due===0;
+    if(f==='week')return p.due>=0&&p.due<=6;
+    return true;
+  }
+  function groupChip(g){
+    var m={3:['g-red','กลุ่ม 3 · บ้านสีแดง'],2:['g-yellow','กลุ่ม 2 · บ้านสีเหลือง'],1:['g-green','กลุ่ม 1 · บ้านสีเขียว'],4:['g-pall','กลุ่ม 4 · Palliative']}[g];
+    return '<span class="gchip '+m[0]+'">'+m[1]+'</span>';
+  }
+  function zoneChip(z){return z==='in'?'<span class="chip chip-zone">ในเขต</span>':'<span class="chip chip-out">นอกเขต</span>';}
+  function dueChip(d){
+    if(d<0)return '<span class="chip chip-risk num">เกินกำหนด '+(-d)+' วัน</span>';
+    if(d===0)return '<span class="chip chip-warn">ครบวันนี้</span>';
+    return '<span class="chip num">อีก '+d+' วัน</span>';
+  }
+  function visitNo(n){return '<span class="vno">'+(n===0?'ครั้งแรก':'ครั้งที่ '+n)+'</span>';}
+  function warnChips(p){
+    var h='';
+    if(p.allergy)h+='<span class="chip chip-risk">แพ้ยา: '+esc(p.allergy)+'</span>';
+    if(p.consent==='call')h+='<span class="chip chip-warn">ยินยอมเฉพาะโทร</span>';
+    if(p.consent==='novisit')h+='<span class="chip chip-risk">ไม่ยินยอมให้เยี่ยม</span>';
+    return h;
+  }
+  function phoneEl(p){
+    if(p.phone)return '<a class="tel" href="tel:'+digits(p.phone)+'">'+ICON_PHONE+esc(p.phone)+'</a>';
+    return '<span class="nophone">ไม่มีเบอร์ผู้ป่วย'+(p.cg?' (มีเบอร์ผู้ดูแล)':'')+'</span>';
+  }
+  function tagsEl(p){
+    var shown=p.tags.slice(0,2),more=p.tags.length-shown.length;
+    return '<div class="wl3"><span class="faint" style="font-size:13px;">ประเด็นที่ฝากติดตาม:</span>'+shown.map(function(t){return '<span class="tagchip">'+esc(t)+'</span>';}).join('')+(more>0?'<span class="tagchip">+'+more+'</span>':'')+'</div>';
+  }
+  function consentText(p){return {all:'ยินยอมให้เยี่ยมบ้านและโทรติดตาม',call:'ยินยอมเฉพาะโทรติดตาม (ยังไม่ยินยอมให้เยี่ยมบ้าน)',novisit:'ผู้ป่วยแจ้งไม่ยินยอมให้เยี่ยมบ้าน'}[p.consent];}
+  function detailHTML(p){
+    var h='<div class="wdetail" id="det-'+p.id+'"><dl class="ddl">';
+    h+='<div class="full"><dt>ประเด็นที่หอฝากติดตาม</dt><dd><ul>'+p.concerns.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></dd></div>';
+    h+='<div><dt>อุปกรณ์ที่ผู้ป่วยใช้</dt><dd>'+esc(p.eq.join(', '))+'</dd></div>';
+    h+='<div><dt>ประเภทเคส</dt><dd>'+esc(p.type)+'</dd></div>';
+    h+='<div class="full"><dt>ที่อยู่</dt><dd>'+esc(p.addr)+'</dd></div>';
+    h+='<div><dt>เบอร์ผู้ป่วย</dt><dd>'+(p.phone?'<a class="tel" href="tel:'+digits(p.phone)+'">'+ICON_PHONE+esc(p.phone)+'</a>':'<span class="nophone">ไม่มีเบอร์ผู้ป่วย</span>')+'</dd></div>';
+    h+='<div><dt>เบอร์ผู้ดูแล</dt><dd>'+(p.cg?esc(p.cg.name)+' ('+esc(p.cg.rel)+') <a class="tel" href="tel:'+digits(p.cg.phone)+'">'+ICON_PHONE+esc(p.cg.phone)+'</a>':'<span class="nophone">ไม่มีข้อมูลผู้ดูแล</span>')+'</dd></div>';
+    h+='<div><dt>ความยินยอม</dt><dd>'+esc(consentText(p))+'</dd></div>';
+    h+='<div><dt>ประวัติแพ้ยา</dt><dd>'+(p.allergy?'แพ้ '+esc(p.allergy):'ไม่มีประวัติแพ้ยา')+'</dd></div>';
+    h+='<div><dt>กำหนดนัด</dt><dd class="num">'+fmtOff(p.due)+'</dd></div>';
+    h+='</dl><button type="button" class="btn btn-secondary btn-sm" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">เปิดใบส่งต่อ</button></div>';
+    return h;
+  }
+  function startBtn(p){return '<button type="button" class="btn btn-outline" data-action="start">เริ่มติดตาม</button>';}
+  function chevBtn(id,open){return '<button type="button" class="chev" data-action="expand" data-id="'+id+'" aria-expanded="'+(open?'true':'false')+'" aria-controls="det-'+id+'" aria-label="ดูรายละเอียด">'+ICON_CHEV+'</button>';}
+  function visitRow(p){
+    var open=!!S.expanded[p.id];
+    var l2=(p.sub?'<span>'+esc(p.sub)+'</span>':'<span class="chip nodot">ไม่ระบุตำบล</span>')+phoneEl(p)+warnChips(p);
+    return '<li class="wrow'+(p.due<0?' is-overdue':'')+'"><div class="wmain"><div>'+
+      '<div class="wl1"><span class="pname">'+esc(p.name)+'</span><span class="phn">HN '+p.hn+'</span>'+zoneChip(p.zone)+groupChip(p.g)+visitNo(p.no)+'</div>'+
+      '<div class="wl2">'+l2+'</div>'+tagsEl(p)+'</div>'+
+      '<div class="wright">'+dueChip(p.due)+startBtn(p)+chevBtn(p.id,open)+'</div></div>'+(open?detailHTML(p):'')+'</li>';
+  }
+  function callRow(p){
+    var open=!!S.expanded[p.id],btns='';
+    if(p.phone)btns+='<a class="callbtn" href="tel:'+digits(p.phone)+'">'+ICON_PHONE+'<span><small>โทรผู้ป่วย</small>'+esc(p.phone)+'</span></a>';
+    else btns+='<span class="callbtn none"><span><small>ผู้ป่วย</small>ไม่มีเบอร์</span></span>';
+    if(p.cg)btns+='<a class="callbtn" href="tel:'+digits(p.cg.phone)+'">'+ICON_PHONE+'<span><small>โทรผู้ดูแล · '+esc(p.cg.name)+' ('+esc(p.cg.rel)+')</small>'+esc(p.cg.phone)+'</span></a>';
+    return '<li class="wrow'+(p.due<0?' is-overdue':'')+'"><div class="wmain"><div>'+
+      '<div class="wl1"><span class="pname">'+esc(p.name)+'</span><span class="phn">HN '+p.hn+'</span>'+zoneChip(p.zone)+groupChip(p.g)+visitNo(p.no)+dueChip(p.due)+'</div>'+
+      tagsEl(p)+'<div class="call-actions">'+btns+'</div></div>'+
+      '<div class="wright">'+startBtn(p)+chevBtn(p.id,open)+'</div></div>'+(open?detailHTML(p):'')+'</li>';
+  }
+  function renderList(items,rowFn,listEl,footEl,countEl,groupable){
+    var shown=items.filter(filterOk).sort(function(a,b){return a.due-b.due;});
+    var hidden=S.filter==='must'?items.filter(function(p){return p.due>7;}).length:0;
+    var html='';
+    if(!shown.length){html='<li class="empty">ไม่มีรายการในตัวกรองนี้</li>';}
+    else if(groupable&&S.group){
+      var groups={},order=[];
+      shown.forEach(function(p){var k=p.sub||'ไม่ระบุตำบล';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(p);});
+      order.sort(function(a,b){if(a==='ไม่ระบุตำบล')return 1;if(b==='ไม่ระบุตำบล')return -1;return a<b?-1:a>b?1:0;});
+      order.forEach(function(k){html+='<li class="group-head" role="presentation">'+esc(k)+' · '+groups[k].length+' ราย</li>';groups[k].forEach(function(p){html+=rowFn(p);});});
+    }else{shown.forEach(function(p){html+=rowFn(p);});}
+    listEl.innerHTML=html;
+    footEl.innerHTML=hidden>0?'<div class="hidden-note">ซ่อนอีก <span class="num">'+hidden+'</span> ราย (นัดเกิน 7 วัน) — <button type="button" class="btn-link" data-action="filter" data-val="all">ดูทั้งหมด</button></div>':'';
+    countEl.textContent='แสดง '+shown.length+' จาก '+items.length+' ราย';
+  }
+  function renderFilter(){
+    var all=visits.concat(calls);
+    var c={must:all.filter(function(p){return p.due<=7;}).length,today:all.filter(function(p){return p.due===0;}).length,week:all.filter(function(p){return p.due>=0&&p.due<=6;}).length,all:all.length};
+    var defs=[['must','ต้องทำ'],['today','วันนี้'],['week','สัปดาห์นี้'],['all','ทั้งหมด']];
+    $('#timeFilter').innerHTML=defs.map(function(d){return '<button type="button" data-action="filter" data-val="'+d[0]+'" aria-pressed="'+(S.filter===d[0])+'">'+d[1]+' ('+c[d[0]]+')</button>';}).join('');
+    $('#groupSwitch').setAttribute('aria-checked',S.group?'true':'false');
+  }
+  function renderKpi(){
+    var k=[
+      {l:'ผู้ป่วยทั้งหมด',n:128,u:'ราย',s:'ที่เคยรับในระบบ'},
+      {l:'เคสที่ดูแลอยู่',n:74,u:'ราย',s:'ยังไม่ปิดเคส'},
+      {l:'เยี่ยมเดือนนี้',n:42,u:'ครั้ง',s:'พ.ย. 2569 · ตรงเวลา 92%',tone:'ok'},
+      {l:'รอยืนยันแผน',n:NEW.count,u:'ราย',s:'บ้านแดง '+NEW.red+' ราย',tone:'warn',go:'plan'},
+      {l:'เกินกำหนด',n:visits.concat(calls).filter(function(p){return p.due<0;}).length,u:'ราย',s:'ต้องติดตามก่อน',tone:'risk',go:'visits'},
+      {l:'ผลเยี่ยมรอยืนยัน',n:4,u:'ราย',s:'AI พบเสี่ยง 1 ราย',tone:'warn',go:'visit'}
+    ];
+    $('#kpiGrid').innerHTML=k.map(function(x){
+      var cls='kpi'+(x.tone?' is-'+x.tone:'');
+      var inner='<span class="kpi-label">'+x.l+'</span><span class="kpi-num">'+x.n+'<small>'+x.u+'</small></span><span class="kpi-sub">'+x.s+'</span>';
+      return x.go?'<button type="button" class="'+cls+'" data-action="goto" data-target="'+x.go+'">'+inner+'</button>':'<div class="'+cls+'">'+inner+'</div>';
+    }).join('');
+  }
+  function renderAlerts(){
+    var h='';
+    h+='<div class="alert-row '+(NEW.red>0?'risk':'warn')+'" role="alert">'+ICON_ALERT+'<span class="txt">ส่งเยี่ยมรายใหม่ <span class="num">'+NEW.count+'</span> ราย รอยืนยันแผน'+(NEW.red>0?' — บ้านสีแดง <span class="num">'+NEW.red+'</span> ราย':'')+' · รอมานานสุด <span class="num">'+NEW.oldest+'</span> วัน</span><button type="button" class="btn btn-secondary btn-sm" data-action="goto" data-target="plan">ตรวจสอบแผน</button></div>';
+    h+='<div class="alert-row risk" role="alert">'+ICON_ALERT+'<span class="txt">บ้านสีแดง <span class="num">2</span> ราย ยังไม่มีนัดถัดไป — ผู้ป่วยอาจหลุดจากการติดตาม</span><button type="button" class="btn btn-secondary btn-sm" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">ดูรายชื่อ</button></div>';
+    h+='<div class="alert-row risk" role="alert">'+ICON_ALERT+'<span class="txt">ผลเยี่ยมที่ AI พบสัญญาณเสี่ยง <span class="num">1</span> ราย รอพยาบาลยืนยัน</span><button type="button" class="btn btn-secondary btn-sm" data-action="goto" data-target="visit">ตรวจสอบ</button></div>';
+    $('#alerts').innerHTML=h;
+  }
+  function breakdown(items){
+    var o=items.filter(function(p){return p.due<0;}).length,t=items.filter(function(p){return p.due===0;}).length,s=items.filter(function(p){return p.due>0&&p.due<=7;}).length;
+    var late=items.filter(function(p){return p.due<0;}).map(function(p){return -p.due;});
+    var maxLate=late.length?Math.max.apply(null,late):0;
+    return {total:items.length,text:'เกินกำหนด '+o+' · วันนี้ '+t+' · 7 วันข้างหน้า '+s,tone:maxLate>=3?'red':(o+t+s>0?'orange':'green')};
+  }
+  function toneChip(t){return t==='red'?'<span class="chip chip-risk">เร่งด่วน</span>':t==='orange'?'<span class="chip chip-warn">มีค้าง</span>':'<span class="chip chip-ok">ไม่มีค้าง</span>';}
+  function tile(o){
+    return '<button type="button" class="tile t-'+o.tone+'" data-action="goto" data-target="'+o.go+'"><span class="tile-top"><span class="tile-label">'+o.label+'</span>'+toneChip(o.tone)+'</span><span class="tile-num">'+o.num+'<small>ราย</small></span><span class="tile-sub">'+o.sub+'</span></button>';
+  }
+  function renderTiles(){
+    var bv=breakdown(visits),bc=breakdown(calls);
+    $('#tileGrid').innerHTML=
+      tile({tone:'red',go:'plan',label:'เคสใหม่รอตรวจแผน',num:NEW.count,sub:'บ้านแดง '+NEW.red+' · รอมานานสุด '+NEW.oldest+' วัน'})+
+      tile({tone:'orange',go:'visit',label:'ผลเยี่ยมรอยืนยัน',num:4,sub:'AI พบเสี่ยง 1 · เก่าสุด 3 วัน'})+
+      tile({tone:bv.tone,go:'visits',label:'ลงพื้นที่',num:bv.total,sub:bv.text})+
+      tile({tone:bc.tone,go:'calls',label:'โทรติดตาม',num:bc.total,sub:bc.text});
+  }
+  function renderDash(){
+    renderFilter();
+    renderList(visits,visitRow,$('#visitsList'),$('#visitsFoot'),$('#visitsCount'),true);
+    renderList(calls,callRow,$('#callsList'),$('#callsFoot'),$('#callsCount'),false);
+  }
+
+  /* ---------- หน้า 2 ---------- */
+  var aiAlt=0;
+  function syncZone(){
+    var mismatch=$('#zoneSel').value==='in';
+    $('#zoneBanner').hidden=!mismatch;
+    $('#zoneOk').hidden=mismatch;
+  }
+  function planConfirm(next){
+    var box=$('#aiBox');
+    box.classList.add('is-confirmed');
+    $('#aiLabel').textContent='ยืนยันแล้วโดย พว.กัญญา รักษ์ผู้ป่วย เมื่อ '+nowStr();
+    $('#confirmedNote').hidden=false;
+    $('#btnConfirm').disabled=true;$('#btnConfirmNext').disabled=true;
+    if(next){
+      var left=Math.max(0,NEW.count-1);
+      $('#navBadgePlan').textContent=left;
+      toast('ยืนยันแผนแล้ว — ไปเคสถัดไป (เหลือ '+left+' ราย)');
+    }else toast('ยืนยันแผนติดตามแล้ว — สร้างกำหนดการเยี่ยมครั้งแรกให้เรียบร้อย');
+  }
+  function planUndo(){
+    $('#aiBox').classList.remove('is-confirmed');
+    $('#aiLabel').textContent='ร่างจาก AI — ยังไม่ยืนยัน';
+    $('#confirmedNote').hidden=true;
+    $('#btnConfirm').disabled=false;$('#btnConfirmNext').disabled=false;
+    $('#navBadgePlan').textContent=NEW.count;
+  }
+  var ALT=[
+    {s:'ผู้ป่วยหญิง 74 ปี COPD กำเริบร่วมกับปอดอักเสบ จำหน่ายเมื่อ 26/11/2569 ใช้ออกซิเจนที่บ้าน บุตรชายเป็นผู้ดูแลหลัก อาการคงที่แต่ยังมีความเสี่ยงกลับมาหอบซ้ำ',p:'เสี่ยงหอบเหนื่อยกำเริบซ้ำ และผู้ดูแลยังขาดทักษะการใช้อุปกรณ์ออกซิเจน/พ่นยา',f:'- วัด SpO2 และประเมินอาการหอบเหนื่อย&#10;- สาธิตย้อนกลับการพ่นยาและการตั้งอัตราไหลออกซิเจน&#10;- ตรวจสอบการกินยาให้ครบ (ระวังแพ้ Penicillin)'}
+  ];
+  function aiRedo(){
+    var box=$('#aiBox'),b=$('#aiRedo');
+    box.classList.add('loading');b.disabled=true;b.textContent='กำลังให้ AI สรุปใหม่…';
+    setTimeout(function(){
+      var a=ALT[0];
+      $('#aiSummary').value=a.s;$('#aiProblem').value=a.p;$('#aiFollow').value=a.f.replace(/&#10;/g,'\n');
+      box.classList.remove('loading');b.disabled=false;b.textContent='↻ ขอให้ AI สรุปใหม่';
+      planUndo();
+      toast('AI สร้างร่างใหม่แล้ว — ยังไม่ยืนยัน');
+    },1400);
+  }
+
+  /* ---------- หน้า 3 ---------- */
+  function visitSave(){
+    var b=$('#btnSave');b.disabled=true;b.textContent='กำลังบันทึก…';
+    setTimeout(function(){
+      b.textContent='บันทึกแล้ว';
+      $('#visitFields').disabled=true;
+      $('#savedAt').textContent=nowStr();
+      $('#savedBanner').hidden=false;
+      $('#visitStatus').className='chip chip-ok num';$('#visitStatus').textContent='บันทึกผลแล้ว · รอตัดสินใจ';
+      $('#step1').className='step done';$('#step1 .dot').textContent='✓';$('#step2').className='step active';
+      $('#reviewStep').hidden=false;
+      $('#aiIdle').hidden=true;$('#aiBusy').hidden=false;
+      clearTimeout(aiTimer);
+      aiTimer=setTimeout(function(){$('#aiBusy').hidden=true;$('#aiResult').hidden=false;toast('AI วิเคราะห์เสร็จแล้ว — เป็นร่าง รอพยาบาลยืนยัน');},3800);
+      $('#savedBanner').scrollIntoView({behavior:'smooth',block:'center'});
+    },600);
+  }
+  function visitEdit(){
+    $('#visitFields').disabled=false;
+    var b=$('#btnSave');b.disabled=false;b.textContent='บันทึกผล';
+    toast('เปิดแก้ไขบันทึกได้ — กด "บันทึกผล" อีกครั้งเมื่อเสร็จ');
+  }
+  function visitReset(){
+    clearTimeout(aiTimer);
+    $('#visitFields').disabled=false;
+    var b=$('#btnSave');b.disabled=false;b.textContent='บันทึกผล';
+    $('#savedBanner').hidden=true;$('#reviewStep').hidden=true;$('#aiResult').hidden=true;
+    $('#aiBusy').hidden=true;$('#aiIdle').hidden=false;
+    $('#visitStatus').className='chip chip-warn num';$('#visitStatus').textContent='แผนที่ 2 · ครบกำหนดวันนี้';
+    $('#step1').className='step active';$('#step1 .dot').textContent='1';$('#step2').className='step';
+    $$('input[name=decision]').forEach(function(r){r.checked=false;});
+    $('#dCheck').checked=false;$('#decidedBanner').hidden=true;
+    $('#dNote').disabled=false;
+    syncDecide();
+    window.scrollTo(0,0);
+  }
+  function syncDecide(){
+    var picked=$('input[name=decision]:checked');
+    var ok=!!picked&&$('#dCheck').checked;
+    $('#btnDecide').disabled=!ok;
+    $('#decideHint').textContent=ok?'พร้อมยืนยัน — การตัดสินใจนี้จะบันทึกชื่อและเวลาของคุณ':(picked&&picked.value==='close'?'การปิดเคสย้อนกลับไม่ได้ — ติ๊ก "ฉันตรวจสอบแล้ว" เพื่อยืนยัน':'เลือกการตัดสินใจและติ๊ก "ฉันตรวจสอบแล้ว" เพื่อเปิดปุ่มยืนยัน');
+  }
+  function decide(){
+    var p=$('input[name=decision]:checked');if(!p)return;
+    var L={repeat:'ติดตามซ้ำ',refer:'ส่งต่อ',close:'ปิดเคส'}[p.value];
+    $('#decidedText').textContent=L;$('#decidedAt').textContent=nowStr();
+    $('#decidedBanner').hidden=false;$('#btnDecide').disabled=true;
+    toast('ยืนยันการตัดสินใจ: '+L+(p.value==='repeat'?' — สร้างกำหนดการถัดไปอัตโนมัติ':''));
+    $('#decidedBanner').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click',function(e){
+    var tb=e.target.closest('[data-theme-btn]');
+    if(tb){setTheme(tb.getAttribute('data-theme-btn'));return;}
+    var nav=e.target.closest('[data-nav]');
+    if(nav){e.preventDefault();showScreen(nav.getAttribute('data-nav'));return;}
+    var el=e.target.closest('[data-action]');
+    if(!el)return;
+    var a=el.getAttribute('data-action');
+    if(a!=='expand'||el.tagName==='A')e.preventDefault();
+    switch(a){
+      case 'toast':toast(el.getAttribute('data-msg')||'');break;
+      case 'filter':S.filter=el.getAttribute('data-val');renderDash();break;
+      case 'group':S.group=!S.group;renderDash();break;
+      case 'expand':var id=el.getAttribute('data-id');S.expanded[id]=!S.expanded[id];renderDash();var nb=document.querySelector('[data-action=expand][data-id='+id+']');if(nb)nb.focus();break;
+      case 'start':showScreen('visit');toast('เปิดบันทึกผลเยี่ยมบ้าน — ตัวอย่างนี้ใช้เคส นางสมมติ ตัวอย่าง');break;
+      case 'goto':
+        var t=el.getAttribute('data-target');
+        if(t==='plan'||t==='visit'||t==='dash'){showScreen(t);}
+        else{var d=document.getElementById(t);if(d)d.scrollIntoView({behavior:'smooth',block:'start'});}
+        break;
+      case 'plan-confirm':planConfirm(false);break;
+      case 'plan-confirm-next':planConfirm(true);break;
+      case 'plan-undo':planUndo();break;
+      case 'ai-redo':aiRedo();break;
+      case 'visit-save':visitSave();break;
+      case 'visit-edit':visitEdit();break;
+      case 'visit-reset':visitReset();break;
+      case 'decide':decide();break;
+      case 'legend-close':$('#legend').hidden=true;break;
+    }
+  });
+  document.addEventListener('change',function(e){
+    if(e.target.id==='zoneSel')syncZone();
+    if(e.target.name==='decision'||e.target.id==='dCheck')syncDecide();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='t'&&e.key!=='T')return;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    var tg=e.target,tn=tg&&tg.tagName;
+    if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable))return;
+    toggleTheme();
+  });
+
+  /* ---------- init ---------- */
+  renderKpi();renderAlerts();renderTiles();renderDash();syncZone();syncDecide();
+  setTheme('a');
+})();
+</script>
+</body>
+</html>
