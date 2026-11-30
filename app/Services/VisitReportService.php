@@ -54,6 +54,7 @@ class VisitReportService
 
         $summary = $this->buildSummary($referrals, $start, $end);
         $summary['case_log'] = $this->buildCaseLog($referrals);
+        $summary['continuing_log'] = $this->buildContinuingLog($start, $end);
         $summary['satisfaction_trend'] = $this->buildSatisfactionTrend($month);
         $summary['visit_timeliness_table'] = $this->buildVisitTimelinessTable($referrals, $month);
 
@@ -808,6 +809,59 @@ class VisitReportService
                 'drug_allergy_is_yes' => $referral->drug_allergy_status === Referral::DRUG_ALLERGY_YES,
                 'ward_concern' => $referral->raw_notes,
                 'visit_result' => $record?->raw_notes,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * เคสที่ส่งต่อ "ก่อนเดือนนี้" แต่มีการเยี่ยม/โทรบันทึกไว้ในเดือนนี้ (ส่งต่อเดือนก่อนแล้วเพิ่งเยี่ยมครั้งแรก หรือเยี่ยมครั้งที่ 2 ขึ้นไป)
+     * — ทะเบียน 6.1 นับตามเดือนที่ส่งต่อ จึงไม่เห็นเคสกลุ่มนี้ ส่วน 6.2 นี้แสดงผลเยี่ยม/โทรทุกครั้งที่บันทึกในเดือนนั้น (เรียงตามวันที่เยี่ยม)
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildContinuingLog(Carbon $start, Carbon $end): array
+    {
+        $records = FollowUpRecord::query()
+            ->whereBetween('visited_at', [$start, $end])
+            ->whereHas('plan.referral', fn ($q) => $q->where('created_at', '<', $start))
+            ->with(['plan.referral.patient', 'plan.referral.ward'])
+            ->orderBy('visited_at')
+            ->get()
+            ->groupBy(fn (FollowUpRecord $record) => $record->plan->referral_id);
+
+        $rows = [];
+
+        foreach ($records as $referralRecords) {
+            $referral = $referralRecords->first()->plan->referral;
+
+            $visitResult = $referralRecords->map(fn (FollowUpRecord $record) => 'ครั้งที่ '.$record->plan->plan_number
+                .' · '.\App\Support\ThaiDate::date($record->visited_at)
+                .' · '.($record->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม')
+                .': '.(trim((string) $record->raw_notes) !== '' ? trim((string) $record->raw_notes) : 'ไม่มีบันทึก'))->implode("\n\n");
+
+            $rows[] = [
+                'kind' => 'continuing',
+                'referral_id' => $referral->id,
+                'patient_name' => $referral->patient?->name ?? '-',
+                'patient_age' => $referral->patient?->dob ? $referral->patient->dob->age : null,
+                'ward_name' => $referral->ward?->name ?? 'ไม่ระบุ',
+                'on_time' => null,
+                'due_date' => null,
+                'referred_at' => $referral->created_at,
+                'visit_count' => $referralRecords->count(),
+                'visited_at' => $referralRecords->last()->visited_at,
+                'zone' => $referral->zone,
+                'diagnosis' => $referral->diagnosis,
+                'underlying_disease' => $referral->underlying_disease,
+                'surgery_history' => $referral->surgery_history,
+                'surgery_date' => $referral->surgery_date,
+                'equipment' => $referral->equipment ?? [],
+                'drug_allergy' => $referral->drugAllergyText(),
+                'drug_allergy_is_yes' => $referral->drug_allergy_status === Referral::DRUG_ALLERGY_YES,
+                'ward_concern' => $referral->raw_notes,
+                'visit_result' => $visitResult,
             ];
         }
 

@@ -83,7 +83,7 @@
             <span class="sub">Chira Continuity Care (Triple C) &middot; พิมพ์เมื่อ {{ \App\Support\ThaiDate::date(now()) }}</span>
         </div>
 
-        @if ($report['total_referrals'] === 0)
+        @if ($report['total_referrals'] === 0 && empty($report['continuing_log']))
             <div class="card">
                 <div class="card-body" style="text-align:center;padding:var(--space-12) var(--space-5);">
                     <p class="h2">ไม่มีข้อมูลสำหรับเดือนนี้</p>
@@ -545,6 +545,7 @@
                 </div>
                 <div class="card-body">
                     <style>
+                        .sec6-title { font-weight: 800; font-size: 14.5px; margin: 0 0 var(--space-3); color: var(--color-primary-800); }
                         /* ทะเบียนตอบกลับ: 1 เคส = 1 กล่อง แบ่ง 3 คอลัมน์ในแถวเดียว (ข้อมูลผู้ป่วย | ประเด็นที่ต้องการติดตาม | ผลการเยี่ยม) */
                         .case-cols { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 10px; align-items: stretch; }
                         .case-col { border: 1px solid var(--color-neutral-200); border-radius: 8px; padding: 10px 12px; background: #fff; min-width: 0; }
@@ -560,54 +561,19 @@
                         /* จอเล็กเท่านั้น — ตอนพิมพ์ต้องคง 3 คอลัมน์ (ความกว้างหน้ากระดาษอาจน้อยกว่า 900px) */
                         @media screen and (max-width: 900px) { .case-cols { grid-template-columns: 1fr; } }
                     </style>
+                    <div class="sec6-title">6.1 ส่งต่อในเดือนนี้ และได้รับการเยี่ยม/โทรครั้งแรกแล้ว <span class="caption">({{ count($report['case_log']) }} ราย)</span></div>
                     @forelse ($report['case_log'] as $row)
-                        @php
-                            $caseLong = max(mb_strlen((string) $row['ward_concern']), mb_strlen((string) $row['visit_result']), mb_strlen((string) $row['diagnosis'])) > 900;
-                        @endphp
-                        <div class="case-card {{ $caseLong ? 'case-long' : '' }}">
-                            @include('reports.partials.case-head', ['row' => $row, 'n' => $loop->iteration])
-                            <div class="case-cols">
-                                <div class="case-col">
-                                    <span class="col-title">ข้อมูลผู้ป่วย</span>
-                                    @include('reports.partials.case-patient', ['row' => $row])
-                                </div>
-                                <div class="case-col">
-                                    <span class="col-title">ประเด็นที่ต้องการติดตาม</span>
-                                    <div class="txt">{{ $row['ward_concern'] ?: '—' }}</div>
-                                </div>
-                                <div class="case-col">
-                                    <span class="col-title">ผลการเยี่ยม</span>
-                                    <div class="txt">{{ $row['visit_result'] ?: 'ยังไม่มีผลการเยี่ยม' }}</div>
-                                </div>
-                            </div>
-                        </div>
-                        @if ($caseLong)
-                            {{-- เคสยาว: ตอนพิมพ์ใช้ตารางจริง (หัวตารางซ้ำเองทุกหน้า) — หัวบนสุด .cp-top เป็นหัวปกติและทึบ ทับหัวตารางของหน้าแรกไว้ ส่วนหน้าถัดไปจะเห็นหัวตารางที่มี "(ต่อ)" --}}
-                            <div class="case-print">
-                                <div class="cp-top">
-                                    @include('reports.partials.case-head', ['row' => $row, 'n' => $loop->iteration])
-                                    <div class="cp-titles"><span>ข้อมูลผู้ป่วย</span><span>ประเด็นที่ต้องการติดตาม</span><span>ผลการเยี่ยม</span></div>
-                                </div>
-                                <table class="case-print-table">
-                                    <colgroup><col style="width:30%"><col style="width:30%"><col style="width:40%"></colgroup>
-                                    <thead>
-                                        <tr><th class="cpt-th" colspan="3">
-                                            <div class="cpt-name"><span class="case-no">{{ $loop->iteration }}</span><span class="case-name">{{ $row['patient_name'] }}</span></div>
-                                            <div class="cp-titles"><span>ข้อมูลผู้ป่วย (ต่อ)</span><span>ประเด็นที่ต้องการติดตาม (ต่อ)</span><span>ผลการเยี่ยม (ต่อ)</span></div>
-                                        </th></tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td><div class="case-col">@include('reports.partials.case-patient', ['row' => $row])</div></td>
-                                            <td><div class="case-col"><div class="txt">{{ $row['ward_concern'] ?: '—' }}</div></div></td>
-                                            <td><div class="case-col"><div class="txt">{{ $row['visit_result'] ?: 'ยังไม่มีผลการเยี่ยม' }}</div></div></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        @endif
+                        @include('reports.partials.case-card', ['row' => $row, 'n' => $loop->iteration])
                     @empty
-                        <div class="empty-note">ยังไม่มีเคสที่ได้รับการเยี่ยมในเดือนนี้</div>
+                        <div class="empty-note">ยังไม่มีเคสที่ส่งต่อในเดือนนี้และได้รับการเยี่ยมแล้ว</div>
+                    @endforelse
+
+                    <div class="sec6-title" style="margin-top:var(--space-6);">6.2 เยี่ยม/โทรติดตามต่อเนื่อง — ส่งต่อก่อนเดือนนี้ แต่มีการเยี่ยม/โทรในเดือนนี้ <span class="caption">({{ count($report['continuing_log']) }} ราย)</span></div>
+                    <p class="caption" style="margin:0 0 var(--space-3);">รวมเคสที่ส่งต่อมาก่อนเดือน {{ $monthLabel }} (เช่น ส่งต่อเดือนก่อนแล้วเพิ่งได้รับการเยี่ยมครั้งแรก หรือเยี่ยมครั้งที่ 2 ขึ้นไป) แสดงผลการเยี่ยม/โทรทุกครั้งที่บันทึกในเดือนนี้ ไม่ซ้ำกับตัวเลขส่วนที่ 1–2 ซึ่งนับตามเดือนที่ส่งต่อ</p>
+                    @forelse ($report['continuing_log'] as $row)
+                        @include('reports.partials.case-card', ['row' => $row, 'n' => $loop->iteration])
+                    @empty
+                        <div class="empty-note">ไม่มีเคสส่งต่อก่อนเดือนนี้ที่ได้รับการเยี่ยม/โทรในเดือนนี้</div>
                     @endforelse
                 </div>
             </div>
