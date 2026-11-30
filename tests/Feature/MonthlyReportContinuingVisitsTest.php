@@ -95,6 +95,32 @@ class MonthlyReportContinuingVisitsTest extends TestCase
         $response->assertDontSee('ไม่มีข้อมูลสำหรับเดือนนี้');
     }
 
+    public function test_activity_table_counts_every_recorded_visit_in_the_month_regardless_of_referral_month(): void
+    {
+        // เคสต่อเนื่อง (ส่งต่อ ต.ค.) นอกเขต: โทร 2 ครั้งใน พ.ย. + TKA
+        $old = $this->referral('นางเฉลียว ส่งต่อตุลา', '2026-10-21 09:00');
+        $this->visit($old, 1, '2026-11-05 10:00', 'โทร 1');
+        $this->visit($old, 2, '2026-11-20 10:00', 'โทร 2');
+        // เคสใหม่ในเขต (ส่งต่อ พ.ย.): เยี่ยมบ้าน 1 ครั้ง
+        $new = $this->referral('นายใหม่ในเขต', '2026-11-03 09:00');
+        $new->update(['zone' => 'in_area', 'diagnosis' => 'หัวใจล้มเหลว']);
+        $this->visit($new, 1, '2026-11-10 10:00', 'เยี่ยมบ้าน', 'home_visit');
+        // เยี่ยมเดือนอื่น ไม่นับ
+        $other = $this->referral('นายเดือนอื่น', '2026-10-02 09:00');
+        $this->visit($other, 1, '2026-10-12 10:00', 'เดือนก่อน');
+        // บันทึกที่ถูกลบ ไม่นับ
+        $this->visit($new, 2, '2026-11-25 10:00', 'ลบแล้ว')->delete();
+
+        $act = app(VisitReportService::class)->monthlyReport(Carbon::parse('2026-11-01'))['activity_table'];
+
+        $this->assertSame(['patients' => 1, 'visits' => 2, 'home_visits' => 0, 'phone_calls' => 2, 'new_patients' => 0, 'continuing_patients' => 1, 'tka_patients' => 1], $act['out_area']);
+        $this->assertSame(['patients' => 1, 'visits' => 1, 'home_visits' => 1, 'phone_calls' => 0, 'new_patients' => 1, 'continuing_patients' => 0, 'tka_patients' => 0], $act['in_area']);
+        $this->assertSame(['patients' => 2, 'visits' => 3, 'home_visits' => 1, 'phone_calls' => 2, 'new_patients' => 1, 'continuing_patients' => 1, 'tka_patients' => 1], $act['combined']);
+
+        $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-11']))->assertOk()
+            ->assertSee('1.1 ผลงานเยี่ยมจริงในเดือน')->assertSee('เยี่ยมต่อเนื่อง (ส่งต่อก่อนเดือนนี้)');
+    }
+
     public function test_a_month_with_no_activity_at_all_still_shows_the_empty_state(): void
     {
         $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-11']))->assertOk()->assertSee('ไม่มีข้อมูลสำหรับเดือนนี้');

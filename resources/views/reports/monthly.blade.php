@@ -222,6 +222,54 @@
                 </div>
             </div>
 
+            {{-- ============ Section 1.1: ผลงานเยี่ยมจริงในเดือน (นับจากผลเยี่ยม/โทรที่บันทึกในเดือน ไม่ผูกกับเดือนที่ส่งต่อ) ============ --}}
+            @php $act = $report['activity_table']; @endphp
+            <div class="card report-sec1">
+                <div class="card-head">
+                    <div class="h2">1.1 ผลงานเยี่ยมจริงในเดือน {{ $monthLabel }}</div>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrap">
+                        <table class="rpt-table">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="rpt-key">ประเภท</th>
+                                    <th rowspan="2" class="rpt-key">ผู้ป่วยที่ได้รับการเยี่ยม/โทร (ราย)</th>
+                                    <th rowspan="2" class="rpt-key">จำนวนครั้งทั้งหมด</th>
+                                    <th colspan="2" class="rpt-group">แยกตามวิธี (ครั้ง)</th>
+                                    <th colspan="2" class="rpt-group">แยกตามที่มาของเคส (ราย)</th>
+                                    <th rowspan="2">ในจำนวนนี้ TKA/UKA (ราย)</th>
+                                </tr>
+                                <tr>
+                                    <th>เยี่ยมบ้าน</th>
+                                    <th>โทรติดตาม</th>
+                                    <th>ส่งต่อเดือนนี้</th>
+                                    <th>เยี่ยมต่อเนื่อง (ส่งต่อก่อนเดือนนี้)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (['in_area' => 'ในเขต', 'out_area' => 'นอกเขต', 'combined' => 'รวม'] as $key => $label)
+                                    <tr class="{{ $key === 'combined' ? 'rpt-total' : '' }}">
+                                        <td><b>{{ $label }}</b></td>
+                                        <td class="rpt-key">{{ $act[$key]['patients'] }}</td>
+                                        <td class="rpt-key">{{ $act[$key]['visits'] }}</td>
+                                        <td>{{ $act[$key]['home_visits'] }}</td>
+                                        <td>{{ $act[$key]['phone_calls'] }}</td>
+                                        <td>{{ $act[$key]['new_patients'] }}</td>
+                                        <td>{{ $act[$key]['continuing_patients'] }}</td>
+                                        <td>{{ $act[$key]['tka_patients'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="caption" style="margin-top:var(--space-3);display:flex;flex-direction:column;gap:4px;">
+                        <p>นับจากผลเยี่ยม/โทรที่บันทึกไว้ในเดือน {{ $monthLabel }} ทุกครั้ง (รวมครั้งที่ 2 ขึ้นไป) ไม่ว่าส่งต่อเมื่อไร — ต่างจากตารางส่วนที่ 1 ซึ่งนับเฉพาะใบส่งต่อที่สร้างในเดือนนี้ เพื่อวัดความทันเวลา</p>
+                        <p>ผู้ป่วยที่ได้รับการเยี่ยม/โทร = ส่งต่อเดือนนี้ + เยี่ยมต่อเนื่อง · ผู้ป่วย 1 ราย นับ 1 ครั้งในคอลัมน์ "ผู้ป่วย" แม้เยี่ยมหลายครั้ง แต่ทุกครั้งนับในคอลัมน์ "จำนวนครั้ง" · ไม่รวมนัดที่ยังไม่ได้เยี่ยม · เขตตามเขตของใบส่งต่อ</p>
+                    </div>
+                </div>
+            </div>
+
             {{-- ============ Section 2: breakdowns ============ --}}
             <div class="card">
                 <div class="card-head">
