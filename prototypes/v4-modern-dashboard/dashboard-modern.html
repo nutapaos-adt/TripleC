@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="th" data-variant="clean">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ต้นแบบแดชบอร์ดแนวใหม่ (แบบ 1 สะอาด / แบบ 2 สีสัน) — Chira Continuity Care (Triple C)</title>
+<style>
+  /* =====================================================================
+     โทเคนสี = ธีม B (petrol teal) จาก v3-ui-refresh ตามเดิม
+     ความต่างของ 2 แบบอยู่ที่ตัวแปรชุด --k-* (สีหมวด), --tint-amt (ความเข้มพื้นการ์ด), --hero-*
+     markup เดียวกัน สลับด้วย data-variant บน <html>
+     ===================================================================== */
+  :root{
+    --bg:#F1F6F7; --surface:#FFFFFF; --surface-2:#EBF2F4; --surface-3:#DDE8EB;
+    --text:#12262C; --text-2:#3F5760; --text-3:#58707A;
+    --border:#D9E4E8; --border-2:#B9CBD2;
+    --primary:#17707F; --primary-hover:#115C69; --primary-press:#0D4A55;
+    --primary-tint:#DFF0F3; --primary-tint-2:#C4E3E8; --primary-ink:#115C69; --on-primary:#FFFFFF;
+    --focus:#17707F; --ring:rgba(23,112,127,.28);
+    --ai-border:#7DBCC6; --ai-bg:#F0F8F9;
+    --risk:#B42318; --risk-tint:#FDECEA; --risk-bar:#D92D20;
+    --warn-ink:#80560B; --warn-tint:#FEF1D6; --warn-bar:#E5A00D;
+    --ok-ink:#1B7237; --ok-tint:#E2F5E8; --ok-bar:#2E9E4F;
+    --sb-bg:linear-gradient(180deg,#1F7A89 0%,#17606E 100%); --sb-text:#F1FAFB; --sb-muted:#BFE0E6;
+    --sb-hover:rgba(255,255,255,.12); --sb-active-bg:rgba(255,255,255,.20);
+    --r-sm:10px; --r-md:12px; --r-lg:18px;
+    --sh-1:0 1px 2px rgba(18,38,44,.05),0 4px 14px rgba(18,38,44,.05);
+    --sh-2:0 2px 4px rgba(18,38,44,.06),0 14px 30px rgba(18,38,44,.13);
+    --pb:56px;
+    /* สีหมวด (ใช้ในแบบ 2) — ฟ้า/ทอง/เขียวมาจากโลโก้ */
+    --c-teal-fg:#115C69; --c-teal-bg:#DFF0F3; --c-teal-solid:#17707F;
+    --c-blue-fg:#2D6A94; --c-blue-bg:#E1EEF7; --c-blue-solid:#3E7CA6;
+    --c-amber-fg:#80560B; --c-amber-bg:#FEF1D6; --c-amber-solid:#E5A00D;
+    --c-red-fg:#B42318; --c-red-bg:#FDECEA; --c-red-solid:#D92D20;
+    --c-green-fg:#1B7237; --c-green-bg:#E2F5E8; --c-green-solid:#2E9E4F;
+  }
+  /* ----- แบบ 2 สีสัน ----- */
+  [data-variant="color"]{
+    --k-teal-fg:var(--c-teal-fg);--k-teal-bg:var(--c-teal-bg);--k-teal-solid:var(--c-teal-solid);
+    --k-blue-fg:var(--c-blue-fg);--k-blue-bg:var(--c-blue-bg);--k-blue-solid:var(--c-blue-solid);
+    --k-amber-fg:var(--c-amber-fg);--k-amber-bg:var(--c-amber-bg);--k-amber-solid:var(--c-amber-solid);
+    --k-red-fg:var(--c-red-fg);--k-red-bg:var(--c-red-bg);--k-red-solid:var(--c-red-solid);
+    --k-green-fg:var(--c-green-fg);--k-green-bg:var(--c-green-bg);--k-green-solid:var(--c-green-solid);
+    --tint-amt:62%;
+    --hero-bg:linear-gradient(115deg,#125F6D 0%,#17707F 45%,#2C86A6 100%); --hero-fg:#FFFFFF; --hero-sub:#DDF1F4; --hero-bd:transparent;
+    --cta-bg:#FFFFFF; --cta-fg:#115C69; --cta-hover:#E8F6F8;
+    --rg1:#8EC1E3; --rg2:#8FD39B; --rg3:#F2C14E; --rg-op:.6;
+    --seg-v:#17707F; --seg-c:#3E7CA6; --sh-1:0 1px 2px rgba(18,38,44,.06),0 6px 18px rgba(23,112,127,.10);
+    --page-wash:radial-gradient(900px 340px at 85% -80px,rgba(62,124,166,.14),transparent 70%),radial-gradient(700px 300px at 0% 0,rgba(201,147,46,.10),transparent 70%);
+  }
+  /* ----- แบบ 1 สะอาด: ทุกหมวดใช้ petrol เดียว ----- */
+  [data-variant="clean"]{
+    --k-teal-fg:#115C69;--k-teal-bg:#E6F2F4;--k-teal-solid:#17707F;
+    --k-blue-fg:#115C69;--k-blue-bg:#E6F2F4;--k-blue-solid:#17707F;
+    --k-amber-fg:#115C69;--k-amber-bg:#E6F2F4;--k-amber-solid:#17707F;
+    --k-red-fg:#115C69;--k-red-bg:#E6F2F4;--k-red-solid:#17707F;
+    --k-green-fg:#115C69;--k-green-bg:#E6F2F4;--k-green-solid:#17707F;
+    --tint-amt:0%;
+    --hero-bg:#FFFFFF; --hero-fg:#12262C; --hero-sub:#3F5760; --hero-bd:#D9E4E8;
+    --cta-bg:#17707F; --cta-fg:#FFFFFF; --cta-hover:#115C69;
+    --rg1:#3E7CA6; --rg2:#3E8E49; --rg3:#C9932E; --rg-op:.20;
+    --seg-v:#17707F; --seg-c:#8CC3CC; --page-wash:none;
+  }
+  .cat-teal{--cf:var(--k-teal-fg);--cb:var(--k-teal-bg);--cs:var(--k-teal-solid);}
+  .cat-blue{--cf:var(--k-blue-fg);--cb:var(--k-blue-bg);--cs:var(--k-blue-solid);}
+  .cat-amber{--cf:var(--k-amber-fg);--cb:var(--k-amber-bg);--cs:var(--k-amber-solid);}
+  .cat-red{--cf:var(--k-red-fg);--cb:var(--k-red-bg);--cs:var(--k-red-solid);}
+  .cat-green{--cf:var(--k-green-fg);--cb:var(--k-green-bg);--cs:var(--k-green-solid);}
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',system-ui,sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;line-height:24px;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none !important;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;font-size:inherit;color:inherit;}
+  h1,h2,h3,p{margin:0;}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px;}
+  .num{font-variant-numeric:tabular-nums;}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .faint{color:var(--text-3);} .muted{color:var(--text-2);}
+  .h2{font-size:19px;line-height:28px;font-weight:800;}
+  .eyebrow{font-size:13px;font-weight:700;color:var(--text-3);letter-spacing:.02em;}
+
+  /* ============ แถบควบคุมต้นแบบ ============ */
+  .protobar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:12px 16px;padding:8px 20px;min-height:var(--pb);background:#14202A;color:#EAF1F5;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+  .pb-title{font-weight:700;font-size:14px;white-space:nowrap;}
+  .pb-title small{font-weight:500;color:#9FB4C1;margin-left:8px;font-size:12.5px;}
+  .pb-spacer{flex:1;}
+  .seg-sw{display:inline-flex;padding:4px;gap:4px;background:rgba(255,255,255,.10);border-radius:999px;}
+  .seg-sw button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:#D5E1E8;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,transform .1s;}
+  .seg-sw button:hover{background:rgba(255,255,255,.14);color:#fff;}
+  .seg-sw button:active{transform:scale(.97);}
+  .seg-sw button[aria-pressed="true"]{background:#fff;color:#14202A;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+  .seg-sw button:focus-visible{outline-color:#7DD3C8;}
+  .kbd{display:inline-block;min-width:24px;padding:0 6px;border:1px solid #5B7282;border-bottom-width:2px;border-radius:6px;font-size:12.5px;line-height:20px;text-align:center;}
+  .pb-key{font-size:12.5px;color:#9FB4C1;white-space:nowrap;}
+
+  /* ============ Layout ============ */
+  .app{display:flex;align-items:flex-start;min-height:calc(100vh - var(--pb));}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--page-wash);}
+
+  /* ============ Sidebar ============ */
+  .sidebar{width:272px;flex-shrink:0;background:var(--sb-bg);color:var(--sb-text);display:flex;flex-direction:column;gap:6px;padding:18px 14px;position:sticky;top:var(--pb);height:calc(100vh - var(--pb));overflow-y:auto;overflow-x:hidden;transition:width .22s ease;scrollbar-width:thin;}
+  .brand{display:flex;align-items:center;gap:12px;padding:0 6px 14px;}
+  .brand-mark{width:42px;height:42px;flex:none;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+  .brand-mark svg{width:30px;height:30px;}
+  .brand-text{display:flex;flex-direction:column;line-height:1.2;min-width:0;flex:1;}
+  .brand-text .full{font-weight:800;font-size:15px;white-space:nowrap;}
+  .brand-text .sub{font-size:12.5px;color:var(--sb-muted);}
+  .collapse-btn{width:36px;height:36px;flex:none;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,transform .1s;}
+  .collapse-btn:hover{background:rgba(255,255,255,.24);} .collapse-btn:active{transform:scale(.94);}
+  .collapse-btn:focus-visible{outline-color:#fff;}
+  .collapse-btn svg{transition:transform .22s;}
+  .nav-wrap{display:flex;flex-direction:column;gap:2px;flex:none;}
+  .nav-group{display:flex;flex-direction:column;gap:3px;}
+  .nav-heading{padding:14px 12px 6px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--sb-muted);white-space:nowrap;}
+  .nav-item{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px 6px 8px;border-radius:14px;font-weight:600;font-size:15px;line-height:20px;color:var(--sb-text);cursor:pointer;transition:background .15s,transform .1s;}
+  .nav-item:hover{background:var(--sb-hover);} .nav-item:active{transform:scale(.985);}
+  .nav-item:focus-visible{outline-color:#fff;}
+  .ni-ico{width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--cb);color:var(--cf);transition:background .15s,color .15s;}
+  .ni-ico svg.i{width:18px;height:18px;}
+  [data-variant="clean"] .ni-ico{background:rgba(255,255,255,.14);color:#fff;}
+  .nav-item[aria-current="page"]{background:var(--sb-active-bg);font-weight:800;color:#fff;}
+  .nav-item[aria-current="page"] .ni-ico{background:#fff;color:#17707F;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+  .nl{min-width:0;}
+  .nav-badge{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#F2C14E;color:#2A1B00;font-size:13px;font-weight:800;line-height:24px;text-align:center;}
+  .sidebar-footer{margin-top:auto;padding:12px 10px 0;font-size:13px;color:var(--sb-muted);border-top:1px solid rgba(255,255,255,.18);}
+  /* ย่อเหลือไอคอน */
+  .app.is-collapsed .sidebar{width:90px;padding-inline:12px;}
+  .app.is-collapsed .brand{flex-direction:column;gap:10px;padding-inline:0;}
+  .app.is-collapsed .brand-text,.app.is-collapsed .nl,.app.is-collapsed .sidebar-footer,.app.is-collapsed .nav-heading span{display:none;}
+  .app.is-collapsed .collapse-btn svg{transform:rotate(180deg);}
+  .app.is-collapsed .nav-heading{height:1px;background:rgba(255,255,255,.22);margin:10px 12px;padding:0;}
+  .app.is-collapsed .nav-item{justify-content:center;padding:6px;}
+  .app.is-collapsed .nav-badge{position:absolute;top:0;right:4px;min-width:20px;height:20px;line-height:20px;font-size:11.5px;padding:0 5px;}
+
+  /* ============ Top app bar ============ */
+  .topbar{position:sticky;top:var(--pb);z-index:50;display:flex;align-items:center;gap:16px;padding:12px 32px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border);}
+  .tb-title{min-width:0;flex:none;}
+  .crumb{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-3);line-height:18px;}
+  .crumb b{color:var(--primary-ink);font-weight:700;}
+  .tb-h1{font-size:22px;line-height:30px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;}
+  .search{position:relative;flex:1;max-width:460px;margin-left:auto;}
+  .search svg.i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--text-3);pointer-events:none;}
+  .search input{width:100%;min-height:46px;padding:8px 44px 8px 44px;background:var(--surface-2);color:var(--text);border:1.5px solid transparent;border-radius:999px;font-family:inherit;font-size:15px;transition:background .15s,border-color .15s,box-shadow .15s;}
+  .search input::placeholder{color:#6B7F88;}
+  .search input:hover{border-color:var(--border-2);}
+  .search input:focus{outline:none;background:#fff;border-color:var(--primary);box-shadow:0 0 0 4px var(--ring);}
+  .search input::-webkit-search-cancel-button{display:none;}
+  .search .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .search .clr:hover{background:var(--surface-3);}
+  .tb-right{display:flex;align-items:center;gap:12px;flex:none;}
+  .notif-wrap{position:relative;}
+  .icon-btn{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--sh-1);transition:background .15s,color .15s,transform .1s,box-shadow .15s;}
+  .icon-btn:hover{background:var(--primary-tint);color:var(--primary-ink);box-shadow:var(--sh-2);} .icon-btn:active{transform:scale(.94);}
+  .icon-btn[aria-expanded="true"]{background:var(--primary-tint);color:var(--primary-ink);border-color:var(--primary);}
+  .bell-count{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--risk-bar);color:#fff;border:2px solid #fff;font-size:12.5px;font-weight:800;line-height:18px;text-align:center;}
+  .dd{position:absolute;right:0;top:calc(100% + 10px);width:392px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2);z-index:70;overflow:hidden;animation:pop .18s ease;}
+  @keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98);}to{opacity:1;transform:none;}}
+  .dd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 10px;}
+  .dd-head b{font-size:16px;font-weight:800;}
+  .dd-item{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--border);}
+  .dd-item .l1{display:flex;align-items:center;gap:10px;}
+  .dd-item .nm{font-weight:800;} .dd-item .meta{font-size:13.5px;color:var(--text-2);}
+  .dd-item .l3{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .dd-foot{padding:10px 16px 14px;border-top:1px solid var(--border);font-size:13px;color:var(--text-3);}
+  .user-chip{display:flex;align-items:center;gap:10px;padding:4px 16px 4px 4px;border:1px solid var(--border);border-radius:999px;background:#fff;box-shadow:var(--sh-1);}
+  .user-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#17707F,#3E7CA6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;}
+  .user-chip .who{display:flex;flex-direction:column;line-height:1.2;}
+  .user-chip .name{font-weight:700;font-size:14px;white-space:nowrap;} .user-chip .role{font-size:12.5px;color:var(--text-3);white-space:nowrap;}
+
+  .content{padding:26px 32px 56px;display:flex;flex-direction:column;gap:28px;max-width:1240px;width:100%;}
+  .sec{display:flex;flex-direction:column;gap:14px;min-width:0;}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;}
+  .sec-head .sub{font-size:13.5px;color:var(--text-3);}
+
+  /* ============ Buttons / chips ============ */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border:1px solid transparent;border-radius:var(--r-md);font-weight:700;font-size:15px;line-height:22px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s,transform .1s,color .15s;text-align:center;}
+  .btn:active{transform:translateY(1px) scale(.98);}
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.14),0 6px 14px color-mix(in srgb,var(--primary) 26%,transparent);}
+  .btn-primary:hover{background:var(--primary-hover);box-shadow:0 2px 4px rgba(0,0,0,.16),0 10px 20px color-mix(in srgb,var(--primary) 34%,transparent);}
+  .btn-secondary{background:#fff;color:var(--text);border-color:var(--border-2);}
+  .btn-secondary:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink);}
+  .btn-sm{min-height:40px;padding:6px 14px;font-size:14px;}
+  .btn-lg{min-height:54px;padding:12px 28px;font-size:16px;}
+  .btn-link{background:none;border:0;padding:0 4px;min-height:36px;color:var(--primary-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+  .chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:13px;font-weight:700;line-height:20px;padding:2px 11px 2px 9px;border-radius:999px;background:var(--surface-2);color:var(--text-2);white-space:nowrap;}
+  .chip svg.i{width:14px;height:14px;stroke-width:2.4;}
+  .chip.dot::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;}
+  .chip-risk{background:var(--risk-tint);color:var(--risk);} .chip-warn{background:var(--warn-tint);color:var(--warn-ink);} .chip-ok{background:var(--ok-tint);color:var(--ok-ink);}
+  .chip-zone{background:var(--primary-tint);color:var(--primary-ink);} .chip-out{background:var(--surface-3);color:var(--text-2);}
+  .chip-ai{background:var(--ai-bg);color:var(--primary-ink);border:1px dashed var(--ai-border);}
+  .gchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;line-height:20px;padding:2px 10px;border-radius:7px;white-space:nowrap;}
+  .gchip::before{content:"";width:8px;height:8px;background:currentColor;flex:none;border-radius:2px;}
+  .g-red{background:var(--risk-tint);color:var(--risk);} .g-yellow{background:var(--warn-tint);color:var(--warn-ink);} .g-green{background:var(--ok-tint);color:var(--ok-ink);} .g-pall{background:var(--primary-tint);color:var(--primary-ink);}
+  .tagchip{display:inline-block;font-size:13px;line-height:20px;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-2);}
+
+  /* ============ Hero ============ */
+  .hero{position:relative;overflow:hidden;border-radius:calc(var(--r-lg) + 4px);background:var(--hero-bg);color:var(--hero-fg);border:1px solid var(--hero-bd);box-shadow:var(--sh-1);padding:26px 32px;}
+  .hero .rings{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:420px;height:auto;opacity:var(--rg-op);pointer-events:none;}
+  .hero-in{position:relative;display:flex;flex-direction:column;gap:6px;max-width:640px;}
+  .hero-date{font-size:13.5px;font-weight:700;color:var(--hero-sub);display:flex;align-items:center;gap:8px;}
+  .hero-h{font-size:30px;line-height:40px;font-weight:800;letter-spacing:-.01em;}
+  .hero-p{font-size:16px;line-height:26px;color:var(--hero-sub);}
+  .hero-p b{color:var(--hero-fg);font-weight:800;}
+  .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:12px;}
+  .btn-cta{background:var(--cta-bg);color:var(--cta-fg);min-height:50px;padding:10px 26px;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.16),0 8px 20px rgba(0,0,0,.10);}
+  .btn-cta:hover{background:var(--cta-hover);transform:translateY(-1px);}
+  [data-variant="clean"] .btn-cta:hover{color:#fff;}
+  .hero-note{font-size:13.5px;color:var(--hero-sub);display:flex;align-items:center;gap:8px;}
+
+  /* ============ KPI ============ */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;}
+  .kpi{display:flex;flex-direction:column;gap:10px;padding:16px 16px 14px;text-align:left;min-width:0;cursor:pointer;
+    background:color-mix(in srgb,var(--cb) var(--tint-amt),#fff);border:1px solid color-mix(in srgb,var(--cs) 18%,var(--border));border-radius:var(--r-lg);box-shadow:var(--sh-1);
+    transition:box-shadow .2s,transform .18s,border-color .15s;}
+  .kpi:hover{box-shadow:var(--sh-2);transform:translateY(-3px);border-color:color-mix(in srgb,var(--cs) 45%,var(--border));}
+  .kpi:active{transform:translateY(-1px);}
+  .kpi-top{display:flex;align-items:center;gap:10px;}
+  .ico-c{width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--cb);color:var(--cf);}
+  [data-variant="color"] .ico-c{background:#fff;box-shadow:0 1px 3px rgba(18,38,44,.12);}
+  .kpi-label{font-size:14px;font-weight:700;line-height:19px;color:var(--text);}
+  .kpi-mid{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;}
+  .kpi-num{font-size:34px;line-height:42px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;}
+  .kpi-num small{font-size:14px;font-weight:600;color:var(--text-2);margin-left:5px;letter-spacing:0;}
+  .kpi-sub{font-size:13px;color:var(--text-2);line-height:18px;}
+  .spark{width:76px;height:34px;flex:none;overflow:visible;} .spark path{fill:none;stroke:var(--cs);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;} .spark circle{fill:var(--cs);stroke:#fff;stroke-width:2;}
+  .ring-viz{position:relative;width:56px;height:56px;flex:none;} .ring-viz svg{width:56px;height:56px;transform:rotate(-90deg);}
+  .ring-viz .bg{stroke:color-mix(in srgb,var(--cs) 18%,#fff);} .ring-viz .fg{stroke:var(--cs);stroke-linecap:round;transition:stroke-dashoffset .8s ease;}
+  .ring-viz span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .split-bar{display:flex;gap:3px;height:8px;width:100%;} .split-bar i{display:block;border-radius:6px;background:var(--cs);} .split-bar i+i{background:color-mix(in srgb,var(--cs) 38%,#fff);}
+
+  /* ============ Alerts ============ */
+  .alerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;}
+  .alert{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-md);background:var(--risk-tint);border:1px solid color-mix(in srgb,var(--risk-bar) 30%,#fff);box-shadow:var(--sh-1);}
+  .alert.warn{background:var(--warn-tint);border-color:color-mix(in srgb,var(--warn-bar) 40%,#fff);}
+  .alert .ai-ico{width:38px;height:38px;flex:none;border-radius:11px;background:#fff;color:var(--risk);display:flex;align-items:center;justify-content:center;}
+  .alert.warn .ai-ico{color:var(--warn-ink);}
+  .alert .txt{flex:1;min-width:0;font-weight:600;font-size:14.5px;line-height:21px;}
+
+  /* ============ Week strip ============ */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-1);min-width:0;}
+  .week-card{padding:20px 22px 18px;display:flex;flex-direction:column;gap:14px;}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-2);align-items:center;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;} .legend i{width:12px;height:12px;border-radius:4px;display:inline-block;}
+  .week-scroll{overflow-x:auto;scrollbar-width:thin;margin:0 -6px;padding:0 6px 4px;}
+  .week{display:grid;grid-template-columns:1.15fr repeat(7,1fr);gap:8px;min-width:560px;}
+  .wk{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 10px;border:1.5px solid transparent;border-radius:14px;background:var(--surface-2);cursor:pointer;min-width:0;transition:background .15s,border-color .15s,transform .15s,box-shadow .15s;}
+  .wk:hover{transform:translateY(-3px);box-shadow:var(--sh-2);background:#fff;border-color:var(--border-2);}
+  .wk[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-tint);box-shadow:0 0 0 3px var(--ring);}
+  .wk.today{background:color-mix(in srgb,var(--primary-tint) 70%,#fff);}
+  .wk.over{background:var(--risk-tint);} .wk.over:hover{background:#fff;border-color:var(--risk-bar);}
+  .wk.over[aria-pressed="true"]{border-color:var(--risk-bar);box-shadow:0 0 0 3px rgba(217,45,32,.22);background:var(--risk-tint);}
+  .wk-n{font-size:20px;line-height:24px;font-weight:800;font-variant-numeric:tabular-nums;} .wk.over .wk-n{color:var(--risk);}
+  .wk-bars{height:78px;width:100%;display:flex;flex-direction:column-reverse;align-items:center;gap:2px;}
+  .wk-bars i{display:block;width:min(30px,70%);border-radius:7px;} .wk-bars i.v{background:var(--seg-v);} .wk-bars i.c{background:var(--seg-c);} .wk-bars i.o{background:var(--risk-bar);} .wk-bars i.z{height:5px;background:var(--border-2);border-radius:4px;}
+  .wk-d{font-size:13.5px;font-weight:700;color:var(--text-2);line-height:18px;text-align:center;}
+  .wk-d small{display:block;font-size:12px;font-weight:600;color:var(--text-3);}
+  .wk.today .wk-d,.wk.today .wk-d small{color:var(--primary-ink);}
+  .wk.over .wk-d{color:var(--risk);}
+  .today-tag{font-size:11.5px;font-weight:800;line-height:16px;padding:0 8px;border-radius:999px;background:var(--primary);color:#fff;}
+
+  /* ============ Action tiles ============ */
+  .tile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:16px;}
+  .tile{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;padding:20px 20px 18px;min-width:0;cursor:pointer;overflow:hidden;
+    background:color-mix(in srgb,var(--cb) var(--tint-amt),#fff);border:1px solid color-mix(in srgb,var(--cs) 20%,var(--border));border-radius:var(--r-lg);box-shadow:var(--sh-1);
+    transition:box-shadow .2s,transform .18s,border-color .15s;}
+  .tile:hover{box-shadow:var(--sh-2);transform:translateY(-4px);border-color:color-mix(in srgb,var(--cs) 50%,var(--border));}
+  .tile:active{transform:translateY(-1px);}
+  .tile-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;}
+  .tile-ico{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:var(--cb);color:var(--cf);}
+  [data-variant="color"] .tile-ico{background:#fff;box-shadow:0 2px 6px rgba(18,38,44,.12);}
+  .tile-ico svg.i{width:28px;height:28px;}
+  .tile-label{font-size:15.5px;font-weight:800;line-height:22px;}
+  .tile-num{font-size:40px;line-height:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+  .tile-num small{font-size:15px;font-weight:600;color:var(--text-2);margin-left:6px;}
+  .tile-sub{font-size:13.5px;color:var(--text-2);line-height:20px;min-height:40px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-start;}
+  .meter{display:block;height:6px;border-radius:6px;background:color-mix(in srgb,var(--bar) 16%,#fff);overflow:hidden;margin-top:8px;}
+  .meter i{display:block;height:100%;background:var(--bar);border-radius:6px;transition:width .7s ease;}
+  .t-red{--bar:var(--risk-bar);} .t-orange{--bar:var(--warn-bar);} .t-green{--bar:var(--ok-bar);}
+
+  /* ============ Filter pills ============ */
+  .filter-bar{padding:16px 20px;display:flex;flex-direction:column;gap:12px;}
+  .filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;}
+  .pills button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 18px;border:1.5px solid var(--border-2);border-radius:999px;background:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s,box-shadow .15s;}
+  .pills button .cnt{min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:var(--surface-2);color:var(--text-2);font-size:13.5px;line-height:28px;text-align:center;font-variant-numeric:tabular-nums;}
+  .pills button.p-over .cnt{background:var(--risk-tint);color:var(--risk);}
+  .pills button:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink);} .pills button:active{transform:scale(.97);}
+  .pills button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 30%,transparent);}
+  .pills button[aria-pressed="true"] .cnt{background:rgba(255,255,255,.22);color:#fff;}
+  .filter-hint{font-size:13.5px;color:var(--text-3);}
+  .daychip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 6px 0 14px;border:1.5px solid var(--primary);border-radius:999px;background:var(--primary-tint);color:var(--primary-ink);font-weight:700;cursor:pointer;font-size:14px;}
+  .daychip:hover{background:var(--primary-tint-2);}
+  .daychip span{width:28px;height:28px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;}
+  .daychip svg.i{width:14px;height:14px;stroke-width:2.6;}
+  .switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;background:none;border:0;cursor:pointer;font-weight:600;padding:0;}
+  .switch .track{width:44px;height:26px;border-radius:999px;background:var(--border-2);position:relative;flex:none;transition:background .15s;}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s;}
+  .switch[aria-checked="true"] .track{background:var(--primary);} .switch[aria-checked="true"] .track::after{left:21px;}
+
+  /* ============ Work lists (card rows) ============ */
+  .list-card{padding:0 0 8px;}
+  .list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px 22px 12px;}
+  .list-head .t{display:flex;align-items:center;gap:12px;}
+  .list-head .sub{font-size:14px;color:var(--text-2);}
+  .wl{list-style:none;margin:0;padding:4px 16px 12px;display:flex;flex-direction:column;gap:12px;}
+  .anim .rowc{animation:rise .32s ease both;} .anim .rowc:nth-child(2){animation-delay:.04s;} .anim .rowc:nth-child(3){animation-delay:.08s;} .anim .rowc:nth-child(4){animation-delay:.12s;} .anim .rowc:nth-child(n+5){animation-delay:.16s;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .rowc{background:#fff;border:1px solid var(--border);border-left:5px solid var(--gc,var(--border-2));border-radius:var(--r-md);box-shadow:var(--sh-1);transition:box-shadow .2s,transform .18s,border-color .15s;overflow:hidden;}
+  [data-variant="color"] .rowc{background:color-mix(in srgb,var(--gb) 38%,#fff);}
+  .rowc:hover{box-shadow:var(--sh-2);transform:translateY(-2px);}
+  .sev-3{--gc:var(--risk-bar);--gb:var(--risk-tint);--gf:var(--risk);} .sev-2{--gc:var(--warn-bar);--gb:var(--warn-tint);--gf:var(--warn-ink);}
+  .sev-1{--gc:var(--ok-bar);--gb:var(--ok-tint);--gf:var(--ok-ink);} .sev-4{--gc:var(--primary);--gb:var(--primary-tint);--gf:var(--primary-ink);}
+  .rmain{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;padding:18px 20px 18px 16px;align-items:center;}
+  .avatar{width:50px;height:50px;border-radius:50%;background:var(--gb);color:var(--gf);border:2px solid var(--gc);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:none;}
+  .r-body{display:flex;flex-direction:column;gap:8px;min-width:0;}
+  .r1,.r2,.r3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;}
+  .pname{font-weight:800;font-size:17px;line-height:24px;overflow-wrap:anywhere;} .phn{font-size:14px;color:var(--text-3);font-variant-numeric:tabular-nums;}
+  .vno{font-size:14px;font-weight:600;color:var(--text-2);}
+  .r2{font-size:14px;color:var(--text-2);}
+  .tel-btn{display:inline-flex;max-width:100%;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 6px;border-radius:999px;background:var(--primary-tint);color:var(--primary-ink);font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;border:1px solid var(--primary-tint-2);transition:background .15s,box-shadow .15s,transform .1s;}
+  .tel-btn .ph{width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;} .tel-btn .ph svg.i{width:15px;height:15px;}
+  .tel-btn small{display:block;font-size:12px;font-weight:500;color:var(--text-2);line-height:14px;} .tel-btn.two{line-height:17px;}
+  .tel-btn:hover{background:#fff;box-shadow:var(--sh-2);border-color:var(--primary);} .tel-btn:active{transform:scale(.97);}
+  .tel-btn.none{background:var(--surface-2);border:1px dashed var(--border-2);color:var(--text-3);font-weight:600;padding:4px 14px;}
+  .r3 .lbl{font-size:13px;color:var(--text-3);}
+  .rcol{display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+  .rtop{display:flex;align-items:center;gap:10px;}
+  .m-ico{width:36px;height:36px;border-radius:50%;background:var(--surface-2);color:var(--text-2);display:flex;align-items:center;justify-content:center;}
+  .m-ico svg.i{width:18px;height:18px;}
+  .due{display:flex;flex-direction:column;align-items:flex-end;gap:2px;} .due small{font-size:12.5px;color:var(--text-3);font-variant-numeric:tabular-nums;}
+  .due .chip{font-size:13.5px;padding:3px 12px 3px 10px;}
+  .ract{display:flex;align-items:center;gap:8px;}
+  .chev{width:46px;height:46px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border-2);border-radius:50%;cursor:pointer;color:var(--text-2);transition:background .15s,border-color .15s,color .15s,transform .1s;}
+  .chev:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink);} .chev:active{transform:scale(.94);}
+  .chev svg{transition:transform .2s;} .chev[aria-expanded="true"]{background:var(--primary-tint);color:var(--primary-ink);border-color:var(--primary);} .chev[aria-expanded="true"] svg{transform:rotate(180deg);}
+  .group-head{padding:10px 6px 0;font-weight:800;font-size:14px;color:var(--text-2);display:flex;align-items:center;gap:8px;}
+  .group-head::after{content:"";flex:1;height:1px;background:var(--border);}
+  .rdet{padding:16px 20px 20px 22px;background:var(--primary-tint);border-top:1px dashed var(--border-2);animation:rise .22s ease;}
+  .ddl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:0 0 16px;}
+  .ddl .full{grid-column:1/-1;} .ddl dt{font-size:13px;font-weight:700;color:var(--text-3);} .ddl dd{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere;} .ddl ul{margin:2px 0 0;padding-left:20px;}
+  .hidden-note{margin:0 16px 8px;padding:10px 14px;border-radius:var(--r-md);background:var(--surface-2);font-size:14px;color:var(--text-2);display:flex;flex-wrap:wrap;align-items:center;gap:4px;}
+  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 20px 30px;color:var(--text-2);animation:rise .3s ease;}
+  .empty .e-ico{width:68px;height:68px;border-radius:50%;background:var(--primary-tint);color:var(--primary);display:flex;align-items:center;justify-content:center;}
+  .empty .e-ico svg.i{width:32px;height:32px;} .empty p{font-size:15.5px;font-weight:600;color:var(--text);max-width:46ch;} .empty small{font-size:13.5px;color:var(--text-3);}
+  .footnote{font-size:13px;color:var(--text-3);display:flex;align-items:center;gap:8px;}
+
+  .toast-wrap{position:fixed;left:0;right:0;bottom:20px;display:flex;justify-content:center;pointer-events:none;z-index:200;padding:0 16px;}
+  .toast{background:#14202A;color:#fff;padding:12px 20px;border-radius:var(--r-md);box-shadow:var(--sh-2);font-weight:600;max-width:480px;animation:rise .2s ease;}
+
+  /* ============ Responsive ============ */
+  @media (max-width:1180px){
+    .topbar{padding:12px 20px;gap:12px;} .content{padding:22px 20px 48px;}
+    .user-chip .who .role{display:none;}
+  }
+  @media (max-width:860px){
+    :root{--pb:52px;}
+    .protobar{padding:6px 12px;} .pb-title small,.pb-key{display:none;} .seg-sw button{padding:0 14px;min-height:38px;}
+    .app{flex-direction:column;align-items:stretch;}
+    .sidebar,.app.is-collapsed .sidebar{position:static;width:100%;height:auto;flex-direction:row;align-items:center;gap:8px;padding:8px 10px;overflow-x:auto;overflow-y:hidden;}
+    .brand,.app.is-collapsed .brand{flex-direction:row;padding:0 4px 0 0;} .brand-text,.collapse-btn,.sidebar-footer{display:none !important;}
+    .brand-mark{width:38px;height:38px;border-radius:12px;}
+    .nav-wrap{flex-direction:row;align-items:center;gap:4px;}
+    .nav-group{flex-direction:row;align-items:center;gap:4px;padding-left:6px;border-left:1px solid rgba(255,255,255,.22);}
+    .nav-heading{display:none;}
+    .nav-item,.app.is-collapsed .nav-item{white-space:nowrap;min-height:44px;padding:5px 12px 5px 6px;gap:8px;}
+    .app.is-collapsed .nl{display:block;}
+    .nav-badge,.app.is-collapsed .nav-badge{position:static;margin-left:4px;}
+    .topbar{position:relative;top:auto;flex-wrap:wrap;padding:12px 14px;gap:10px 10px;}
+    .tb-title{order:1;flex:1;} .tb-right{order:2;} .search{order:3;flex:1 1 100%;max-width:none;margin:0;}
+    .tb-h1{font-size:19px;line-height:26px;white-space:normal;}
+    .notif-wrap{position:static;} .dd{left:12px;right:12px;width:auto;max-width:none;top:calc(100% - 4px);}
+    .user-chip{padding:3px;} .user-chip .who{display:none;}
+    .content{padding:18px 14px 44px;gap:22px;}
+    .hero{padding:22px 20px;} .hero .rings{width:300px;right:-90px;} .hero-h{font-size:26px;line-height:34px;}
+    .ddl{grid-template-columns:minmax(0,1fr);}
+  }
+  @media (max-width:640px){
+    .rmain{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:16px 14px;}
+    .rcol{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+    .rtop{order:1;} .ract{order:2;flex:1 1 100%;} .ract .btn{flex:1;}
+    .due{align-items:flex-start;}
+    .avatar{width:44px;height:44px;font-size:15px;}
+    .wl{padding:4px 10px 10px;}
+  }
+  @media (max-width:640px){
+    .pb-title{display:none;} .pb-spacer{display:none;} .seg-sw{flex:1;} .seg-sw button{flex:1;padding:0 10px;}
+  }
+  @media (max-width:560px){
+    .alert{flex-wrap:wrap;} .alert .btn{width:100%;}
+    .kpi:first-child{grid-column:1/-1;}
+    .kpi-num{font-size:30px;line-height:38px;}
+    .tile-num{font-size:36px;}
+    .week-card{padding:16px 14px;}
+    .filter-bar{padding:14px;} .list-head{padding:16px 14px 8px;}
+    .pills button{padding:0 6px 0 14px;font-size:14px;}
+    .hero-p{font-size:15px;line-height:24px;} .btn-cta{width:100%;}
+    .search input{font-size:16px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+    .rowc:hover,.kpi:hover,.tile:hover,.wk:hover{transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="protobar" role="group" aria-label="ตัวควบคุมต้นแบบ (ไม่ใช่ส่วนของระบบ)">
+  <span class="pb-title">ต้นแบบแดชบอร์ดแนวใหม่<small>เปลี่ยนเฉพาะโครงสร้างและหน้าตา — ข้อมูลและขั้นตอนเหมือนเดิม</small></span>
+  <span class="pb-spacer"></span>
+  <div class="seg-sw" role="group" aria-label="เลือกแบบหน้าตา">
+    <button type="button" data-variant-btn="clean" aria-pressed="true">แบบ 1 สะอาด</button>
+    <button type="button" data-variant-btn="color" aria-pressed="false">แบบ 2 สีสัน</button>
+  </div>
+  <span class="pb-key">กด <span class="kbd">t</span> เพื่อสลับ</span>
+</div>
+
+<div class="app" id="app">
+
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 40"><g fill="none" stroke-width="5"><circle cx="16" cy="20" r="12" stroke="#3E7CA6"/><circle cx="32" cy="20" r="12" stroke="#3E8E49"/><circle cx="48" cy="20" r="12" stroke="#C9932E"/></g></svg>
+      </div>
+      <div class="brand-text"><span class="full">Chira Continuity Care</span><span class="sub">Triple C</span></div>
+      <button type="button" class="collapse-btn" id="collapseBtn" aria-label="ย่อเมนูเหลือไอคอน" aria-pressed="false" title="ย่อ/ขยายเมนู"></button>
+    </div>
+    <div class="nav-wrap" id="navWrap"></div>
+    <div class="sidebar-footer">พว.กัญญา รักษ์ผู้ป่วย &middot; ทีมเยี่ยมบ้าน</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-title">
+        <div class="crumb"><span>Triple C</span><span aria-hidden="true">&rsaquo;</span><b>แดชบอร์ด</b></div>
+        <h1 class="tb-h1">ภาพรวมทีมเยี่ยมบ้าน</h1>
+      </div>
+      <div class="search" role="search">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="search" id="q" placeholder="ค้นหาชื่อผู้ป่วยหรือ HN" aria-label="ค้นหาชื่อผู้ป่วยหรือ HN" autocomplete="off">
+        <button type="button" class="clr" id="qClear" aria-label="ล้างคำค้นหา" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="tb-right">
+        <div class="notif-wrap">
+          <button type="button" class="icon-btn" id="bell" aria-haspopup="true" aria-expanded="false" aria-controls="notifDd" aria-label="การแจ้งเตือน มีเคสใหม่รอตรวจแผน 3 ราย">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="bell-count" aria-hidden="true">3</span>
+          </button>
+          <div class="dd" id="notifDd" role="region" aria-label="เคสใหม่รอตรวจแผน" hidden></div>
+        </div>
+        <div class="user-chip">
+          <div class="user-avatar" aria-hidden="true">กญ</div>
+          <div class="who"><span class="name">กัญญา รักษ์ผู้ป่วย</span><span class="role">พยาบาลทีมเยี่ยมบ้าน</span></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="hero" aria-label="สรุปวันนี้">
+        <svg class="rings" viewBox="0 0 300 150" aria-hidden="true"><g fill="none" stroke-width="12"><circle cx="85" cy="75" r="58" stroke="var(--rg1)"/><circle cx="150" cy="75" r="58" stroke="var(--rg2)"/><circle cx="215" cy="75" r="58" stroke="var(--rg3)"/></g></svg>
+        <div class="hero-in">
+          <div class="hero-date"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>วันจันทร์ที่ <span class="num">30/11/2569</span></span></div>
+          <h2 class="hero-h">สวัสดี พว.กัญญา</h2>
+          <p class="hero-p" id="heroP"></p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-cta" data-action="toast" data-msg="หน้าวิเคราะห์แผนการพยาบาลอยู่นอกตัวอย่าง">ตรวจสอบแผน</button>
+            <span class="hero-note">เยี่ยม/โทรแล้ววันนี้ <b class="num">2</b> ราย &middot; AI ช่วยร่างเท่านั้น พยาบาลยืนยันเสมอ</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-kpi">
+        <div class="sec-head"><h2 class="h2 vh" id="h-kpi">ตัวเลขสรุป</h2><span class="eyebrow">สรุปเดือนพฤศจิกายน 2569</span><span class="sub">&quot;รอเยี่ยม&quot; เป็นตัวเลขปัจจุบัน ไม่เปลี่ยนตามเดือน &middot; กดเพื่อดูรายชื่อ</span></div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-alerts">
+        <h2 class="h2 vh" id="h-alerts">แจ้งเตือนสำคัญ</h2>
+        <div class="alerts" id="alerts"></div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-week">
+        <div class="card week-card">
+          <div class="sec-head">
+            <div><h2 class="h2" id="h-week">สัปดาห์นี้</h2><div class="sub" id="weekSub">นัดเยี่ยมบ้านและโทรติดตามรายวัน &middot; กดที่วันเพื่อกรองรายการด้านล่าง</div></div>
+            <div class="legend" aria-label="คำอธิบายแท่งกราฟ"><span><i style="background:var(--seg-v)"></i>เยี่ยมบ้าน</span><span><i style="background:var(--seg-c)"></i>โทรติดตาม</span><span><i style="background:var(--risk-bar)"></i>เกินกำหนด</span></div>
+          </div>
+          <div class="week-scroll"><div class="week" id="week" role="group" aria-label="จำนวนนัดรายวัน"></div></div>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-tiles">
+        <h2 class="h2" id="h-tiles">ต้องทำตอนนี้</h2>
+        <div class="tile-grid" id="tileGrid"></div>
+      </section>
+
+      <section class="card filter-bar" aria-labelledby="h-filter">
+        <div class="h2" id="h-filter" style="font-size:16px;line-height:24px;">กรองรายการ <span class="muted" style="font-weight:500;font-size:14.5px;">— ใช้กับทั้ง &quot;ลงพื้นที่เยี่ยมบ้าน&quot; และ &quot;โทรติดตาม&quot; ด้านล่าง</span></div>
+        <div class="filter-row">
+          <div class="pills" id="pills" role="group" aria-label="กรองตามกำหนด"></div>
+          <span id="dayChipBox"></span>
+        </div>
+        <div class="filter-hint">&quot;ต้องทำ&quot; = เกินกำหนด + วันนี้ + 7 วันข้างหน้า (นัดที่ยังอีกไกลจะถูกซ่อนไว้) &middot; ผลจะตามคำค้นหาด้านบนด้วย</div>
+      </section>
+
+      <section class="card list-card" id="visits" aria-labelledby="h-visits">
+        <div class="list-head">
+          <div class="t">
+            <span class="ico-c cat cat-teal" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span>
+            <div><h2 class="h2" id="h-visits">ลงพื้นที่เยี่ยมบ้าน</h2><div class="sub" id="visitsCount"></div></div>
+          </div>
+          <button type="button" class="switch" role="switch" aria-checked="false" data-action="group" id="groupSwitch"><span class="track" aria-hidden="true"></span>จัดกลุ่มตามตำบล</button>
+        </div>
+        <ul class="wl" id="visitsList"></ul>
+        <div id="visitsFoot"></div>
+      </section>
+
+      <section class="card list-card" id="calls" aria-labelledby="h-calls">
+        <div class="list-head">
+          <div class="t">
+            <span class="ico-c cat cat-blue" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></span>
+            <div><h2 class="h2" id="h-calls">โทรติดตาม</h2><div class="sub" id="callsCount"></div></div>
+          </div>
+        </div>
+        <ul class="wl" id="callsList"></ul>
+        <div id="callsFoot"></div>
+      </section>
+
+      <div class="footnote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>ข้อมูลผู้ป่วยในหน้านี้เป็นข้อมูลสมมติทั้งหมด &middot; การตัดสินใจทุกอย่างต้องให้พยาบาลยืนยันเสมอ</div>
+    </main>
+  </div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast" role="status" aria-live="polite" hidden></div></div>
+
+<script>
+(function(){
+  'use strict';
+  function $(s,r){return (r||document).querySelector(s);}
+  function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function pad(n){return (n<10?'0':'')+n;}
+  function digits(p){return String(p).replace(/[^0-9]/g,'');}
+  var TODAY=Date.UTC(2026,10,30);
+  function dt(o){return new Date(TODAY+o*86400000);}
+  function fmtOff(o){var d=dt(o);return pad(d.getUTCDate())+'/'+pad(d.getUTCMonth()+1)+'/'+(d.getUTCFullYear()+543);}
+
+  /* ---------- ไอคอนเส้น (inline SVG) ---------- */
+  var P={
+    grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    list:'<path d="M9 4h9a1 1 0 0 1 1 1v15l-4-3-4 3-4-3-4 3V8z"/><path d="M12 9h4M12 13h4"/>',
+    clip:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M9 13l2 2 4-4"/>',
+    cal:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 4.5v-1M16 4.5v-1"/><path d="M7 13.5h3M7 16.5h6"/>',
+    calc:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',
+    pin:'<path d="M12 21s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    pie:'<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+    bars:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+    gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    users2:'<path d="M16 21v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.2"/><path d="M22 21v-1a4 4 0 0 0-3-3.87"/><path d="M16.5 3.3a3.2 3.2 0 0 1 0 6.2"/>',
+    repeat:'<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    hourglass:'<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 2.5 4.3L12 12l-2.5 1.7A5 5 0 0 0 7 18v4M17 2v4a5 5 0 0 1-2.5 4.3L12 12l2.5 1.7A5 5 0 0 1 17 18v4"/>',
+    pulse:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+    chev:'<path d="M6 9l6 6 6-6"/>',
+    chevs:'<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>',
+    x:'<path d="M18 6L6 18M6 6l12 12"/>',
+    spark:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>',
+    fileplus:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6M9 15h6"/>',
+    filecheck:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>',
+    inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>',
+    sad:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8.5 12.5a3 3 0 0 1 5 0M9 9h.01M13 9h.01"/>'
+  };
+  function ic(n,extra){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"'+(extra?' '+extra:'')+'>'+P[n]+'</svg>';}
+
+  /* ---------- state ---------- */
+  var S={variant:'clean',tab:'must',day:null,q:'',group:false,expanded:{}};
+  var toastTimer=null;
+  function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true;},2600);}
+
+  /* ---------- variant ---------- */
+  function setVariant(v){
+    S.variant=v;document.documentElement.setAttribute('data-variant',v);
+    $$('[data-variant-btn]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-variant-btn')===v?'true':'false');});
+  }
+
+  /* ---------- sidebar ---------- */
+  var NAV=[
+    {g:'งานประจำวัน',items:[['แดชบอร์ด','grid','teal',0,1],['รายการเคส','list','blue'],['วิเคราะห์แผนการพยาบาล','clip','amber',3],['บันทึกการเยี่ยมบ้าน','cal','green']]},
+    {g:'ติดตามและรายงาน',items:[['ติดตามผลการเยี่ยม','pin','blue'],['สรุปข้อมูลสำคัญงานเยี่ยมบ้าน','pie','teal'],['สรุปรายงานประจำเดือน','bars','amber'],['ประเมินความพึงพอใจ','smile','green']]},
+    {g:'จัดการระบบ',items:[['ประเภทเคส','gear','blue'],['ผู้ใช้งาน','users2','teal']]}
+  ];
+  function renderNav(){
+    $('#navWrap').innerHTML=NAV.map(function(grp){
+      return '<nav class="nav-group" aria-label="'+grp.g+'"><div class="nav-heading"><span>'+grp.g+'</span></div>'+grp.items.map(function(it){
+        return '<a class="nav-item cat cat-'+it[2]+'" href="#" title="'+it[0]+'"'+(it[4]?' aria-current="page"':'')+(it[4]?'':' data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง"')+'><span class="ni-ico">'+ic(it[1])+'</span><span class="nl">'+it[0]+'</span>'+(it[3]?'<span class="nav-badge" aria-label="รอตรวจ '+it[3]+' ราย">'+it[3]+'</span>':'')+'</a>';
+      }).join('')+'</nav>';
+    }).join('');
+    $('#collapseBtn').innerHTML=ic('chevs');
+  }
+
+  /* ---------- ข้อมูลสมมติ (ชุดเดียวกับ v3) ---------- */
+  var SUB1='ต.ตัวอย่างหนึ่ง',SUB2='ต.ตัวอย่างสอง',SUB3='ต.ตัวอย่างสาม',ADDR='อ.ตัวอย่าง จ.ตัวอย่าง';
+  var visits=[
+    {id:'v1',name:'นายสมชาย ใจเย็น',hn:'5900112',g:3,no:3,zone:'in',sub:SUB1,addr:'88/4 หมู่ 2 '+SUB1+' '+ADDR,phone:'081-000-0112',cg:{name:'นางสมใจ ใจเย็น',rel:'ภรรยา',phone:'081-000-0113'},allergy:'Penicillin',consent:'all',eq:['Oxygen','NG-Tube'],tags:['หอบเหนื่อย/ออกซิเจน','สายให้อาหาร','พลิกตัวกันแผลกดทับ'],concerns:['ประเมินอาการหอบเหนื่อยและวัดระดับออกซิเจน','ตรวจการให้อาหารทางสายและความสะอาดของสาย','สอนผู้ดูแลพลิกตัวป้องกันแผลกดทับ'],type:'ผู้ป่วยติดเตียงที่ใช้อุปกรณ์การแพทย์',due:-4},
+    {id:'v2',name:'นางบุญเลี้ยง แก้วมณี',hn:'5900127',g:4,no:5,zone:'in',sub:SUB2,addr:'12 หมู่ 5 '+SUB2+' '+ADDR,phone:null,cg:{name:'น.ส.มณี แก้วมณี',rel:'บุตรสาว',phone:'081-000-0128'},allergy:null,consent:'all',eq:['เตียงปรับระดับ','Syringe driver'],tags:['ปรับยาแก้ปวด','ประเมิน PPS Score'],concerns:['ประเมินอาการปวดและปรับยา','ประเมิน PPS Score','ให้ข้อมูลและให้กำลังใจผู้ดูแล'],type:'Palliative Care',due:-1},
+    {id:'v3',name:'นายประสิทธิ์ วงศ์ทอง',hn:'5900133',g:2,no:0,zone:'in',sub:SUB1,addr:'205 หมู่ 1 '+SUB1+' '+ADDR,phone:'081-000-0133',cg:{name:'นายธนา วงศ์ทอง',rel:'บุตรชาย',phone:'081-000-0134'},allergy:null,consent:'novisit',eq:['ไม้เท้า 3 ขา'],tags:['แผลผ่าตัด TKA','บวมที่เข่า'],concerns:['ติดตามอาการหลังผ่าตัดเปลี่ยนข้อเข่า (TKA)','ตรวจแผลผ่าตัดและอาการบวม'],type:'ผ่าตัดเปลี่ยนข้อเข่า (TKA)',due:0},
+    {id:'v4',name:'น.ส.รัตนา สุขใจ',hn:'5900140',g:1,no:2,zone:'in',sub:SUB3,addr:'47/2 หมู่ 7 '+SUB3+' '+ADDR,phone:'081-000-0140',cg:{name:'นางสุข สุขใจ',rel:'มารดา',phone:'081-000-0141'},allergy:null,consent:'call',eq:['ไม่มี'],tags:['ระดับน้ำตาล','ฉีดอินซูลิน'],concerns:['ติดตามการควบคุมระดับน้ำตาล','ทบทวนการฉีดอินซูลิน'],type:'โรคเรื้อรัง (เบาหวาน)',due:0},
+    {id:'v5',name:'นายวิชัย พูลผล',hn:'5900148',g:3,no:0,zone:'out',sub:SUB1,addr:'301 หมู่ 3 '+SUB1+' '+ADDR,phone:'081-000-0148',cg:{name:'นางสมร พูลผล',rel:'ภรรยา',phone:'081-000-0149'},allergy:null,consent:'all',eq:['Tracheostomy tube','เครื่องดูดเสมหะ'],tags:['ท่อหายใจ','ดูดเสมหะ','แผลกดทับ'],concerns:['ประเมินการดูแลท่อหายใจ','สอนผู้ดูแลดูดเสมหะ','ตรวจแผลกดทับที่ก้นกบ','ประเมินภาวะโภชนาการ'],type:'ผู้ป่วยใส่ท่อช่วยหายใจที่บ้าน',due:2},
+    {id:'v6',name:'นางทองดี มีสุข',hn:'5900155',g:2,no:2,zone:'out',sub:null,addr:'ยังไม่ระบุตำบล — ตรวจสอบที่อยู่จากใบส่งต่อ',phone:'081-000-0155',cg:null,allergy:null,consent:'all',eq:['Walker'],tags:['หลังผ่าตัดสะโพก','เสี่ยงหกล้ม'],concerns:['ติดตามอาการหลังผ่าตัดกระดูกสะโพก','ประเมินความเสี่ยงหกล้มในบ้าน'],type:'ผ่าตัดกระดูกสะโพก',due:5},
+    {id:'v7',name:'นายอนันต์ ทองคำ',hn:'5900176',g:2,no:3,zone:'in',sub:SUB1,addr:'150 หมู่ 2 '+SUB1+' '+ADDR,phone:'081-000-0176',cg:{name:'นางสาย ทองคำ',rel:'ภรรยา',phone:'081-000-0177'},allergy:null,consent:'all',eq:['อุปกรณ์ทำแผล'],tags:['แผลเบาหวานที่เท้','ระดับน้ำตาล'],concerns:['ติดตามแผลเบาหวานที่เท้า','ตรวจระดับน้ำตาล'],type:'แผลเรื้อรัง',due:9},
+    {id:'v8',name:'นางพิมพ์ใจ ศรีนวล',hn:'5900170',g:1,no:2,zone:'in',sub:SUB2,addr:'66 หมู่ 6 '+SUB2+' '+ADDR,phone:'081-000-0170',cg:{name:'นายชัย ศรีนวล',rel:'บุตรชาย',phone:'081-000-0171'},allergy:null,consent:'all',eq:['ไม่มี'],tags:['ความดันโลหิต','การกินยา'],concerns:['ติดตามความดันโลหิตและการกินยา'],type:'โรคเรื้อรัง (ความดันโลหิตสูง)',due:12}
+  ];
+  var calls=[
+    {id:'c1',name:'นางบุญมา แสงทอง',hn:'5900188',g:3,no:4,zone:'in',sub:SUB2,addr:'30 หมู่ 5 '+SUB2+' '+ADDR,phone:'081-000-0188',cg:{name:'นายสมพงษ์ แสงทอง',rel:'บุตรชาย',phone:'081-000-0189'},allergy:null,consent:'all',eq:['NG-Tube'],tags:['หลังปรับยา','อาหารทางสาย'],concerns:['ติดตามอาการหลังปรับยา','สอบถามการให้อาหารทางสาย'],type:'ผู้ป่วยติดเตียง',due:-2},
+    {id:'c2',name:'นายสมศักดิ์ รักดี',hn:'5900192',g:1,no:2,zone:'in',sub:SUB1,addr:'71 หมู่ 1 '+SUB1+' '+ADDR,phone:'081-000-0192',cg:null,allergy:null,consent:'all',eq:['ไม่มี'],tags:['อาการหลังจำหน่าย','ทบทวนยา'],concerns:['สอบถามอาการหลังจำหน่าย','ทบทวนการใช้ยา'],type:'โรคเรื้อรัง (หัวใจล้มเหลว)',due:0},
+    {id:'c3',name:'น.ส.พรทิพย์ จันทร์เพ็ญ',hn:'5900199',g:2,no:3,zone:'out',sub:SUB3,addr:'18/5 หมู่ 8 '+SUB3+' '+ADDR,phone:null,cg:{name:'นางจันทร์ จันทร์เพ็ญ',rel:'มารดา',phone:'081-000-0200'},allergy:null,consent:'all',eq:['ไม้เท้า'],tags:['กายภาพบำบัด'],concerns:['ติดตามการทำกายภาพบำบัด'],type:'ผ่าตัดเปลี่ยนข้อเข่า (TKA)',due:3},
+    {id:'c4',name:'นายเกรียงไกร ศรีสุข',hn:'5900205',g:4,no:6,zone:'in',sub:SUB1,addr:'5 หมู่ 3 '+SUB1+' '+ADDR,phone:'081-000-0205',cg:{name:'นางศรี ศรีสุข',rel:'ภรรยา',phone:'081-000-0206'},allergy:null,consent:'all',eq:['Oxygen concentrator'],tags:['หอบเหนื่อย','ยาที่เหลือ'],concerns:['สอบถามอาการหอบเหนื่อย','ตรวจสอบปริมาณยาที่เหลือ'],type:'Palliative Care',due:10}
+  ];
+  visits.forEach(function(p){p.kind='v';});calls.forEach(function(p){p.kind='c';});
+  var NEW={count:3,red:1,oldest:5};
+  var NEWLIST=[
+    {name:'นางสมมติ ตัวอย่าง',hn:'5900123',g:2,type:'COPD ร่วมกับ Pneumonia',wait:5},
+    {name:'นายบุญช่วย เกษมสุข',hn:'5900210',g:3,type:'ผู้ป่วยติดเตียงที่ใช้อุปกรณ์การแพทย์',wait:2},
+    {name:'น.ส.อรุณี ใจงาม',hn:'5900214',g:1,type:'โรคเรื้อรัง (เบาหวาน)',wait:1}
+  ];
+
+  /* ---------- helpers แสดงผล ---------- */
+  function initials(name){
+    var n=name.replace(/^(นาย|นางสาว|น\.ส\.|นาง)\s*/,'').split(/\s+/);
+    function f(w){var m=(w||'').match(/[ก-ฮ]/);return m?m[0]:'';}
+    return f(n[0])+f(n[1]);
+  }
+  var GM={3:['g-red','กลุ่ม 3 · บ้านสีแดง'],2:['g-yellow','กลุ่ม 2 · บ้านสีเหลือง'],1:['g-green','กลุ่ม 1 · บ้านสีเขียว'],4:['g-pall','กลุ่ม 4 · Palliative']};
+  function groupChip(g){return '<span class="gchip '+GM[g][0]+'">'+GM[g][1]+'</span>';}
+  function zoneChip(z){return z==='in'?'<span class="chip chip-zone dot">ในเขต</span>':'<span class="chip chip-out dot">นอกเขต</span>';}
+  function dueChip(d){
+    if(d<0)return '<span class="chip chip-risk num">'+ic('alert')+'เกินกำหนด '+(-d)+' วัน</span>';
+    if(d===0)return '<span class="chip chip-warn">'+ic('clock')+'ครบวันนี้</span>';
+    return '<span class="chip num">'+ic('clock')+'อีก '+d+' วัน</span>';
+  }
+  function visitNo(n){return '<span class="vno">'+(n===0?'ครั้งแรก':'ครั้งที่ '+n)+'</span>';}
+  function warnChips(p){
+    var h='';
+    if(p.allergy)h+='<span class="chip chip-risk">'+ic('alert')+'แพ้ยา: '+esc(p.allergy)+'</span>';
+    if(p.consent==='call')h+='<span class="chip chip-warn">'+ic('phone')+'ยินยอมเฉพาะโทร</span>';
+    if(p.consent==='novisit')h+='<span class="chip chip-risk">'+ic('alert')+'ไม่ยินยอมให้เยี่ยม</span>';
+    return h;
+  }
+  function telBtn(num,label,sub){
+    return '<a class="tel-btn'+(sub?' two':'')+'" href="tel:'+digits(num)+'"><span class="ph">'+ic('phone')+'</span><span>'+(sub?'<small>'+esc(sub)+'</small>':'')+esc(num)+'</span></a>';
+  }
+  function noTel(p){return '<span class="tel-btn none">ไม่มีเบอร์ผู้ป่วย'+(p.cg?' (มีเบอร์ผู้ดูแล)':'')+'</span>';}
+  function tagsEl(p){
+    var shown=p.tags.slice(0,2),more=p.tags.length-shown.length;
+    return '<div class="r3"><span class="lbl">ประเด็นที่ฝากติดตาม:</span>'+shown.map(function(t){return '<span class="tagchip">'+esc(t)+'</span>';}).join('')+(more>0?'<span class="tagchip">+'+more+'</span>':'')+'</div>';
+  }
+  function consentText(p){return {all:'ยินยอมให้เยี่ยมบ้านและโทรติดตาม',call:'ยินยอมเฉพาะโทรติดตาม (ยังไม่ยินยอมให้เยี่ยมบ้าน)',novisit:'ผู้ป่วยแจ้งไม่ยินยอมให้เยี่ยมบ้าน'}[p.consent];}
+  function detailHTML(p){
+    var h='<div class="rdet" id="det-'+p.id+'"><dl class="ddl">';
+    h+='<div class="full"><dt>ประเด็นที่หอฝากติดตาม</dt><dd><ul>'+p.concerns.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></dd></div>';
+    h+='<div><dt>อุปกรณ์ที่ผู้ป่วยใช้</dt><dd>'+esc(p.eq.join(', '))+'</dd></div><div><dt>ประเภทเคส</dt><dd>'+esc(p.type)+'</dd></div>';
+    h+='<div class="full"><dt>ที่อยู่</dt><dd>'+esc(p.addr)+'</dd></div>';
+    h+='<div><dt>เบอร์ผู้ป่วย</dt><dd>'+(p.phone?telBtn(p.phone):'<span class="faint">ไม่มีเบอร์ผู้ป่วย</span>')+'</dd></div>';
+    h+='<div><dt>เบอร์ผู้ดูแล</dt><dd>'+(p.cg?esc(p.cg.name)+' ('+esc(p.cg.rel)+')<br>'+telBtn(p.cg.phone):'<span class="faint">ไม่มีข้อมูลผู้ดูแล</span>')+'</dd></div>';
+    h+='<div><dt>ความยินยอม</dt><dd>'+esc(consentText(p))+'</dd></div><div><dt>ประวัติแพ้ยา</dt><dd>'+(p.allergy?'แพ้ '+esc(p.allergy):'ไม่มีประวัติแพ้ยา')+'</dd></div>';
+    h+='<div><dt>กำหนดนัด</dt><dd class="num">'+fmtOff(p.due)+'</dd></div></dl>';
+    h+='<button type="button" class="btn btn-secondary btn-sm" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">เปิดใบส่งต่อ</button></div>';
+    return h;
+  }
+  function rowHTML(p){
+    var open=!!S.expanded[p.id],isV=p.kind==='v',l2='';
+    if(isV){l2='<div class="r2">'+(p.sub?'<span>'+ic('pin','style="width:15px;height:15px;vertical-align:-3px;margin-right:4px"')+esc(p.sub)+'</span>':'<span class="chip chip-out">ไม่ระบุตำบล</span>')+(p.phone?telBtn(p.phone):noTel(p))+warnChips(p)+'</div>';}
+    else{
+      l2='<div class="r2">'+(p.phone?telBtn(p.phone,'','โทรผู้ป่วย'):'<span class="tel-btn none">ผู้ป่วย: ไม่มีเบอร์</span>')+(p.cg?telBtn(p.cg.phone,'','โทรผู้ดูแล · '+p.cg.name+' ('+p.cg.rel+')'):'')+warnChips(p)+'</div>';
+    }
+    return '<li class="rowc sev-'+p.g+'"><div class="rmain">'+
+      '<div class="avatar" aria-hidden="true">'+esc(initials(p.name))+'</div>'+
+      '<div class="r-body"><div class="r1"><span class="pname">'+esc(p.name)+'</span><span class="phn">HN '+p.hn+'</span>'+zoneChip(p.zone)+groupChip(p.g)+visitNo(p.no)+'</div>'+l2+tagsEl(p)+'</div>'+
+      '<div class="rcol"><div class="rtop"><span class="m-ico" title="'+(isV?'เยี่ยมบ้าน':'โทรติดตาม')+'">'+ic(isV?'home':'phone')+'<span class="vh">'+(isV?'เยี่ยมบ้าน':'โทรติดตาม')+'</span></span><div class="due">'+dueChip(p.due)+'<small>'+fmtOff(p.due)+'</small></div></div>'+
+      '<div class="ract"><button type="button" class="btn btn-primary" data-action="start" data-name="'+esc(p.name)+'">เริ่มติดตาม</button><button type="button" class="chev" data-action="expand" data-id="'+p.id+'" aria-expanded="'+open+'" aria-controls="det-'+p.id+'" aria-label="ดูรายละเอียด '+esc(p.name)+'">'+ic('chev')+'</button></div></div>'+
+      '</div>'+(open?detailHTML(p):'')+'</li>';
+  }
+
+  /* ---------- กรอง ---------- */
+  function qOk(p){var q=S.q.trim().toLowerCase();return !q||p.name.toLowerCase().indexOf(q)>-1||p.hn.indexOf(q)>-1;}
+  function dayOk(p){
+    if(S.day===null)return true;
+    if(S.day==='over')return p.due<0;
+    return p.due===S.day;
+  }
+  var TABS={must:function(p){return p.due<=7;},over:function(p){return p.due<0;},today:function(p){return p.due===0;},all:function(){return true;}};
+  function pass(p){return qOk(p)&&dayOk(p)&&TABS[S.tab](p);}
+  function allItems(){return visits.concat(calls);}
+
+  function emptyHTML(){
+    var h;
+    if(S.q.trim())h='<div class="e-ico">'+ic('sad')+'</div><p>ไม่พบผู้ป่วยชื่อหรือ HN &quot;'+esc(S.q.trim())+'&quot; ในรายการนี้</p><small>ลองตรวจตัวสะกด หรือค้นด้วยเลข HN แทน</small><button type="button" class="btn btn-secondary btn-sm" data-action="clear-all">ล้างคำค้นหาและตัวกรอง</button>';
+    else if(S.tab==='over')h='<div class="e-ico">'+ic('check')+'</div><p>ไม่มีรายการเกินกำหนดในส่วนนี้ — ทำได้ดีมาก</p>';
+    else h='<div class="e-ico">'+ic('inbox')+'</div><p>ไม่มีรายการในตัวกรองนี้</p><small>ลองเลือก &quot;ทั้งหมด&quot; เพื่อดูทุกรายการ</small><button type="button" class="btn btn-secondary btn-sm" data-action="clear-all">ล้างตัวกรอง</button>';
+    return '<li class="empty" style="list-style:none">'+h+'</li>';
+  }
+  function renderList(items,listEl,footEl,countEl,groupable,anim){
+    var shown=items.filter(pass).sort(function(a,b){return a.due-b.due;});
+    var hidden=(S.tab==='must'&&S.day===null)?items.filter(function(p){return qOk(p)&&p.due>7;}).length:0;
+    var html='';
+    if(!shown.length)html=emptyHTML();
+    else if(groupable&&S.group){
+      var groups={},order=[];
+      shown.forEach(function(p){var k=p.sub||'ไม่ระบุตำบล';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(p);});
+      order.sort(function(a,b){if(a==='ไม่ระบุตำบล')return 1;if(b==='ไม่ระบุตำบล')return -1;return a<b?-1:a>b?1:0;});
+      order.forEach(function(k){html+='<li class="group-head" role="presentation">'+esc(k)+' · '+groups[k].length+' ราย</li>';groups[k].forEach(function(p){html+=rowHTML(p);});});
+    }else shown.forEach(function(p){html+=rowHTML(p);});
+    listEl.className='wl'+(anim?' anim':'');
+    listEl.innerHTML=html;
+    footEl.innerHTML=hidden>0?'<div class="hidden-note">ซ่อนอีก <b class="num">&nbsp;'+hidden+'&nbsp;</b> ราย (นัดเกิน 7 วัน) — <button type="button" class="btn-link" data-action="tab" data-val="all">ดูทั้งหมด</button></div>':'';
+    countEl.textContent='แสดง '+shown.length+' จาก '+items.length+' ราย';
+  }
+  function renderPills(){
+    var base=allItems().filter(function(p){return qOk(p)&&dayOk(p);});
+    var c={};Object.keys(TABS).forEach(function(k){c[k]=base.filter(TABS[k]).length;});
+    var defs=[['must','ต้องทำ'],['over','เกินกำหนด'],['today','ครบวันนี้'],['all','ทั้งหมด']];
+    $('#pills').innerHTML=defs.map(function(d){return '<button type="button" class="'+(d[0]==='over'?'p-over':'')+'" data-action="tab" data-val="'+d[0]+'" aria-pressed="'+(S.tab===d[0]&&S.day===null)+'">'+d[1]+'<span class="cnt">'+c[d[0]]+'</span></button>';}).join('');
+    var dl=S.day===null?'':(S.day==='over'?'เกินกำหนด':dayLabel(S.day));
+    $('#dayChipBox').innerHTML=S.day===null?'':'<button type="button" class="daychip" data-action="clear-day" aria-label="ล้างตัวกรองวัน '+dl+'">กรองตามวัน: '+dl+'<span>'+ic('x')+'</span></button>';
+    $('#groupSwitch').setAttribute('aria-checked',S.group?'true':'false');
+  }
+  var DN=['อา','จ','อ','พ','พฤ','ศ','ส'],DFULL=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  function dayLabel(o){var d=dt(o);return DN[d.getUTCDay()]+' '+d.getUTCDate()+'/'+(d.getUTCMonth()+1);}
+  function renderWeek(){
+    var items=allItems().filter(qOk),cols='';
+    var over=items.filter(function(p){return p.due<0;});
+    function bars(v,c,over){
+      var h='',U=22;
+      if(over){h+='<i class="o" style="height:'+(over*U)+'px"></i>';}
+      else{if(v)h+='<i class="v" style="height:'+(v*U)+'px"></i>';if(c)h+='<i class="c" style="height:'+(c*U)+'px"></i>';if(!v&&!c)h+='<i class="z"></i>';}
+      return '<span class="wk-bars" aria-hidden="true">'+h+'</span>';
+    }
+    cols+='<button type="button" class="wk over" data-action="day" data-val="over" aria-pressed="'+(S.day==='over')+'" aria-label="เกินกำหนด '+over.length+' ราย กดเพื่อกรอง"><span class="wk-n">'+over.length+'</span>'+bars(0,0,over.length)+'<span class="wk-d">'+ic('alert','style="width:14px;height:14px;vertical-align:-2px"')+' เกินกำหนด<small>ก่อนวันนี้</small></span></button>';
+    for(var o=0;o<7;o++){
+      var v=items.filter(function(p){return p.kind==='v'&&p.due===o;}).length,c=items.filter(function(p){return p.kind==='c'&&p.due===o;}).length,d=dt(o);
+      cols+='<button type="button" class="wk'+(o===0?' today':'')+'" data-action="day" data-val="'+o+'" aria-pressed="'+(S.day===o)+'" aria-label="วัน'+DFULL[d.getUTCDay()]+'ที่ '+d.getUTCDate()+' มีนัด '+(v+c)+' ราย (เยี่ยมบ้าน '+v+' โทร '+c+')"><span class="wk-n">'+(v+c)+'</span>'+bars(v,c)+'<span class="wk-d">'+DN[d.getUTCDay()]+' '+d.getUTCDate()+(o===0?'<small><span class="today-tag">วันนี้</span></small>':'<small>'+(o===1?'1 ธ.ค.':'&nbsp;')+'</small>')+'</span></button>';
+    }
+    $('#week').innerHTML=cols;
+    var far=items.filter(function(p){return p.due>6;}).length;
+    $('#weekSub').textContent='30/11 – 06/12/2569 · กดที่วันเพื่อกรองรายการด้านล่าง'+(far?' · นัดไกลกว่านี้อีก '+far+' ราย':'');
+  }
+  function renderDash(anim){
+    renderPills();renderWeek();
+    renderList(visits,$('#visitsList'),$('#visitsFoot'),$('#visitsCount'),true,anim);
+    renderList(calls,$('#callsList'),$('#callsFoot'),$('#callsCount'),false,anim);
+  }
+
+  /* ---------- KPI / alerts / tiles / hero ---------- */
+  function sparkSvg(pts){
+    var w=76,h=34,mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),d='',lx=0,ly=0;
+    pts.forEach(function(v,i){var x=4+i*(w-8)/(pts.length-1),y=h-5-(v-mn)/(mx-mn||1)*(h-10);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);lx=x;ly=y;});
+    return '<svg class="spark" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+d+'"/><circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="4"/></svg>';
+  }
+  function ringSvg(pct){
+    var r=22,c=2*Math.PI*r;
+    return '<span class="ring-viz" role="img" aria-label="ส่งเยี่ยมตามกำหนด '+pct+' เปอร์เซ็นต์"><svg viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="'+r+'" fill="none" stroke-width="6"/><circle class="fg" cx="28" cy="28" r="'+r+'" fill="none" stroke-width="6" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+(c*(1-pct/100)).toFixed(1)+'"/></svg><span>'+pct+'%</span></span>';
+  }
+  function splitBar(a,b){return '<span class="split-bar" aria-hidden="true"><i style="flex:'+a+'"></i><i style="flex:'+b+'"></i></span>';}
+  function renderKpi(){
+    var home=visits.length,inArea=visits.filter(function(p){return p.zone!=='out';}).length,call=calls.length;
+    var k=[
+      {c:'teal',i:'users',l:'ผู้ป่วยในการดูแล',n:60,u:'ราย',viz:sparkSvg([51,59,60]),s:'ก.ย. 51 → ต.ค. 59 → พ.ย. 60 ราย'},
+      {c:'green',i:'calc',l:'ส่งเยี่ยมเดือนนี้',n:18,u:'ราย',viz:ringSvg(92),s:'ส่งเยี่ยมตามกำหนด 92%'},
+      {c:'blue',i:'repeat',l:'เยี่ยมต่อเนื่อง',n:42,u:'ราย',viz:sparkSvg([35,38,42]),s:'เดือนก่อน 38 ราย · เพิ่มขึ้น 4'},
+      {c:'amber',i:'hourglass',l:'รอเยี่ยม',n:home+call,u:'ราย',viz:'',bar:splitBar(home,call),s:'เยี่ยมบ้าน '+home+' (ในเขต '+inArea+' · นอกเขต '+(home-inArea)+') · โทรติดตาม '+call},
+      {c:'red',i:'pulse',l:'ผู้ป่วย TKA',n:16,u:'ราย',viz:'',bar:splitBar(5,11),s:'ส่งเยี่ยมเดือนนี้ 5 · เยี่ยมต่อเนื่อง 11'}
+    ];
+    $('#kpiGrid').innerHTML=k.map(function(x){
+      return '<button type="button" class="kpi cat cat-'+x.c+'" data-action="toast" data-msg="ในระบบจริงกดเพื่อดูรายชื่อผู้ป่วยกลุ่มนี้ได้ (หน้านี้อยู่นอกตัวอย่าง)"><span class="kpi-top"><span class="ico-c">'+ic(x.i)+'</span><span class="kpi-label">'+x.l+'</span></span><span class="kpi-mid"><span class="kpi-num">'+x.n+'<small>'+x.u+'</small></span>'+(x.viz||'')+'</span>'+(x.bar||'')+'<span class="kpi-sub">'+x.s+'</span></button>';
+    }).join('');
+  }
+  function renderAlerts(){
+    function row(cls,txt,btn){return '<div class="alert '+cls+'" role="alert"><span class="ai-ico">'+ic('alert')+'</span><span class="txt">'+txt+'</span>'+btn+'</div>';}
+    $('#alerts').innerHTML=
+      row(NEW.red>0?'':'warn','ส่งเยี่ยมรายใหม่ <b class="num">'+NEW.count+'</b> ราย รอยืนยันแผน'+(NEW.red>0?' — บ้านสีแดง <b class="num">'+NEW.red+'</b> ราย':'')+' · รอมานานสุด <b class="num">'+NEW.oldest+'</b> วัน','<button type="button" class="btn btn-secondary btn-sm" data-action="toast" data-msg="หน้าวิเคราะห์แผนการพยาบาลอยู่นอกตัวอย่าง">ตรวจสอบแผน</button>')+
+      row('','บ้านสีแดง <b class="num">2</b> ราย ยังไม่มีนัดถัดไป — ผู้ป่วยอาจหลุดจากการติดตาม','<button type="button" class="btn btn-secondary btn-sm" data-action="toast" data-msg="หน้านี้อยู่นอกตัวอย่าง">ดูรายชื่อ</button>')+
+      row('','ผลเยี่ยมที่ AI พบสัญญาณเสี่ยง <b class="num">1</b> ราย รอพยาบาลยืนยัน <span class="chip chip-ai" style="margin-left:4px">'+ic('spark')+'ร่างจาก AI — ยังไม่ยืนยัน</span>','<button type="button" class="btn btn-secondary btn-sm" data-action="toast" data-msg="หน้าบันทึกผลเยี่ยมบ้านอยู่นอกตัวอย่าง">ตรวจสอบ</button>');
+  }
+  function breakdown(items){
+    var o=items.filter(function(p){return p.due<0;}).length,t=items.filter(function(p){return p.due===0;}).length,s=items.filter(function(p){return p.due>0&&p.due<=7;}).length;
+    var late=items.filter(function(p){return p.due<0;}).map(function(p){return -p.due;}),maxLate=late.length?Math.max.apply(null,late):0;
+    return {total:items.length,text:'เกินกำหนด '+o+' · วันนี้ '+t+' · 7 วันข้างหน้า '+s,tone:maxLate>=3?'red':(o+t+s>0?'orange':'green'),pct:Math.round((o+t)/items.length*100)};
+  }
+  function urg(t){return t==='red'?'<span class="chip chip-risk">'+ic('alert')+'เร่งด่วน</span>':t==='orange'?'<span class="chip chip-warn">'+ic('clock')+'มีค้าง</span>':'<span class="chip chip-ok">'+ic('check')+'ไม่มีค้าง</span>';}
+  function tile(o){
+    var cat={red:'red',orange:'amber',green:'green'}[o.tone];
+    return '<button type="button" class="tile cat cat-'+cat+' t-'+o.tone+'" data-action="goto" data-target="'+o.go+'"><span class="tile-head"><span class="tile-ico">'+ic(o.icon)+'</span>'+urg(o.tone)+'</span><span class="tile-label">'+o.label+'</span><span class="tile-num">'+o.num+'<small>ราย</small></span><span class="tile-sub">'+o.sub+'</span><span class="meter" role="img" aria-label="ระดับความเร่งด่วน '+o.pct+' เปอร์เซ็นต์"><i style="width:'+o.pct+'%"></i></span></button>';
+  }
+  function renderTiles(){
+    var bv=breakdown(visits),bc=breakdown(calls);
+    $('#tileGrid').innerHTML=
+      tile({tone:'red',go:'plan',icon:'fileplus',label:'เคสใหม่รอตรวจแผน',num:NEW.count,sub:'บ้านแดง '+NEW.red+' · รอมานานสุด '+NEW.oldest+' วัน',pct:Math.round(NEW.oldest/7*100)})+
+      tile({tone:'orange',go:'visit',icon:'filecheck',label:'ผลเยี่ยมรอยืนยัน',num:4,sub:'<span class="chip chip-ai">'+ic('spark')+'ร่างจาก AI — ยังไม่ยืนยัน</span><span>AI พบเสี่ยง 1 · เก่าสุด 3 วัน</span>',pct:43})+
+      tile({tone:bv.tone,go:'visits',icon:'home',label:'ลงพื้นที่',num:bv.total,sub:bv.text,pct:bv.pct})+
+      tile({tone:bc.tone,go:'calls',icon:'phone',label:'โทรติดตาม',num:bc.total,sub:bc.text,pct:bc.pct});
+  }
+  function renderHero(){
+    var v=visits.filter(TABS.must).length,c=calls.filter(TABS.must).length,o=allItems().filter(function(p){return p.due<0;}).length;
+    $('#heroP').innerHTML='วันนี้มีเคสใหม่รอตรวจแผน <b class="num">'+NEW.count+'</b> ราย ต้องลงพื้นที่เยี่ยม <b class="num">'+v+'</b> ราย และโทรติดตาม <b class="num">'+c+'</b> ราย (เกินกำหนด <b class="num">'+o+'</b> ราย)';
+  }
+
+  /* ---------- การแจ้งเตือน ---------- */
+  function renderNotif(){
+    $('#notifDd').innerHTML='<div class="dd-head"><b>เคสใหม่รอตรวจแผน</b><span class="chip chip-warn">'+NEWLIST.length+' ราย</span></div>'+NEWLIST.map(function(n){
+      return '<div class="dd-item"><div class="l1"><div class="avatar sev-'+n.g+'" style="width:40px;height:40px;font-size:14px;" aria-hidden="true">'+esc(initials(n.name))+'</div><div><div class="nm">'+esc(n.name)+' <span class="phn">HN '+n.hn+'</span></div><div class="meta">'+esc(n.type)+' · รอมา <span class="num">'+n.wait+'</span> วัน</div></div></div><div class="l3"><span>'+groupChip(n.g)+'</span><span class="chip chip-ai">'+ic('spark')+'ร่างแผนจาก AI — ยังไม่ยืนยัน</span></div><button type="button" class="btn btn-primary btn-sm" data-action="review" data-name="'+esc(n.name)+'">ตรวจสอบแผน</button></div>';
+    }).join('')+'<div class="dd-foot">พยาบาลต้องตรวจและยืนยันแผนทุกราย ก่อนระบบสร้างกำหนดการเยี่ยม</div>';
+  }
+  function setNotif(open){
+    var dd=$('#notifDd'),b=$('#bell');dd.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click',function(e){
+    if(e.target.closest('a[href="#"]'))e.preventDefault();
+    var bell=e.target.closest('#bell');
+    if(bell){setNotif($('#notifDd').hidden);return;}
+    if(!e.target.closest('#notifDd'))setNotif(false);
+    var vb=e.target.closest('[data-variant-btn]');
+    if(vb){setVariant(vb.getAttribute('data-variant-btn'));return;}
+    if(e.target.closest('#collapseBtn')){
+      var app=$('#app'),c=!app.classList.contains('is-collapsed');app.classList.toggle('is-collapsed',c);
+      $('#collapseBtn').setAttribute('aria-pressed',c?'true':'false');$('#collapseBtn').setAttribute('aria-label',c?'ขยายเมนู':'ย่อเมนูเหลือไอคอน');return;
+    }
+    if(e.target.closest('#qClear')){$('#q').value='';S.q='';$('#qClear').hidden=true;renderDash(true);$('#q').focus();return;}
+    var el=e.target.closest('[data-action]');if(!el)return;
+    var a=el.getAttribute('data-action');
+    if(el.tagName==='A'&&a==='toast')e.preventDefault();
+    switch(a){
+      case 'toast':toast(el.getAttribute('data-msg')||'');break;
+      case 'tab':S.tab=el.getAttribute('data-val');S.day=null;renderDash(true);break;
+      case 'day':var v=el.getAttribute('data-val');var nv=v==='over'?'over':parseInt(v,10);
+        if(S.day===nv){S.day=null;S.tab='must';}else{S.day=nv;S.tab='all';}renderDash(true);
+        if(S.day!==null)toast('กรองรายการเฉพาะ '+(S.day==='over'?'ที่เกินกำหนด':'วัน '+dayLabel(S.day)));break;
+      case 'clear-day':S.day=null;S.tab='must';renderDash(true);break;
+      case 'clear-all':S.day=null;S.tab='all';S.q='';$('#q').value='';$('#qClear').hidden=true;renderDash(true);break;
+      case 'group':S.group=!S.group;renderDash(true);break;
+      case 'expand':var id=el.getAttribute('data-id');S.expanded[id]=!S.expanded[id];renderDash(false);var nb=$('[data-action=expand][data-id='+id+']');if(nb)nb.focus();break;
+      case 'start':toast('เปิดหน้าบันทึกผลเยี่ยมของ '+el.getAttribute('data-name')+' (นอกตัวอย่าง)');break;
+      case 'review':setNotif(false);toast('เปิดหน้าตรวจสอบแผนของ '+el.getAttribute('data-name')+' (นอกตัวอย่าง) — ต้องยืนยันโดยพยาบาล');break;
+      case 'goto':var t=el.getAttribute('data-target');
+        if(t==='visits'||t==='calls'){var s=$('#'+t);s.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
+        else toast('หน้านี้อยู่นอกตัวอย่าง');break;
+    }
+  });
+  $('#q').addEventListener('input',function(){S.q=this.value;$('#qClear').hidden=!this.value;renderDash(false);});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){if(!$('#notifDd').hidden){setNotif(false);$('#bell').focus();}return;}
+    var tg=e.target.tagName;
+    if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT'){
+      setVariant(S.variant==='clean'?'color':'clean');toast('สลับเป็น '+(S.variant==='clean'?'แบบ 1 สะอาด':'แบบ 2 สีสัน'));
+    }
+  });
+
+  renderNav();renderKpi();renderAlerts();renderTiles();renderHero();renderNotif();renderDash(false);
+})();
+</script>
+</body>
+</html>
