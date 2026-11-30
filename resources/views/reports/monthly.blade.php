@@ -107,18 +107,18 @@
                     <section class="kpi-grid" aria-label="สรุปตัวเลขการส่งเยี่ยมบ้านประจำเดือน">
                         <div class="kpi-tile">
                             <span class="caption">จำนวนการส่งเยี่ยมทั้งหมด</span>
-                            <span class="kpi-value">{{ $report['total_referrals'] }}</span>
-                            <span class="hint">ราย</span>
+                            <span class="kpi-value">{{ $t['combined']['sent_total'] }}</span>
+                            <span class="hint">ราย — ครั้งแรก {{ $t['combined']['sent_first'] }} &middot; ต่อเนื่อง {{ $t['combined']['sent_continuing'] }}</span>
                         </div>
                         <div class="kpi-tile">
                             <span class="caption">ในเขต</span>
-                            <span class="kpi-value">{{ $report['in_area_count'] }}</span>
-                            <span class="hint">ราย</span>
+                            <span class="kpi-value">{{ $t['in_area']['sent_total'] }}</span>
+                            <span class="hint">ราย — ครั้งแรก {{ $t['in_area']['sent_first'] }} &middot; ต่อเนื่อง {{ $t['in_area']['sent_continuing'] }}</span>
                         </div>
                         <div class="kpi-tile">
                             <span class="caption">นอกเขต</span>
-                            <span class="kpi-value">{{ $report['out_area_count'] }}</span>
-                            <span class="hint">ราย</span>
+                            <span class="kpi-value">{{ $t['out_area']['sent_total'] }}</span>
+                            <span class="hint">ราย — ครั้งแรก {{ $t['out_area']['sent_first'] }} &middot; ต่อเนื่อง {{ $t['out_area']['sent_continuing'] }}</span>
                         </div>
                         <div class="kpi-tile alert span-tall">
                             <span class="caption">รอเยี่ยมทั้งหมด</span>
@@ -153,6 +153,12 @@
                         .rpt-table th.rpt-sub, .rpt-table td.rpt-sub { font-weight: 700; border-left: 1px dashed var(--color-neutral-300); }
                         .rpt-table tr.rpt-total td { background: var(--color-neutral-100); font-weight: 700; }
                         .rpt-table tr.rpt-total td.rpt-key { background: var(--color-primary-100); font-size: 17px; }
+                        /* กล่องใหญ่: ตัวเลขรวมตัวใหญ่ มียอดย่อย (ครั้งแรก / ต่อเนื่อง) อยู่ใต้ในช่องเดียวกัน */
+                        .rpt-table td.rpt-stack { vertical-align: middle; }
+                        .rpt-table td.rpt-stack .stk-main { display: block; font-size: 24px; line-height: 28px; font-weight: 800; color: var(--color-neutral-900); }
+                        .rpt-table td.rpt-stack .stk-sub { display: block; margin-top: 2px; font-size: 11.5px; line-height: 16px; font-weight: 600; color: var(--color-neutral-700); white-space: nowrap; }
+                        .rpt-table td.rpt-stack .stk-sub b { font-weight: 800; color: var(--color-neutral-900); }
+                        .rpt-table tr.rpt-total td.rpt-stack .stk-main { font-size: 28px; line-height: 32px; }
                     </style>
                     <div class="table-wrap" style="margin-top:var(--space-5);">
                         <table class="rpt-table">
@@ -180,8 +186,8 @@
                                 @foreach (['in_area' => 'ในเขต', 'out_area' => 'นอกเขต'] as $zoneKey => $zoneLabel)
                                     <tr>
                                         <td><b>{{ $zoneLabel }}</b></td>
-                                        <td class="rpt-key">{{ $t[$zoneKey]['total_referred'] }}</td>
-                                        <td class="rpt-key">{{ $t[$zoneKey]['visited_actual'] }}</td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t[$zoneKey]['sent_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t[$zoneKey]['sent_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t[$zoneKey]['sent_continuing'] }}</b></span></td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t[$zoneKey]['done_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t[$zoneKey]['done_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t[$zoneKey]['done_continuing'] }}</b></span></td>
                                         <td>{{ $t[$zoneKey]['urgent']['on_time'] }}</td>
                                         <td>{{ $t[$zoneKey]['urgent']['late'] }}</td>
                                         <td class="rpt-sub">{{ $t[$zoneKey]['urgent']['total'] }}</td>
@@ -195,8 +201,8 @@
                                 @endforeach
                                 <tr class="rpt-total">
                                     <td>รวม</td>
-                                        <td class="rpt-key">{{ $t['combined']['total_referred'] }}</td>
-                                        <td class="rpt-key">{{ $t['combined']['visited_actual'] }}</td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t['combined']['sent_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t['combined']['sent_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t['combined']['sent_continuing'] }}</b></span></td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t['combined']['done_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t['combined']['done_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t['combined']['done_continuing'] }}</b></span></td>
                                         <td>{{ $t['combined']['urgent']['on_time'] }}</td>
                                         <td>{{ $t['combined']['urgent']['late'] }}</td>
                                         <td class="rpt-sub">{{ $t['combined']['urgent']['total'] }}</td>
@@ -212,60 +218,14 @@
                     </div>
 
                     <div class="caption" style="margin-top:var(--space-3);display:flex;flex-direction:column;gap:4px;">
-                        <p><b>ตรวจยอด:</b> จำนวนการส่งเยี่ยม = จำนวนเยี่ยมจริง + รอเยี่ยมทั้งหมด ในทุกแถว</p>
+                        <p><b>ครั้งแรก</b> = ใบส่งต่อที่ส่งมาในเดือนนี้ · <b>ต่อเนื่อง</b> = ใบส่งต่อที่ส่งมาก่อนเดือนนี้แต่ยังอยู่ในการดูแลของเดือนนี้ (จำนวนการส่งเยี่ยม: มีนัดครบกำหนดหรือมีผลเยี่ยม/โทรในเดือนนี้ · จำนวนเยี่ยมจริง: มีผลเยี่ยม/โทรบันทึกในเดือนนี้) — ผู้ป่วย 1 ราย นับ 1 ครั้งต่อช่อง ตัวเลขตรงกับช่อง "ส่งเยี่ยมเดือนนี้ / เยี่ยมต่อเนื่อง" บนแดชบอร์ด</p>
+                        <p><b>ตรวจยอด:</b> จำนวนการส่งเยี่ยม = ครั้งแรก + ต่อเนื่อง · จำนวนเยี่ยมจริง = ครั้งแรก + ต่อเนื่อง · ในส่วน "ครั้งแรก": จำนวนการส่งเยี่ยม = จำนวนเยี่ยมจริง + รอเยี่ยมทั้งหมด ในทุกแถว</p>
+                        <p>คอลัมน์ เยี่ยมด่วน / เยี่ยมทั่วไป / Palliative / รอเยี่ยมทั้งหมด นับเฉพาะเคส "ครั้งแรก" เพราะวัดความทันเวลาจากวันที่ส่งต่อ</p>
                         <p>จำนวนเยี่ยมจริง = รวมเยี่ยมด่วน (ทันใน 5 วัน + ไม่ทัน) + รวมเยี่ยมทั่วไป (ทันใน 14 วัน + ทันใน 30 วัน + เกิน 30 วัน) + Palliative นับเฉพาะเคสที่มีผลเยี่ยม/โทรครั้งแรกบันทึกไว้แล้ว</p>
                         <p>เยี่ยมด่วน = บ้านแดง (ทันใน 5 วัน / ไม่ทัน), เยี่ยมทั่วไป = บ้านเหลืองและเขียว (ทันใน 14 วัน / 30 วัน / เกิน 30 วัน) ทุกช่วงนับวันจากวันที่ส่งต่อถึงวันที่เยี่ยมจริง</p>
                         <p>Palliative = เคสกลุ่ม 4 Palliative Care ที่เยี่ยมแล้ว ซึ่งไม่มีเกณฑ์จำนวนวันตายตัว (ใช้คะแนน PPS กำหนดรอบเยี่ยม) จึงจัดทัน/ไม่ทันไม่ได้ (รวมใบส่งต่อเดิมที่สร้างก่อนระบบบังคับเลือกกลุ่มความรุนแรง)</p>
                         <p>รอเยี่ยมทั้งหมด = ทุกเคสที่ยังไม่ได้รับการเยี่ยม/โทรครั้งแรก ไม่ว่ากลุ่มใด รวมทั้งที่ยังรอยืนยันแผน มีนัดภายในเดือนนี้ และมีนัดเดือนหน้า (เท่ากับช่อง "รอเยี่ยมทั้งหมด" ด้านบน)</p>
                         <p>นอกเขต หมายถึงผู้ป่วยที่ต้องการเยี่ยมบ้านและพักอาศัยนอกเขตพื้นที่รับผิดชอบ</p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- ============ Section 1.1: ผลงานเยี่ยมจริงในเดือน (นับจากผลเยี่ยม/โทรที่บันทึกในเดือน ไม่ผูกกับเดือนที่ส่งต่อ) ============ --}}
-            @php $act = $report['activity_table']; @endphp
-            <div class="card report-sec1">
-                <div class="card-head">
-                    <div class="h2">1.1 ผลงานเยี่ยมจริงในเดือน {{ $monthLabel }}</div>
-                </div>
-                <div class="card-body">
-                    <div class="table-wrap">
-                        <table class="rpt-table">
-                            <thead>
-                                <tr>
-                                    <th rowspan="2" class="rpt-key">ประเภท</th>
-                                    <th rowspan="2" class="rpt-key">ผู้ป่วยที่ได้รับการเยี่ยม/โทร (ราย)</th>
-                                    <th rowspan="2" class="rpt-key">จำนวนครั้งทั้งหมด</th>
-                                    <th colspan="2" class="rpt-group">แยกตามวิธี (ครั้ง)</th>
-                                    <th colspan="2" class="rpt-group">แยกตามที่มาของเคส (ราย)</th>
-                                    <th rowspan="2">ในจำนวนนี้ TKA/UKA (ราย)</th>
-                                </tr>
-                                <tr>
-                                    <th>เยี่ยมบ้าน</th>
-                                    <th>โทรติดตาม</th>
-                                    <th>ส่งต่อเดือนนี้</th>
-                                    <th>เยี่ยมต่อเนื่อง (ส่งต่อก่อนเดือนนี้)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (['in_area' => 'ในเขต', 'out_area' => 'นอกเขต', 'combined' => 'รวม'] as $key => $label)
-                                    <tr class="{{ $key === 'combined' ? 'rpt-total' : '' }}">
-                                        <td><b>{{ $label }}</b></td>
-                                        <td class="rpt-key">{{ $act[$key]['patients'] }}</td>
-                                        <td class="rpt-key">{{ $act[$key]['visits'] }}</td>
-                                        <td>{{ $act[$key]['home_visits'] }}</td>
-                                        <td>{{ $act[$key]['phone_calls'] }}</td>
-                                        <td>{{ $act[$key]['new_patients'] }}</td>
-                                        <td>{{ $act[$key]['continuing_patients'] }}</td>
-                                        <td>{{ $act[$key]['tka_patients'] }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="caption" style="margin-top:var(--space-3);display:flex;flex-direction:column;gap:4px;">
-                        <p>นับจากผลเยี่ยม/โทรที่บันทึกไว้ในเดือน {{ $monthLabel }} ทุกครั้ง (รวมครั้งที่ 2 ขึ้นไป) ไม่ว่าส่งต่อเมื่อไร — ต่างจากตารางส่วนที่ 1 ซึ่งนับเฉพาะใบส่งต่อที่สร้างในเดือนนี้ เพื่อวัดความทันเวลา</p>
-                        <p>ผู้ป่วยที่ได้รับการเยี่ยม/โทร = ส่งต่อเดือนนี้ + เยี่ยมต่อเนื่อง · ผู้ป่วย 1 ราย นับ 1 ครั้งในคอลัมน์ "ผู้ป่วย" แม้เยี่ยมหลายครั้ง แต่ทุกครั้งนับในคอลัมน์ "จำนวนครั้ง" · ไม่รวมนัดที่ยังไม่ได้เยี่ยม · เขตตามเขตของใบส่งต่อ</p>
                     </div>
                 </div>
             </div>

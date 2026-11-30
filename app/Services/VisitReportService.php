@@ -55,9 +55,8 @@ class VisitReportService
         $summary = $this->buildSummary($referrals, $start, $end);
         $summary['case_log'] = $this->buildCaseLog($referrals);
         $summary['continuing_log'] = $this->buildContinuingLog($start, $end);
-        $summary['activity_table'] = $this->buildActivityTable($start, $end);
         $summary['satisfaction_trend'] = $this->buildSatisfactionTrend($month);
-        $summary['visit_timeliness_table'] = $this->buildVisitTimelinessTable($referrals, $month);
+        $summary['visit_timeliness_table'] = $this->withContinuingBreakdown($this->buildVisitTimelinessTable($referrals, $month), $start, $end);
 
         return $summary;
     }
@@ -817,39 +816,45 @@ class VisitReportService
     }
 
     /**
-     * ผลงานเยี่ยมจริงในเดือน: นับจากผลเยี่ยม/โทรที่บันทึกไว้ในเดือนนั้น (ไม่สนว่าส่งต่อเมื่อไร และนับทุกครั้ง รวมครั้งที่ 2 ขึ้นไป)
-     * แยกตามเขตของใบส่งต่อ — ต่างจากตารางส่วนที่ 1 ที่นับเฉพาะใบส่งต่อที่สร้างในเดือนนั้น ใช้วัดภาระงานจริงของทีม
+     * เติมตัวเลขแยก "ครั้งแรก / ต่อเนื่อง" ให้ตารางส่วนที่ 1 (จำนวนการส่งเยี่ยม และ จำนวนเยี่ยมจริง) — คอลัมน์อื่นของตารางไม่แตะ
      *
-     * @return array<string, array<string, int>> keys: in_area, out_area, combined — แต่ละอัน: patients, visits, home_visits, phone_calls, new_patients, continuing_patients, tka_patients
+     * - ครั้งแรก = ใบส่งต่อที่ส่งมาในเดือนนี้ (ค่าเดิมของตาราง: total_referred / visited_actual)
+     * - ต่อเนื่อง (ส่งเยี่ยม) = ใบส่งต่อที่ส่งมาก่อนเดือนนี้และยังอยู่ในการดูแลของเดือนนี้ (มีนัดครบกำหนดหรือมีผลเยี่ยม/โทรในเดือนนี้)
+     *   — นิยามเดียวกับช่อง "เยี่ยมต่อเนื่อง" บนแดชบอร์ด (DashboardMonthlyService)
+     * - ต่อเนื่อง (เยี่ยมจริง) = ใบส่งต่อที่ส่งมาก่อนเดือนนี้ และมีผลเยี่ยม/โทรบันทึกในเดือนนี้ (ผู้ป่วย 1 ราย นับ 1)
+     *
+     * เพิ่มคีย์: sent_first, sent_continuing, sent_total, done_first, done_continuing, done_total ในแต่ละแถว (in_area / out_area / combined)
+     *
+     * @param  array<string, array<string, mixed>>  $table
+     * @return array<string, array<string, mixed>>
      */
-    protected function buildActivityTable(Carbon $start, Carbon $end): array
+    protected function withContinuingBreakdown(array $table, Carbon $start, Carbon $end): array
     {
-        $records = FollowUpRecord::query()
-            ->whereBetween('visited_at', [$start, $end])
-            ->with('plan.referral')
-            ->get()
-            ->filter(fn (FollowUpRecord $record) => $record->plan?->referral !== null);
+        $zoneOf = fn (Referral $referral) => $referral->zone === 'in_area' ? 'in_area' : 'out_area';
 
-        $summarize = function (Collection $group) use ($start): array {
-            $byReferral = $group->groupBy(fn (FollowUpRecord $record) => $record->plan->referral_id);
-            $referrals = $byReferral->map(fn (Collection $recs) => $recs->first()->plan->referral);
+        $continuingSent = app(DashboardMonthlyService::class)->query($start, $end, 'continuing')->get(['id', 'zone'])->groupBy($zoneOf);
 
-            return [
-                'patients' => $byReferral->count(),
-                'visits' => $group->count(),
-                'home_visits' => $group->where('method', 'home_visit')->count(),
-                'phone_calls' => $group->where('method', '!=', 'home_visit')->count(),
-                'new_patients' => $referrals->filter(fn (Referral $r) => $r->created_at->gte($start))->count(),
-                'continuing_patients' => $referrals->filter(fn (Referral $r) => $r->created_at->lt($start))->count(),
-                'tka_patients' => $referrals->filter(fn (Referral $r) => $r->isTkaUkaCase())->count(),
-            ];
-        };
+        $continuingDone = Referral::query()
+            ->where('created_at', '<', $start)
+            ->whereHas('followUpPlans.record', fn ($q) => $q->whereBetween('visited_at', [$start, $end]))
+            ->get(['id', 'zone'])
+            ->groupBy($zoneOf);
 
-        return [
-            'in_area' => $summarize($records->filter(fn (FollowUpRecord $r) => $r->plan->referral->zone === 'in_area')),
-            'out_area' => $summarize($records->filter(fn (FollowUpRecord $r) => $r->plan->referral->zone !== 'in_area')),
-            'combined' => $summarize($records),
-        ];
+        foreach (['in_area', 'out_area'] as $zone) {
+            $table[$zone]['sent_continuing'] = $continuingSent->get($zone, collect())->count();
+            $table[$zone]['done_continuing'] = $continuingDone->get($zone, collect())->count();
+        }
+        $table['combined']['sent_continuing'] = $table['in_area']['sent_continuing'] + $table['out_area']['sent_continuing'];
+        $table['combined']['done_continuing'] = $table['in_area']['done_continuing'] + $table['out_area']['done_continuing'];
+
+        foreach (['in_area', 'out_area', 'combined'] as $key) {
+            $table[$key]['sent_first'] = $table[$key]['total_referred'];
+            $table[$key]['sent_total'] = $table[$key]['sent_first'] + $table[$key]['sent_continuing'];
+            $table[$key]['done_first'] = $table[$key]['visited_actual'];
+            $table[$key]['done_total'] = $table[$key]['done_first'] + $table[$key]['done_continuing'];
+        }
+
+        return $table;
     }
 
     /**

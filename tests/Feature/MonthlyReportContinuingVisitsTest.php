@@ -95,30 +95,41 @@ class MonthlyReportContinuingVisitsTest extends TestCase
         $response->assertDontSee('ไม่มีข้อมูลสำหรับเดือนนี้');
     }
 
-    public function test_activity_table_counts_every_recorded_visit_in_the_month_regardless_of_referral_month(): void
+    public function test_table_one_splits_sent_and_actual_visits_into_first_time_and_continuing(): void
     {
-        // เคสต่อเนื่อง (ส่งต่อ ต.ค.) นอกเขต: โทร 2 ครั้งใน พ.ย. + TKA
-        $old = $this->referral('นางเฉลียว ส่งต่อตุลา', '2026-10-21 09:00');
-        $this->visit($old, 1, '2026-11-05 10:00', 'โทร 1');
-        $this->visit($old, 2, '2026-11-20 10:00', 'โทร 2');
-        // เคสใหม่ในเขต (ส่งต่อ พ.ย.): เยี่ยมบ้าน 1 ครั้ง
-        $new = $this->referral('นายใหม่ในเขต', '2026-11-03 09:00');
-        $new->update(['zone' => 'in_area', 'diagnosis' => 'หัวใจล้มเหลว']);
-        $this->visit($new, 1, '2026-11-10 10:00', 'เยี่ยมบ้าน', 'home_visit');
-        // เยี่ยมเดือนอื่น ไม่นับ
-        $other = $this->referral('นายเดือนอื่น', '2026-10-02 09:00');
-        $this->visit($other, 1, '2026-10-12 10:00', 'เดือนก่อน');
-        // บันทึกที่ถูกลบ ไม่นับ
-        $this->visit($new, 2, '2026-11-25 10:00', 'ลบแล้ว')->delete();
+        // A: ส่งต่อ ต.ค. นอกเขต โทร 2 ครั้งใน พ.ย. → ต่อเนื่อง (ส่งเยี่ยม+เยี่ยมจริง)
+        $a = $this->referral('นางเฉลียว ส่งต่อตุลา', '2026-10-21 09:00');
+        $this->visit($a, 1, '2026-11-05 10:00', 'โทร 1');
+        $this->visit($a, 2, '2026-11-20 10:00', 'โทร 2');
+        // B: ส่งต่อ พ.ย. ในเขต เยี่ยมแล้ว → ครั้งแรก (ส่งเยี่ยม+เยี่ยมจริง) ; ผลที่ถูกลบไม่มีผลกับตัวเลข
+        $b = $this->referral('นายใหม่ในเขต', '2026-11-03 09:00');
+        $b->update(['zone' => 'in_area']);
+        $this->visit($b, 1, '2026-11-10 10:00', 'เยี่ยมบ้าน', 'home_visit');
+        $this->visit($b, 2, '2026-11-25 10:00', 'ลบแล้ว')->delete();
+        // C: เยี่ยมเฉพาะเดือน ต.ค. และไม่มีนัดใน พ.ย. → ไม่นับ
+        $c = $this->referral('นายเดือนอื่น', '2026-10-02 09:00');
+        $this->visit($c, 1, '2026-10-12 10:00', 'เดือนก่อน');
+        // D: ส่งต่อ ต.ค. ในเขต มีนัดครั้งที่ 2 ครบกำหนด พ.ย. แต่ยังไม่ได้เยี่ยม → ต่อเนื่อง (ส่งเยี่ยม) แต่ไม่ใช่เยี่ยมจริง
+        $d = $this->referral('นางรอนัดต่อเนื่อง', '2026-10-05 09:00');
+        $d->update(['zone' => 'in_area']);
+        $this->visit($d, 1, '2026-10-10 10:00', 'เยี่ยมเดือนก่อน');
+        FollowUpPlan::create(['referral_id' => $d->id, 'plan_number' => 2, 'method' => 'home_visit', 'due_date' => '2026-11-20', 'status' => 'scheduled']);
+        // E: ส่งต่อ พ.ย. นอกเขต ยังไม่ได้เยี่ยม → ครั้งแรก (ส่งเยี่ยม) แต่ไม่ใช่เยี่ยมจริง
+        $this->referral('นายรอเยี่ยมใหม่', '2026-11-20 09:00');
 
-        $act = app(VisitReportService::class)->monthlyReport(Carbon::parse('2026-11-01'))['activity_table'];
+        $t = app(VisitReportService::class)->monthlyReport(Carbon::parse('2026-11-01'))['visit_timeliness_table'];
 
-        $this->assertSame(['patients' => 1, 'visits' => 2, 'home_visits' => 0, 'phone_calls' => 2, 'new_patients' => 0, 'continuing_patients' => 1, 'tka_patients' => 1], $act['out_area']);
-        $this->assertSame(['patients' => 1, 'visits' => 1, 'home_visits' => 1, 'phone_calls' => 0, 'new_patients' => 1, 'continuing_patients' => 0, 'tka_patients' => 0], $act['in_area']);
-        $this->assertSame(['patients' => 2, 'visits' => 3, 'home_visits' => 1, 'phone_calls' => 2, 'new_patients' => 1, 'continuing_patients' => 1, 'tka_patients' => 1], $act['combined']);
+        $pick = fn (array $row) => [$row['sent_first'], $row['sent_continuing'], $row['sent_total'], $row['done_first'], $row['done_continuing'], $row['done_total']];
+        $this->assertSame([1, 1, 2, 1, 0, 1], $pick($t['in_area']));
+        $this->assertSame([1, 1, 2, 0, 1, 1], $pick($t['out_area']));
+        $this->assertSame([2, 2, 4, 1, 1, 2], $pick($t['combined']));
+        // ค่าเดิมของตาราง (นับตามเดือนที่ส่งต่อ) ไม่เปลี่ยน
+        $this->assertSame(2, $t['combined']['total_referred']);
+        $this->assertSame(1, $t['combined']['visited_actual']);
+        $this->assertSame(1, $t['combined']['waiting']);
 
-        $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-11']))->assertOk()
-            ->assertSee('1.1 ผลงานเยี่ยมจริงในเดือน')->assertSee('เยี่ยมต่อเนื่อง (ส่งต่อก่อนเดือนนี้)');
+        $response = $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-11']))->assertOk();
+        $response->assertSee('stk-sub', false)->assertSee('ต่อเนื่อง')->assertDontSee('1.1 ผลงานเยี่ยมจริงในเดือน');
     }
 
     public function test_a_month_with_no_activity_at_all_still_shows_the_empty_state(): void
