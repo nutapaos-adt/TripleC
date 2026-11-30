@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตัวอย่างตารางรายงานประจำเดือน</title>
+<style>/*__CSS__*/</style>
+<style>
+  body{background:var(--color-primary-50);}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:24px;}
+  .note{background:#fff;border:1px dashed var(--color-neutral-300);border-radius:14px;padding:14px 18px;font-size:14px;color:var(--color-neutral-700);}
+  .note b{color:var(--color-neutral-900);}
+  .tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--color-primary-100);color:#115C69;margin-bottom:6px;}
+  /* สไตล์ตารางเดิมของรายงาน (คัดลอกจากหน้ารายงานจริง) */
+  .kpi-tile.span-tall { grid-column: 4; grid-row: 1 / span 2; justify-content: center; }
+  .rpt-table td, .rpt-table th { text-align: right; }
+  .rpt-table td:first-child, .rpt-table th:first-child { text-align: left; }
+  .rpt-table thead th { vertical-align: middle; }
+  .rpt-table .rpt-group { text-align: center; border-bottom: 1px solid var(--color-neutral-300); color: var(--color-neutral-700); }
+  .rpt-table th.rpt-key { background: var(--color-primary-100); color: var(--color-primary-800); font-size: 13px; font-weight: 800; }
+  .rpt-table td.rpt-key { background: var(--color-primary-50); font-weight: 800; font-size: 16px; color: var(--color-neutral-900); }
+  .rpt-table th.rpt-sub, .rpt-table td.rpt-sub { font-weight: 700; border-left: 1px dashed var(--color-neutral-300); }
+  .rpt-table tr.rpt-total td { background: var(--color-neutral-100); font-weight: 700; }
+  .rpt-table tr.rpt-total td.rpt-key { background: var(--color-primary-100); font-size: 17px; }
+  /* ใหม่: กล่องใหญ่ที่แบ่งย่อย (รวม = ตัวใหญ่ | ครั้งแรก | ต่อเนื่อง) */
+  .rpt-table th.big-visit, .rpt-table th.big-done { font-size: 14px; }
+  .rpt-table th.big-visit { background: #D6EEF2; color: #0B4C58; }
+  .rpt-table th.big-done { background: #CFEBD7; color: #1B5E31; }
+  .rpt-table td.bigtot { font-size: 24px; font-weight: 800; background: #EAF6F8; color: #0B4C58; border-left: 3px solid #17707F; }
+  .rpt-table td.bigtot.done { background: #E6F5EA; color: #1B5E31; border-left-color: #2E9E4F; }
+  .rpt-table td.smallsub { font-size: 14.5px; font-weight: 600; background: #F6FBFC; }
+  .rpt-table td.smallsub.done { background: #F5FBF7; }
+  .rpt-table tr.rpt-total td.bigtot { font-size: 28px; }
+  .rpt-table th.subh { font-size: 12.5px; font-weight: 700; }
+  .rpt-table th.subh.first { border-left: 3px solid #17707F; }
+  .rpt-table th.subh.first.done { border-left-color: #2E9E4F; }
+  .table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head">
+    <h1 class="h1">ตัวอย่าง: ตารางส่วนที่ 1 ของรายงานประจำเดือน พฤศจิกายน 2569</h1>
+    <span class="sub">คงตารางเดิมทั้งหมด แบ่งย่อยเฉพาะ "จำนวนการส่งเยี่ยม" และ "จำนวนเยี่ยมจริง" · ข้อมูลสมมติ ยังไม่ได้ใส่ในระบบ</span>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><div class="h2">1. สรุปจำนวนการส่งเยี่ยมและความทันเวลา</div></div>
+    <div class="card-body">
+      <section class="kpi-grid">
+        <div class="kpi-tile"><span class="caption">จำนวนการส่งเยี่ยมทั้งหมด</span><span class="kpi-value">13</span><span class="hint">ราย — ครั้งแรก 6 · ต่อเนื่อง 7</span></div>
+        <div class="kpi-tile"><span class="caption">ในเขต</span><span class="kpi-value">7</span><span class="hint">ราย</span></div>
+        <div class="kpi-tile"><span class="caption">นอกเขต</span><span class="kpi-value">6</span><span class="hint">ราย</span></div>
+        <div class="kpi-tile alert span-tall"><span class="caption">รอเยี่ยมทั้งหมด</span><span class="kpi-value risk" style="font-size:56px;line-height:64px;">2</span><span class="hint">ราย — ในเขต 1 · นอกเขต 1</span></div>
+        <div class="kpi-tile"><span class="caption">ทันใน 5 วัน (ด่วน)</span><span class="kpi-value">0</span><span class="hint">ราย</span></div>
+        <div class="kpi-tile"><span class="caption">ทันใน 14 วัน</span><span class="kpi-value">4</span><span class="hint">ราย</span></div>
+        <div class="kpi-tile"><span class="caption">ทันใน 30 วัน</span><span class="kpi-value">0</span><span class="hint">ราย</span></div>
+      </section>
+
+      <div class="table-wrap" style="margin-top:var(--space-5);">
+        <table class="rpt-table">
+          <thead>
+            <tr>
+              <th rowspan="2" class="rpt-key">ประเภท</th>
+              <th colspan="3" class="rpt-group big-visit">จำนวนการส่งเยี่ยม</th>
+              <th colspan="3" class="rpt-group big-done">จำนวนเยี่ยมจริง</th>
+              <th colspan="3" class="rpt-group">เยี่ยมด่วน</th>
+              <th colspan="4" class="rpt-group">เยี่ยมทั่วไป</th>
+              <th rowspan="2">Palliative</th>
+              <th rowspan="2" class="rpt-key">รอเยี่ยมทั้งหมด</th>
+            </tr>
+            <tr>
+              <th class="subh first big-visit">รวม</th><th class="subh">ครั้งแรก</th><th class="subh">ต่อเนื่อง</th>
+              <th class="subh first done big-done">รวม</th><th class="subh">ครั้งแรก</th><th class="subh">ต่อเนื่อง</th>
+              <th>ทันใน 5 วัน</th><th>ไม่ทัน</th><th class="rpt-sub">รวม</th>
+              <th>ทันใน 14 วัน</th><th>ทันใน 30 วัน</th><th>เกิน 30 วัน</th><th class="rpt-sub">รวม</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>ในเขต</b></td>
+              <td class="bigtot">7</td><td class="smallsub">3</td><td class="smallsub">4</td>
+              <td class="bigtot done">6</td><td class="smallsub done">2</td><td class="smallsub done">4</td>
+              <td>0</td><td>0</td><td class="rpt-sub">0</td>
+              <td>2</td><td>0</td><td>0</td><td class="rpt-sub">2</td>
+              <td>0</td><td class="rpt-key">1</td>
+            </tr>
+            <tr>
+              <td><b>นอกเขต</b></td>
+              <td class="bigtot">6</td><td class="smallsub">3</td><td class="smallsub">3</td>
+              <td class="bigtot done">5</td><td class="smallsub done">2</td><td class="smallsub done">3</td>
+              <td>0</td><td>0</td><td class="rpt-sub">0</td>
+              <td>2</td><td>0</td><td>0</td><td class="rpt-sub">2</td>
+              <td>0</td><td class="rpt-key">1</td>
+            </tr>
+            <tr class="rpt-total">
+              <td>รวม</td>
+              <td class="bigtot">13</td><td class="smallsub">6</td><td class="smallsub">7</td>
+              <td class="bigtot done">11</td><td class="smallsub done">4</td><td class="smallsub done">7</td>
+              <td>0</td><td>0</td><td class="rpt-sub">0</td>
+              <td>4</td><td>0</td><td>0</td><td class="rpt-sub">4</td>
+              <td>0</td><td class="rpt-key">2</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="caption" style="margin-top:var(--space-3);display:flex;flex-direction:column;gap:4px;">
+        <p><b>ตรวจยอด:</b> จำนวนการส่งเยี่ยม = ครั้งแรก + ต่อเนื่อง · จำนวนเยี่ยมจริง = ครั้งแรก + ต่อเนื่อง ·
+          <b>ครั้งแรก:</b> ส่งเยี่ยม (6) = เยี่ยมจริง (4) + รอเยี่ยมทั้งหมด (2) · <b>ต่อเนื่อง:</b> ส่งเยี่ยม (7) และเยี่ยมจริง (7) — ในตัวอย่างนี้เคสต่อเนื่องทุกรายมีผลเยี่ยม/โทรในเดือนแล้ว</p>
+        <p><b>ครั้งแรก</b> = ใบส่งต่อที่ส่งมาในเดือนนี้ · <b>ต่อเนื่อง</b> = ใบส่งต่อที่ส่งมาก่อนเดือนนี้แต่ยังอยู่ในการดูแลของเดือนนี้ (ส่งเยี่ยม = มีนัดครบกำหนดหรือมีผลเยี่ยม/โทรในเดือนนี้ · เยี่ยมจริง = มีผลเยี่ยม/โทรบันทึกในเดือนนี้) · ผู้ป่วย 1 ราย นับ 1 ครั้งต่อคอลัมน์</p>
+        <p>คอลัมน์ ทันใน 5/14/30 วัน, Palliative และ รอเยี่ยมทั้งหมด ยังนับเฉพาะเคส "ครั้งแรก" เหมือนเดิม เพราะวัดความทันเวลาจากวันที่ส่งต่อ</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="note">
+    <span class="tag">เปลี่ยนจากของเดิมตรงไหน</span><br>
+    ① หัวคอลัมน์ "จำนวนการส่งเยี่ยม" และ "จำนวนเยี่ยมจริง" เป็นกล่องใหญ่ 3 ช่องย่อย (<b>รวม</b> ตัวใหญ่เน้นสี · <b>ครั้งแรก</b> · <b>ต่อเนื่อง</b>) ② ช่อง "จำนวนการส่งเยี่ยมทั้งหมด" ด้านบนเพิ่มบรรทัดย่อย "ครั้งแรก 6 · ต่อเนื่อง 7" ③ ที่เหลือเหมือนเดิมทุกอย่าง (แถว ในเขต/นอกเขต/รวม และคอลัมน์ที่เหลือทั้งหมด)
+  </div>
+</div>
+</body>
+</html>
