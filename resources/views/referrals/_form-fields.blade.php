@@ -172,7 +172,7 @@
         <p id="zone_hint" class="hint">กรอกตำบล/อำเภอ/จังหวัดด้านล่าง ระบบจะตรวจเขตให้ — ถ้าตรวจไม่ได้ต้องเลือกเขตเอง</p>
         <p id="zone_warn" class="hint" style="color:var(--color-risk);font-weight:700;" hidden></p>
         <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:var(--color-neutral-500);">
-            <input type="checkbox" name="zone_override" value="1" id="zone_override" @checked(old('zone_override', false)) style="width:auto;">
+            <input type="checkbox" name="zone_override" value="1" id="zone_override" @checked(old('zone_override', $zoneOverrideDefault ?? false)) style="width:auto;">
             ปรับเขตเอง (ใช้เมื่อที่อยู่จริงไม่ตรงกับที่ระบบตรวจพบ)
         </label>
     </div>
@@ -211,7 +211,8 @@
 <div class="grid-3" style="margin-bottom:var(--space-6);">
     <div class="field">
         <label>HN</label>
-        <input type="text" name="patient_hn" value="{{ old('patient_hn', $patient?->hn) }}" required>
+        <input type="text" name="patient_hn" value="{{ old('patient_hn', $patient?->hn) }}" required @if ($referral) readonly style="background:var(--color-neutral-200);" @endif>
+        @if ($referral)<span class="hint">HN แก้ไม่ได้ (ใช้ระบุผู้ป่วย) — ถ้า HN ผิดให้ติดต่อแอดมิน</span>@endif
     </div>
     <div class="field">
         <label>เลขบัตรประชาชน</label>

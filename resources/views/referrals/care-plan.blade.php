@@ -125,6 +125,34 @@
             </div>
         </div>
 
+        @if (in_array(auth()->user()->role, ['home_visit_team', 'admin'], true))
+            <details class="card" style="margin-top:var(--space-4);padding:var(--space-4);" @if ($errors->has('patient_type') || $errors->has('main_problem')) open @endif>
+                <summary style="cursor:pointer;font-weight:700;color:var(--color-primary-700);">แก้ไขสรุปแผนการดูแล (สรุปสภาพผู้ป่วย / ปัญหาหลัก / ประเด็นที่ต้องติดตาม)</summary>
+                <form method="POST" action="{{ route('referrals.care-plan.summary', $referral) }}" style="margin-top:var(--space-4);">
+                    @csrf
+                    @method('PUT')
+                    <div class="field-grid">
+                        <div class="field full">
+                            <label for="edit_patient_type">สรุปสภาพผู้ป่วย</label>
+                            <textarea id="edit_patient_type" name="patient_type" rows="2">{{ old('patient_type', $summary['patient_type'] ?? '') }}</textarea>
+                        </div>
+                        <div class="field full">
+                            <label for="edit_main_problem">ปัญหาหลัก</label>
+                            <textarea id="edit_main_problem" name="main_problem" rows="2">{{ old('main_problem', $summary['main_problem'] ?? '') }}</textarea>
+                        </div>
+                        <div class="field full">
+                            <label for="edit_risk_signals">ประเด็นที่ต้องติดตาม <span class="hint" style="display:inline;margin:0;">(บรรทัดละ 1 รายการ — แสดงในหน้าภาพรวมและส่งให้ AI ประกอบการวิเคราะห์)</span></label>
+                            <textarea id="edit_risk_signals" name="risk_signals" rows="3">{{ old('risk_signals', implode("\n", $riskSignals)) }}</textarea>
+                        </div>
+                    </div>
+                    <span class="hint">ผู้ยืนยันและเวลายืนยันเดิมไม่เปลี่ยน — ระบบบันทึกประวัติว่าใครแก้อะไร เขตพื้นที่/tracer/ข้อมูลผู้ป่วยอื่นๆ แก้ได้ที่ปุ่ม "แก้ไขข้อมูล" ในหน้าใบส่งต่อ</span>
+                    <div class="btn-row" style="margin-top:var(--space-3);">
+                        <button type="submit" class="btn btn-primary btn-sm">บันทึกการแก้ไขสรุปแผน</button>
+                    </div>
+                </form>
+            </details>
+        @endif
+
         <div class="btn-row">
             <a href="{{ route('referrals.care-plan.print', $referral) }}" class="btn btn-secondary">🖨 พิมพ์รายงานสรุปแผนการดูแล</a>
             <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary">กลับไปหน้าใบส่งต่อ</a>

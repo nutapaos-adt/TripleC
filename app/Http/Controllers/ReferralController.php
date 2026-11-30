@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ConfirmCarePlanRequest;
 use App\Http\Requests\StoreReferralRequest;
 use App\Models\CaseType;
+use App\Models\FollowUpPlan;
 use App\Models\Patient;
 use App\Models\Referral;
 use App\Models\ReferralAttachment;
+use App\Models\User;
 use App\Services\AiService;
 use App\Services\ClinicalTracerSuggester;
+use App\Services\ReferralChangeLogger;
 use App\Services\VisitPlanService;
 use App\Services\ZoneResolver;
 use Illuminate\Contracts\View\View;
@@ -86,24 +89,33 @@ class ReferralController extends Controller
             ->with('status', 'สร้างใบส่งต่อเรียบร้อยแล้ว');
     }
 
-    public function edit(Referral $referral): View
+    public function edit(Referral $referral, ZoneResolver $zoneResolver): View
     {
         $this->authorizeUnitAccess($referral);
-        abort_unless($referral->status === Referral::STATUS_PENDING_REVIEW, 403, 'แก้ไขข้อมูลได้เฉพาะใบส่งต่อที่ยังไม่ได้ยืนยันแผนดูแล');
+        abort_unless($referral->canBeEditedBy(Auth::user()), 403, self::EDIT_DENIED);
 
         $referral->load(['patient', 'attachments']);
         $caseTypes = CaseType::where('is_active', true)->orderBy('name')->get();
 
-        return view('referrals.edit', compact('referral', 'caseTypes'));
+        // เขตที่เก็บไว้ต่างจากที่ระบบตรวจพบ (เช่น เคยปรับเขตเอง) — ติ๊ก "ปรับเขตเอง" ไว้ให้ จะได้ไม่ถูกเปลี่ยนเงียบๆ ตอนเปิดหน้านี้
+        $detected = $zoneResolver->resolve($referral->patient->sub_district, $referral->patient->district, $referral->patient->province, $referral->patient->address);
+        $zoneOverrideDefault = $detected !== null && $detected !== $referral->zone;
+
+        return view('referrals.edit', compact('referral', 'caseTypes', 'zoneOverrideDefault'));
     }
 
-    public function update(StoreReferralRequest $request, Referral $referral, ZoneResolver $zoneResolver): RedirectResponse
+    private const EDIT_DENIED = 'แก้ไขข้อมูลหลังยืนยันแผนได้เฉพาะทีมเยี่ยมบ้านหรือแอดมิน — กรุณาติดต่อทีมเยี่ยมบ้านให้แก้ให้';
+
+    public function update(StoreReferralRequest $request, Referral $referral, ZoneResolver $zoneResolver, ReferralChangeLogger $changeLogger): RedirectResponse
     {
         $this->authorizeUnitAccess($referral);
-        abort_unless($referral->status === Referral::STATUS_PENDING_REVIEW, 403, 'แก้ไขข้อมูลได้เฉพาะใบส่งต่อที่ยังไม่ได้ยืนยันแผนดูแล');
+        abort_unless($referral->canBeEditedBy(Auth::user()), 403, self::EDIT_DENIED);
 
         $data = $request->validated();
         $zone = $this->resolveZone($data, $zoneResolver);
+        $wasConfirmed = $referral->isConfirmed();
+        $oldZone = $referral->zone;
+        $before = $changeLogger->snapshot($referral);
 
         DB::transaction(function () use ($data, $zone, $request, $referral) {
             $referral->patient->update($this->patientAttributesFromRequest($data, $zone));
@@ -119,9 +131,64 @@ class ReferralController extends Controller
             $this->storeAttachments($request, $referral);
         });
 
+        $changes = $changeLogger->record($referral, $before, Auth::user());
+        $labels = array_column($changes, 'label');
+        $notes = [];
+
+        // แก้หลังยืนยันแผน: เขตมีผลกับวิธีติดตามตั้งต้น (ในเขต=เยี่ยมบ้าน, นอกเขต=โทร) — ปรับนัดที่ยังไม่ได้เยี่ยมให้ตรงกับเขตใหม่
+        if ($wasConfirmed && $oldZone !== $zone) {
+            $method = $zone === Patient::ZONE_IN_AREA ? FollowUpPlan::METHOD_HOME_VISIT : FollowUpPlan::METHOD_PHONE_CALL;
+            $updated = $referral->followUpPlans()
+                ->where('status', FollowUpPlan::STATUS_SCHEDULED)
+                ->whereDoesntHave('record')
+                ->where('method', '!=', $method)
+                ->update(['method' => $method]);
+
+            $notes[] = 'เปลี่ยนเขตเป็น'.($zone === Patient::ZONE_IN_AREA ? 'ในเขต' : 'นอกเขต')
+                .($updated > 0 ? ' — เปลี่ยนวิธีติดตามของนัดที่ยังไม่ได้เยี่ยม '.$updated.' นัดเป็น'.($method === FollowUpPlan::METHOD_HOME_VISIT ? 'เยี่ยมบ้าน' : 'โทรติดตาม').'ให้แล้ว' : '');
+        }
+
+        if ($wasConfirmed && array_intersect(['ประเภทเคส', 'กลุ่มความรุนแรง'], $labels)) {
+            $notes[] = 'เปลี่ยนประเภทเคส/กลุ่มความรุนแรง — ไม่ได้ปรับกำหนดนัดที่สร้างไว้แล้ว (เลื่อนวันนัดเองได้ที่หน้านี้)';
+        }
+
+        $message = 'บันทึกการแก้ไขเรียบร้อยแล้ว'.($changes === [] ? ' (ไม่มีข้อมูลที่เปลี่ยน)' : ' ('.count($changes).' รายการ)');
+
         return redirect()
             ->route('referrals.show', $referral)
-            ->with('status', 'บันทึกการแก้ไขเรียบร้อยแล้ว');
+            ->with('status', $message.($notes ? ' — '.implode(' · ', $notes) : ''));
+    }
+
+    /**
+     * แก้สรุปแผนการดูแลที่ยืนยันแล้ว (สรุปสภาพผู้ป่วย/ปัญหาหลัก/ประเด็นที่ต้องติดตาม) — ทีมเยี่ยมบ้าน/แอดมินเท่านั้น
+     * ไม่เปลี่ยนผู้ยืนยัน/เวลายืนยันเดิม แต่บันทึกประวัติการแก้ไข
+     */
+    public function updateCarePlanSummary(Request $request, Referral $referral, ReferralChangeLogger $changeLogger): RedirectResponse
+    {
+        $this->authorizeUnitAccess($referral);
+        abort_unless($referral->isConfirmed(), 403, 'ยังไม่ได้ยืนยันแผน — แก้ได้ในขั้นตอนยืนยันแผนเลย');
+        abort_unless(in_array(Auth::user()->role, [User::ROLE_HOME_VISIT_TEAM, User::ROLE_ADMIN], true), 403, self::EDIT_DENIED);
+
+        $data = $request->validate([
+            'patient_type' => ['required', 'string', 'max:500'],
+            'main_problem' => ['required', 'string'],
+            'risk_signals' => ['nullable', 'string'],
+        ], ['required' => 'กรุณากรอก:attribute'], ['patient_type' => 'สรุปสภาพผู้ป่วย', 'main_problem' => 'ปัญหาหลัก']);
+
+        $before = $changeLogger->snapshot($referral);
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($data['risk_signals'] ?? '')) ?: [])));
+
+        $referral->update(['confirmed_summary' => array_merge($referral->confirmed_summary ?? [], [
+            'patient_type' => $data['patient_type'],
+            'main_problem' => $data['main_problem'],
+            'risk_signals' => $lines,
+        ])]);
+
+        $changes = $changeLogger->record($referral, $before, Auth::user());
+
+        return redirect()
+            ->route('referrals.care-plan', $referral)
+            ->with('status', 'แก้ไขสรุปแผนการดูแลเรียบร้อยแล้ว'.($changes === [] ? ' (ไม่มีข้อมูลที่เปลี่ยน)' : ' ('.count($changes).' รายการ)'));
     }
 
     /**
@@ -215,7 +282,10 @@ class ReferralController extends Controller
         $this->authorizeUnitAccess($referral);
         $referral->load(['patient', 'caseType', 'creator', 'attachments.uploader', 'followUpPlans.record']);
 
-        return view('referrals.show', compact('referral'));
+        // ประวัติการแก้ไขข้อมูล (ยังไม่มีตารางบนเซิร์ฟเวอร์ = ไม่แสดง ไม่ error)
+        $editLogs = ReferralChangeLogger::tableExists() ? $referral->editLogs()->with('user')->limit(20)->get() : collect();
+
+        return view('referrals.show', compact('referral', 'editLogs'));
     }
 
     public function downloadAttachment(Referral $referral, ReferralAttachment $attachment): StreamedResponse

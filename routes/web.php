@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
         ->name('referrals.care-plan.confirm');
     Route::get('/referrals/{referral}/care-plan/print', [ReferralController::class, 'printCarePlan'])
         ->name('referrals.care-plan.print');
+    Route::put('/referrals/{referral}/care-plan/summary', [ReferralController::class, 'updateCarePlanSummary'])
+        ->name('referrals.care-plan.summary');
 
     Route::get('/care-plan/pending', [CarePlanController::class, 'pending'])
         ->middleware('role:home_visit_team,admin')->name('care-plan.pending');

@@ -200,6 +200,25 @@ class Referral extends Model
         return $this->hasMany(ReferralAttachment::class);
     }
 
+    public function editLogs(): HasMany
+    {
+        return $this->hasMany(ReferralEditLog::class)->latest();
+    }
+
+    /**
+     * แก้ข้อมูลใบส่งต่อได้เมื่อ: เห็นเคสนี้ได้ และ (ยังไม่ยืนยันแผน — หอที่ส่งแก้ได้ หรือ ทีมเยี่ยมบ้าน/แอดมินแก้ได้ทุกสถานะ)
+     * หอผู้ป่วยแก้เองหลังยืนยันแผนไม่ได้ เพราะข้อมูลถูกใช้ตัดสินแผนและรายงานไปแล้ว — ให้ติดต่อทีมเยี่ยมบ้านแก้ให้
+     */
+    public function canBeEditedBy(User $user): bool
+    {
+        if (! $this->isVisibleTo($user)) {
+            return false;
+        }
+
+        return $this->status === self::STATUS_PENDING_REVIEW
+            || in_array($user->role, [User::ROLE_HOME_VISIT_TEAM, User::ROLE_ADMIN], true);
+    }
+
     public function ward(): BelongsTo
     {
         return $this->belongsTo(Ward::class);

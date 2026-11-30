@@ -1,6 +1,15 @@
 <x-app-layout>
     <x-slot name="header">ใบส่งต่อ — {{ $referral->patient->name }} (HN {{ $referral->patient->hn }})</x-slot>
 
+    <style>
+        /* จอแคบ: กรอบข้อมูลผู้ป่วย/แหล่งที่มา เรียงคอลัมน์เดียว (แบบ 2 คอลัมน์ทำให้หน้าล้นจอมือถือ) */
+        @media (max-width: 700px) {
+            .grid-2 { grid-template-columns: minmax(0, 1fr) !important; }
+            .info-value { min-width: 0; overflow-wrap: anywhere; }
+            .info-value .chip { white-space: normal; }
+        }
+    </style>
+
     <div class="page-head" style="flex-direction:row;align-items:flex-start;justify-content:space-between;">
         <div>
             <h1 class="h1">{{ $referral->patient->name }} <span class="caption">(HN {{ $referral->patient->hn }})</span></h1>
@@ -14,7 +23,7 @@
                 <span class="chip {{ $referral->statusChipClass() }}">{{ $referral->statusLabel() }}</span>
             </div>
         </div>
-        @if ($referral->status === \App\Models\Referral::STATUS_PENDING_REVIEW)
+        @if ($referral->canBeEditedBy(auth()->user()))
             <a href="{{ route('referrals.edit', $referral) }}" class="btn btn-secondary">แก้ไขข้อมูล</a>
         @endif
     </div>
@@ -318,7 +327,14 @@
                 </div>
             @endif
             @if ($referral->followUpPlans->isNotEmpty())
-                <table>
+                <style>
+                    @media (max-width: 700px) {
+                        .plan-table, .plan-table tbody, .plan-table tr, .plan-table td { display: block; width: 100%; }
+                        .plan-table tr { padding: var(--space-3) 0; border-top: 1px solid var(--color-neutral-200); }
+                        .plan-table td { padding: 2px 0; border: 0; }
+                    }
+                </style>
+                <table class="plan-table">
                     <tbody>
                         @foreach ($referral->followUpPlans->sortBy('plan_number') as $plan)
                             <tr>
@@ -412,6 +428,24 @@
                         @if ($record->decision_notes)
                             <p style="margin:6px 0 0;font-size:14px;color:var(--color-neutral-700);">{{ $record->decision_notes }}</p>
                         @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    @if ($editLogs->isNotEmpty())
+        <div class="card">
+            <div class="card-head"><span class="h2">ประวัติการแก้ไขข้อมูล</span></div>
+            <div class="card-body">
+                @foreach ($editLogs as $log)
+                    <div style="padding:var(--space-3) 0;{{ $loop->first ? '' : 'border-top:1px solid var(--color-neutral-200);' }}">
+                        <div class="caption" style="margin-bottom:4px;">{{ \App\Support\ThaiDate::dateTime($log->created_at) }} น. · แก้ไขโดย {{ $log->user?->name ?? '—' }}</div>
+                        <ul style="margin:0;padding-left:var(--space-5);font-size:13.5px;">
+                            @foreach ($log->changes as $change)
+                                <li><strong>{{ $change['label'] }}:</strong> <span style="color:var(--color-neutral-500);">{{ $change['from'] }}</span> → {{ $change['to'] }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endforeach
             </div>
