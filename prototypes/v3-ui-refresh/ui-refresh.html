@@ -29,6 +29,26 @@
     --sh-2:0 2px 4px rgba(16,34,43,.05),0 12px 28px rgba(16,34,43,.10);
     --h1:30px; --pad-card:24px;
   }
+  /* แนว B = จุดกึ่งกลาง: เขียวอมฟ้าเข้ม (petrol) ไม่อ่อนเท่า A ไม่ดำทึบเท่า C — เมนูข้างเป็นสีเต็มแต่ไม่มืด */
+  [data-theme="b"]{
+    --bg:#F1F6F7; --surface:#FFFFFF; --surface-2:#EBF2F4; --surface-3:#DDE8EB;
+    --text:#12262C; --text-2:#3F5760; --text-3:#58707A;
+    --border:#D9E4E8; --border-2:#B9CBD2;
+    --primary:#17707F; --primary-hover:#115C69; --primary-press:#0D4A55;
+    --primary-tint:#DFF0F3; --primary-tint-2:#C4E3E8; --primary-ink:#115C69; --on-primary:#FFFFFF;
+    --focus:#17707F; --ring:rgba(23,112,127,.28);
+    --ai-border:#7DBCC6; --ai-bg:#F0F8F9;
+    --risk:#B42318; --risk-tint:#FDECEA; --risk-bar:#D92D20;
+    --warn-ink:#80560B; --warn-tint:#FEF1D6; --warn-bar:#E5A00D;
+    --ok-ink:#1B7237; --ok-tint:#E2F5E8; --ok-bar:#2E9E4F;
+    --sb-bg:linear-gradient(180deg,#1F7A89 0%,#17606E 100%); --sb-border:transparent; --sb-text:#F1FAFB; --sb-muted:#BFE0E6;
+    --sb-hover:rgba(255,255,255,.12); --sb-active-bg:rgba(255,255,255,.20); --sb-active-text:#FFFFFF; --sb-accent:#F2C14E;
+    --brand-bg:#FFFFFF; --brand-ink:#17707F;
+    --r-sm:8px; --r-md:10px; --r-lg:14px;
+    --sh-1:0 1px 2px rgba(18,38,44,.06),0 2px 8px rgba(18,38,44,.05);
+    --sh-2:0 2px 4px rgba(18,38,44,.06),0 10px 24px rgba(18,38,44,.11);
+    --h1:28px; --pad-card:24px;
+  }
   [data-theme="c"]{
     --bg:#F2F5F8; --surface:#FFFFFF; --surface-2:#EEF2F5; --surface-3:#E3E9EE;
     --text:#17232B; --text-2:#44535D; --text-3:#5C6B75;
@@ -130,7 +150,7 @@
   .nav-item[aria-current="page"]{background:var(--sb-active-bg);color:var(--sb-active-text);font-weight:700;box-shadow:inset 4px 0 0 var(--sb-accent);}
   .nav-item[aria-current="page"] svg{opacity:1;}
   .nav-item.sub{font-weight:500;font-size:14.5px;padding-left:18px;}
-  [data-theme="c"] .nav-item:focus-visible{outline-color:#fff;}
+  [data-theme="c"] .nav-item:focus-visible,[data-theme="b"] .nav-item:focus-visible{outline-color:#fff;}
   .nav-badge{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--warn-bar);color:#2A1B00;font-size:13px;font-weight:800;line-height:24px;text-align:center;}
   .sidebar-footer{margin-top:auto;padding:12px 14px;font-size:13px;color:var(--sb-muted);border-top:1px solid color-mix(in srgb,var(--sb-muted) 25%,transparent);}
 
@@ -500,6 +520,7 @@
   <span class="pb-spacer"></span>
   <div class="theme-seg" role="group" aria-label="แนวหน้าตา">
     <button type="button" data-theme-btn="a" aria-pressed="true" title="สะอาด ทางการ แบบเว็บโรงพยาบาลสมัยใหม่">แนว A<small id="subA">สะอาด ทางการ</small></button>
+    <button type="button" data-theme-btn="b" aria-pressed="false" title="จุดกึ่งกลางระหว่าง A กับ C: เขียวอมฟ้าเข้ม เมนูสีเต็มแต่ไม่มืด">แนว B<small id="subB">กึ่งกลาง</small></button>
     <button type="button" data-theme-btn="c" aria-pressed="false" title="คงสีน้ำเงินเทาเดิมแต่ขัดให้ทันสมัย">แนว C<small id="subC">น้ำเงินเทาเดิม</small></button>
   </div>
   <span class="pb-key">กด <span class="kbd">t</span> เพื่อสลับ</span>
@@ -911,7 +932,7 @@
 </div>
 
 <div class="legend" id="legend" role="note">
-  <span>ลองสลับ <b>แนว A / แนว C</b> ด้วยปุ่มด้านบนหรือกด <span class="kbd">t</span> — ดูช่องกรอก ช่องติ๊ก ปุ่ม และการ์ดที่เปลี่ยนไป</span>
+  <span>ลองสลับ <b>แนว A / B / C</b> ด้วยปุ่มด้านบนหรือกด <span class="kbd">t</span> — ดูช่องกรอก ช่องติ๊ก ปุ่ม และการ์ดที่เปลี่ยนไป</span>
   <button type="button" data-action="legend-close" aria-label="ซ่อนคำแนะนำ">&times;</button>
 </div>
 <div class="toast-wrap"><div class="toast" id="toast" role="status" aria-live="polite" hidden></div></div>
@@ -945,7 +966,7 @@
     document.documentElement.setAttribute('data-theme',t);
     $$('[data-theme-btn]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-theme-btn')===t?'true':'false');});
   }
-  function toggleTheme(){setTheme(theme==='a'?'c':'a');toast('สลับเป็น แนว '+theme.toUpperCase()+(theme==='a'?' — สะอาด ทางการ':' — น้ำเงินเทาเดิมที่ขัดใหม่'));}
+  function toggleTheme(){setTheme(theme==='a'?'b':(theme==='b'?'c':'a'));toast('สลับเป็น แนว '+theme.toUpperCase()+({a:' — สะอาด ทางการ',b:' — กึ่งกลาง เขียวอมฟ้าเข้ม',c:' — น้ำเงินเทาเดิมที่ขัดใหม่'})[theme]);}
 
   /* ---------- screens ---------- */
   var TITLES={dash:'แดชบอร์ด',plan:'วิเคราะห์แผนการพยาบาล',visit:'บันทึกการเยี่ยมบ้าน'};

@@ -18,6 +18,18 @@
     --r-md:12px; --r-lg:20px;
     --sh-card:0 2px 4px rgba(16,34,43,.05),0 18px 40px rgba(16,34,43,.10);
   }
+  [data-theme="b"]{
+    --bg:#F1F6F7; --surface:#FFFFFF; --surface-2:#EBF2F4;
+    --text:#12262C; --text-2:#3F5760; --text-3:#58707A;
+    --border:#D9E4E8; --border-2:#B9CBD2;
+    --primary:#17707F; --primary-hover:#115C69; --primary-press:#0D4A55; --primary-ink:#115C69; --primary-tint:#DFF0F3; --on-primary:#fff;
+    --focus:#17707F; --ring:rgba(23,112,127,.28);
+    --risk:#B42318; --risk-tint:#FDECEA; --risk-bar:#D92D20;
+    --panel-bg:linear-gradient(160deg,#2A8796 0%,#1B6575 55%,#154E5C 100%);
+    --panel-text:#FFFFFF; --panel-text-2:#D2EBEF; --panel-line:rgba(255,255,255,.3); --panel-chip:rgba(255,255,255,.18); --panel-chip-ink:#FFFFFF;
+    --r-md:10px; --r-lg:16px;
+    --sh-card:0 2px 4px rgba(18,38,44,.06),0 14px 32px rgba(18,38,44,.11);
+  }
   [data-theme="c"]{
     --bg:#F2F5F8; --surface:#FFFFFF; --surface-2:#EEF2F5;
     --text:#17232B; --text-2:#44535D; --text-3:#5C6B75;
@@ -60,6 +72,7 @@
   .rings i:nth-child(2){left:95px;top:0;border-color:#2EA06B;opacity:.5;}
   .rings i:nth-child(3){left:190px;top:20px;border-color:#E0A02C;opacity:.55;}
   [data-theme="c"] .rings i{opacity:.32;}
+  [data-theme="b"] .rings i{opacity:.42;}
   .bp-top{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;position:relative;}
   .bp-top span{opacity:.8;font-weight:600;}
   .bp-main{position:relative;max-width:440px;display:flex;flex-direction:column;gap:28px;}
@@ -135,6 +148,7 @@
   <span class="t">ต้นแบบหน้าเข้าสู่ระบบ</span>
   <div class="seg" role="group" aria-label="แนวหน้าตา">
     <button type="button" data-theme-btn="a" aria-pressed="true">แนว A</button>
+    <button type="button" data-theme-btn="b" aria-pressed="false">แนว B</button>
     <button type="button" data-theme-btn="c" aria-pressed="false">แนว C</button>
   </div>
   <div class="seg" role="group" aria-label="สถานะตัวอย่าง">
@@ -220,7 +234,7 @@
   document.addEventListener('keydown',function(e){
     if(e.key!=='t'||e.ctrlKey||e.metaKey||e.altKey)return;
     var tag=(e.target.tagName||'').toLowerCase(); if(tag==='input'||tag==='textarea'||tag==='select')return;
-    setTheme(root.getAttribute('data-theme')==='a'?'c':'a');
+    var cur=root.getAttribute('data-theme'); setTheme(cur==='a'?'b':(cur==='b'?'c':'a'));
   });
 
   var errBox=document.getElementById('errBox'), email=document.getElementById('email'), pw=document.getElementById('password');
