@@ -3,9 +3,23 @@
 
     @php
         // ลิงก์กรอง/จัดกลุ่มของส่วนงาน — คงตัวกรองเดือนไว้ และกระโดดกลับมาที่ส่วนงาน (ค่าเริ่มต้น "ต้องทำ" ไม่ต้องใส่ใน URL)
-        $workLink = fn (array $params, string $anchor = 'work') => route('dashboard', array_filter(array_merge(request()->only('month'), ['due' => $dueFilter === 'must' ? null : $dueFilter, 'group' => $groupBySubDistrict ? 'subdistrict' : null], $params), fn ($v) => $v !== null)).'#'.$anchor;
+        $workLink = fn (array $params, string $anchor = 'work') => route('dashboard', array_filter(array_merge(request()->only('month'), ['due' => $dueFilter === 'must' ? null : $dueFilter, 'group' => $groupBySubDistrict ? 'subdistrict' : null, 'day' => $dayFilter], $params), fn ($v) => $v !== null)).'#'.$anchor;
         $dueChips = ['must' => 'ต้องทำ', 'overdue' => 'เกินกำหนด', 'today' => 'ครบวันนี้', 'all' => 'ทั้งหมด'];
-        $tileStyle = fn (string $tone) => 'display:flex;flex-direction:column;gap:2px;padding:var(--space-4) var(--space-5);border:1px solid var(--color-neutral-200);border-left:6px solid var(--color-'.$tone.');border-radius:var(--radius-lg);background:var(--color-surface);text-decoration:none;color:inherit;';
+        $toneChip = ['risk' => ['เร่งด่วน', 'M12 3l10 18H2zM12 10v5M12 18h.01'], 'warning' => ['มีค้าง', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z'], 'success' => ['ไม่มีค้าง', 'm5 12 5 5 9-10']];
+        $userFirstName = \Illuminate\Support\Str::before((string) auth()->user()->name, ' ');
+        $heroParts = array_values(array_filter([
+            $newReferralCount > 0 ? 'เคสใหม่รอตรวจแผน '.$newReferralCount.' ราย' : null,
+            $visitCounts['all'] > 0 ? 'ลงพื้นที่เยี่ยมบ้าน '.$visitCounts['all'].' ราย' : null,
+            $callCounts['all'] > 0 ? 'โทรติดตาม '.$callCounts['all'].' ราย' : null,
+        ]));
+        $overdueTotal = $visitCounts['overdue'] + $callCounts['overdue'];
+        $initials = function (string $name): string {
+            $core = preg_replace('/^(นางสาว|น\.ส\.|นาง|นาย|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|พระ)\s*/u', '', trim($name));
+
+            return mb_substr($core !== '' ? $core : $name, 0, 2);
+        };
+        $weekMax = max(1, $weekStrip['overdue']['visit'] + $weekStrip['overdue']['call'], ...array_map(fn ($d) => $d['visit'] + $d['call'], $weekStrip['days']));
+        $dayShort = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
         // สีช่องงาน: แดง = ด่วนจริง (บ้านแดงรอตรวจแผน / ผลเยี่ยมค้างยืนยันตั้งแต่ 5 วัน / นัดเกินกำหนดตั้งแต่ 3 วัน) · ส้ม = มีงานค้าง · เขียว = ไม่มีค้าง
         // (ผลที่ AI พบเสี่ยงมีแถบเตือนด้านบนอยู่แล้ว จึงไม่ทำให้ช่องแดงซ้ำ)
         $newTone = $newReferralRed > 0 ? 'risk' : ($newReferralCount > 0 ? 'warning' : 'success');
@@ -14,60 +28,43 @@
         $callTone = $callMaxLate >= 3 ? 'risk' : (($callCounts['overdue'] + $callCounts['today'] + $callCounts['week']) > 0 ? 'warning' : 'success');
     @endphp
 
-    <style>
-        .wb-alerts { display:flex; flex-direction:column; gap:var(--space-2); margin-bottom:var(--space-5); }
-        .wb-alert { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-3); border:1px solid; border-left-width:5px; border-radius:var(--radius-md); font-size:14px; }
-        .wb-alert.risk { background:var(--color-risk-tint); border-color:var(--color-risk); }
-        .wb-alert.warn { background:var(--color-warning-tint); border-color:var(--color-warning); }
-        .wb-alert .txt { flex:1; min-width:0; font-weight:600; }
-        .wb-alert .ico { width:20px; height:20px; flex-shrink:0; }
-        .wb-alert.risk .ico { color:var(--color-risk); } .wb-alert.warn .ico { color:var(--color-warning); }
-        .wb-list { list-style:none; margin:0; padding:0; }
-        .wb-list > li { border-top:1px solid var(--color-neutral-200); }
-        .wb-row.late { background:rgba(178,59,44,0.04); }
-        .wb-sum { list-style:none; cursor:pointer; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--space-2) var(--space-3); padding:var(--space-3) var(--space-5); align-items:center; }
-        .wb-sum::-webkit-details-marker { display:none; }
-        .wb-l1, .wb-l2 { display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--space-2); min-width:0; }
-        .wb-l2 { font-size:12.5px; color:var(--color-neutral-700); margin-top:2px; }
-        .wb-no { font-size:12.5px; font-weight:600; color:var(--color-neutral-700); }
-        .wb-right { display:flex; align-items:center; gap:var(--space-2); }
-        .wb-chev { color:var(--color-neutral-500); font-size:16px; transition:transform .15s; }
-        details[open] > .wb-sum .wb-chev { transform:rotate(180deg); }
-        .wb-tel { color:var(--color-primary-700); font-weight:600; text-decoration:underline; font-variant-numeric:tabular-nums; }
-        .wb-calls { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-2); }
-        .wb-callbtn { display:inline-flex; flex-direction:column; min-height:48px; padding:6px var(--space-4); border-radius:var(--radius-md); background:var(--color-primary-100); color:var(--color-primary-700); border:1px solid var(--color-primary-300); font-weight:700; font-size:14.5px; text-decoration:none; font-variant-numeric:tabular-nums; line-height:18px; justify-content:center; }
-        .wb-callbtn small { font-size:11.5px; font-weight:500; color:var(--color-neutral-700); }
-        .wb-callbtn.none { background:var(--color-neutral-100); color:var(--color-neutral-500); border-style:dashed; border-color:var(--color-neutral-300); }
-        .wb-detail { padding:var(--space-3) var(--space-5) var(--space-4); background:var(--color-primary-50); border-top:1px solid var(--color-neutral-200); }
-        .wb-dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3) var(--space-6); margin:0 0 var(--space-3); }
-        .wb-dl .full { grid-column:1 / -1; }
-        .wb-dl dt { font-size:12px; font-weight:700; color:var(--color-neutral-500); }
-        .wb-dl dd { margin:2px 0 0; font-size:13.5px; overflow-wrap:anywhere; }
-        .wb-dl ul { margin:2px 0 0; padding-left:var(--space-5); }
-        .wb-group { padding:var(--space-2) var(--space-5); background:var(--color-neutral-100); font-weight:700; font-size:13px; color:var(--color-neutral-700); }
-        .wb-empty { padding:var(--space-6) var(--space-5); color:var(--color-neutral-700); text-align:center; }
-        .wb-hidden { padding:var(--space-2) var(--space-5) var(--space-3); border-top:1px solid var(--color-neutral-200); font-size:13px; color:var(--color-neutral-700); }
-        .wb-hidden a, .wb-foot a { color:var(--color-primary-700); font-weight:600; text-decoration:underline; }
-        .wb-foot { padding:var(--space-2) var(--space-5) var(--space-3); border-top:1px solid var(--color-neutral-200); font-size:13px; }
-        .wb-result { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--space-2) var(--space-3); padding:var(--space-3) var(--space-5); align-items:center; }
-        .wb-watch > summary { list-style:none; cursor:pointer; padding:var(--space-4) var(--space-5); }
-        .wb-watch > summary::-webkit-details-marker { display:none; }
-        @media (max-width:700px) {
-            .wb-sum, .wb-result { grid-template-columns:minmax(0,1fr); padding:var(--space-3) var(--space-4); }
-            .wb-right { flex-wrap:wrap; }
-            .wb-dl { grid-template-columns:minmax(0,1fr); }
-            .wb-detail, .wb-group, .wb-hidden, .wb-foot { padding-left:var(--space-4); padding-right:var(--space-4); }
-            .wb-callbtn { flex:1 1 100%; }
-        }
-    </style>
 
-    {{-- ส่วนที่ 1: ตัวเลขสรุปเดิมครบทุกช่อง อยู่บนสุดเหมือนเดิม --}}
-    <div class="page-head" style="flex-direction:row;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:var(--space-3);">
-        <div>
-            <h1 class="h1">ภาพรวมทีมเยี่ยมบ้าน</h1>
-            <p class="sub">วันนี้ {{ \App\Support\ThaiDate::date(today()) }} · เยี่ยม/โทรแล้ววันนี้ {{ $visitedTodayCount }} ราย</p>
+    {{-- แถบทักทาย: สรุปงานวันนี้ในประโยคเดียว + ปุ่มเริ่มงานแรก --}}
+    <section class="dash-hero">
+        <svg class="hero-rings" viewBox="0 0 320 170" aria-hidden="true">
+            <circle cx="95" cy="95" r="62" fill="none" stroke="#6DB0D6" stroke-width="20" opacity=".55"/>
+            <circle cx="170" cy="75" r="62" fill="none" stroke="#5CCB97" stroke-width="20" opacity=".5"/>
+            <circle cx="245" cy="95" r="62" fill="none" stroke="#F0BC55" stroke-width="20" opacity=".55"/>
+        </svg>
+        <div class="hero-body">
+            <div class="hero-date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                วันนี้ {{ \App\Support\ThaiDate::date(today()) }}
+            </div>
+            <h1 class="hero-title">ภาพรวมทีมเยี่ยมบ้าน</h1>
+            <p class="hero-greet">
+                สวัสดี {{ $userFirstName }} —
+                @if (count($heroParts) > 0)
+                    วันนี้มี {{ implode(' และ ', $heroParts) }}@if ($overdueTotal > 0) (เกินกำหนด {{ $overdueTotal }} ราย)@endif
+                @else
+                    ตอนนี้ไม่มีงานค้าง
+                @endif
+            </p>
+            <div class="hero-actions">
+                @if ($newReferralCount > 0)
+                    <a href="{{ route('care-plan.pending') }}" class="btn hero-cta">ตรวจสอบแผน</a>
+                @else
+                    <a href="#work" class="btn hero-cta">ดูงานที่ต้องทำ</a>
+                @endif
+                <span class="hero-note">เยี่ยม/โทรแล้ววันนี้ {{ $visitedTodayCount }} ราย</span>
+            </div>
         </div>
-        <form method="GET" action="{{ route('dashboard') }}" style="display:flex;align-items:center;gap:var(--space-2);">
+    </section>
+
+    {{-- ส่วนที่ 1: ตัวเลขสรุปเดิมครบทุกช่อง อยู่บนสุดของเนื้อหา (ต่อจากแถบทักทาย) --}}
+    <div class="section-bar">
+        <h2 class="h2">สรุปประจำเดือน</h2>
+        <form method="GET" action="{{ route('dashboard') }}" class="section-bar-form">
             @if ($dueFilter !== 'must')<input type="hidden" name="due" value="{{ $dueFilter }}">@endif
             @if ($groupBySubDistrict)<input type="hidden" name="group" value="subdistrict">@endif
             <label for="month" class="caption" style="margin:0;">ข้อมูลรายเดือน:</label>
@@ -80,8 +77,8 @@
     </div>
 
     <div class="kpi-grid" style="margin-bottom:var(--space-5);">
-        <div class="kpi-tile">
-            <span class="caption">ผู้ป่วยในการดูแล &middot; {{ $monthLabel }}</span>
+        <div class="kpi-tile k-teal">
+            <div class="kpi-top"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6.5 4.5 2.6 4.5 5.3"/></svg></span><span class="caption">ผู้ป่วยในการดูแล &middot; {{ $monthLabel }}</span></div>
             <a href="{{ route('dashboard.patients', ['month' => $monthValue, 'group' => 'total']) }}" class="kpi-value" style="text-decoration:none;color:inherit;">{{ $monthCounts['total'] }} <span style="font-size:14px;font-weight:600;">ราย</span></a>
             <div class="kpi-split-row">
                 <div class="kpi-split-item">
@@ -98,8 +95,8 @@
                 </div>
             </div>
         </div>
-        <div class="kpi-tile">
-            <span class="caption">รอเยี่ยม &middot; {{ $waitingCount }} ราย</span>
+        <div class="kpi-tile k-amber">
+            <div class="kpi-top"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></span><span class="caption">รอเยี่ยม &middot; {{ $waitingCount }} ราย</span></div>
             <div class="kpi-split-row">
                 <div class="kpi-split-item">
                     <div class="kpi-split-top">
@@ -116,13 +113,13 @@
                 </div>
             </div>
         </div>
-        <div class="kpi-tile">
-            <span class="caption">เคสที่ได้รับการเยี่ยมวันนี้</span>
+        <div class="kpi-tile k-green">
+            <div class="kpi-top"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></span><span class="caption">เคสที่ได้รับการเยี่ยมวันนี้</span></div>
             <span class="kpi-value">{{ $visitedTodayCount }}</span>
             <span class="hint">บันทึกผลเยี่ยม/โทรติดตามแล้ววันนี้</span>
         </div>
-        <div class="kpi-tile">
-            <span class="caption">ผู้ป่วย TKA &middot; {{ $monthLabel }}</span>
+        <div class="kpi-tile k-blue">
+            <div class="kpi-top"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="caption">ผู้ป่วย TKA &middot; {{ $monthLabel }}</span></div>
             <a href="{{ route('dashboard.patients', ['month' => $monthValue, 'group' => 'tka']) }}" class="kpi-value" style="text-decoration:none;color:inherit;">{{ $monthCounts['tka'] }} <span style="font-size:14px;font-weight:600;">ราย</span></a>
             <div class="kpi-split-row">
                 <div class="kpi-split-item">
@@ -171,50 +168,99 @@
         </div>
     @endif
 
-    {{-- ต้องทำตอนนี้: 4 งานหลัก กดไปทำต่อได้ทันที (สีแดง = ด่วนจริง, ส้ม = มีค้าง, เขียว = ไม่มีค้าง — มีข้อความกำกับเสมอ) --}}
-    <h2 class="h2" style="margin:0 0 var(--space-3);">ต้องทำตอนนี้</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--space-4);margin-bottom:var(--space-5);">
-        <a href="{{ route('care-plan.pending') }}" style="{{ $tileStyle($newTone) }}">
-            <span class="caption">1 · เคสใหม่รอตรวจสอบแผน</span>
-            <span style="font-size:32px;line-height:38px;font-weight:800;">{{ $newReferralCount }} <span style="font-size:14px;font-weight:600;">ราย</span></span>
-            <span class="caption">
-                @if ($newReferralCount > 0)
-                    บ้านสีแดง {{ $newReferralRed }} · รอมานานสุด {{ $oldestNewReferralDays <= 0 ? 'วันนี้' : $oldestNewReferralDays.' วัน' }}
+    {{-- สัปดาห์นี้: งานรายวัน 7 วัน (เยี่ยมบ้าน/โทร) + เกินกำหนดแยกไว้หน้าสุด — กดวันเพื่อกรองรายการด้านล่าง --}}
+    <section class="card week-card" id="week">
+        <div class="card-head">
+            <div>
+                <div class="h2">สัปดาห์นี้</div>
+                <div class="sub">{{ \App\Support\ThaiDate::date(today()) }} ถึง {{ \App\Support\ThaiDate::date(today()->copy()->addDays(6)) }} — กดวันเพื่อกรองรายการด้านล่าง · นัดที่ไกลกว่านี้อยู่ในรายการเมื่อเลือก "ทั้งหมด"</div>
+            </div>
+            <div class="week-legend" aria-hidden="true">
+                <span><i class="lg lg-visit"></i>เยี่ยมบ้าน</span>
+                <span><i class="lg lg-call"></i>โทรติดตาม</span>
+                <span><i class="lg lg-late"></i>เกินกำหนด</span>
+            </div>
+        </div>
+        <div class="week-scroll">
+            <div class="week-grid">
+                @php $lateTotal = $weekStrip['overdue']['visit'] + $weekStrip['overdue']['call']; @endphp
+                <a href="{{ $workLink(['due' => 'overdue', 'day' => null]) }}" class="wday is-late {{ $lateTotal === 0 ? 'is-zero' : '' }}" title="เกินกำหนด: เยี่ยมบ้าน {{ $weekStrip['overdue']['visit'] }} · โทร {{ $weekStrip['overdue']['call'] }}">
+                    <span class="wnum">{{ $lateTotal }}</span>
+                    <span class="wbar"><i class="seg seg-late" style="height:{{ $lateTotal > 0 ? max(10, round($lateTotal / $weekMax * 100)) : 0 }}%"></i></span>
+                    <span class="wlabel">เกินกำหนด<small>ก่อนวันนี้</small></span>
+                </a>
+                @foreach ($weekStrip['days'] as $day)
+                    @php
+                        $dayTotal = $day['visit'] + $day['call'];
+                        $selected = $dayFilter === $day['key'];
+                    @endphp
+                    <a href="{{ $selected ? $workLink(['day' => null]) : $workLink(['day' => $day['key'], 'due' => null]) }}" class="wday {{ $day['isToday'] ? 'is-today' : '' }} {{ $selected ? 'is-selected' : '' }} {{ $dayTotal === 0 ? 'is-zero' : '' }}" title="เยี่ยมบ้าน {{ $day['visit'] }} · โทร {{ $day['call'] }}" @if($selected) aria-current="true" @endif>
+                        <span class="wnum">{{ $dayTotal }}</span>
+                        <span class="wbar">
+                            <i class="seg seg-call" style="height:{{ $day['call'] > 0 ? max(8, round($day['call'] / $weekMax * 100)) : 0 }}%"></i>
+                            <i class="seg seg-visit" style="height:{{ $day['visit'] > 0 ? max(8, round($day['visit'] / $weekMax * 100)) : 0 }}%"></i>
+                        </span>
+                        <span class="wlabel">{{ $dayShort[$day['date']->dayOfWeek] }} {{ $day['date']->day }}<small>{{ $day['isToday'] ? 'วันนี้' : ' ' }}</small></span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- ต้องทำตอนนี้: 4 งานหลัก กดไปทำต่อได้ทันที (แดง = ด่วนจริง, เหลือง = มีค้าง, เขียว = ไม่มีค้าง — มีข้อความและไอคอนกำกับเสมอ) --}}
+    <h2 class="h2 section-h">ต้องทำตอนนี้</h2>
+    <div class="act-grid">
+        @php
+            $acts = [
+                ['href' => route('care-plan.pending'), 'tone' => $newTone, 'label' => '1 · เคสใหม่รอตรวจสอบแผน', 'count' => $newReferralCount, 'icon' => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>'],
+                ['href' => '#results', 'tone' => $decisionTone, 'label' => '2 · ผลเยี่ยมรอยืนยันการตัดสินใจ', 'count' => $pendingDecisionCount, 'icon' => '<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
+                ['href' => $workLink([], 'visits'), 'tone' => $visitTone, 'label' => '3 · ลงพื้นที่เยี่ยมบ้าน', 'count' => $visitCounts['all'], 'icon' => '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'],
+                ['href' => $workLink([], 'calls'), 'tone' => $callTone, 'label' => '4 · โทรติดตาม', 'count' => $callCounts['all'], 'icon' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>'],
+            ];
+        @endphp
+        @foreach ($acts as $i => $act)
+            <a href="{{ $act['href'] }}" class="act-tile tone-{{ $act['tone'] }}">
+                <div class="act-top">
+                    <span class="act-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $act['icon'] !!}</svg></span>
+                    <span class="act-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $toneChip[$act['tone']][1] }}"/></svg>{{ $toneChip[$act['tone']][0] }}</span>
+                </div>
+                <span class="caption act-label">{{ $act['label'] }}</span>
+                <span class="act-count">{{ $act['count'] }} <span class="act-unit">ราย</span></span>
+                @if ($i === 0)
+                    <span class="caption">
+                        @if ($newReferralCount > 0)
+                            บ้านสีแดง {{ $newReferralRed }} · รอมานานสุด {{ $oldestNewReferralDays <= 0 ? 'วันนี้' : $oldestNewReferralDays.' วัน' }}
+                        @else
+                            ไม่มีค้าง ✓
+                        @endif
+                    </span>
+                @elseif ($i === 1)
+                    <span class="caption">
+                        @if ($pendingDecisionCount > 0)
+                            AI พบสัญญาณเสี่ยง {{ $pendingDecisionRisk }} · เก่าสุด {{ $oldestPendingDecisionDays <= 0 ? 'วันนี้' : $oldestPendingDecisionDays.' วัน' }}
+                        @else
+                            ไม่มีค้าง ✓
+                        @endif
+                    </span>
+                @elseif ($i === 2)
+                    <span class="caption">เกินกำหนด {{ $visitCounts['overdue'] }} · วันนี้ {{ $visitCounts['today'] }} · 7 วันข้างหน้า {{ $visitCounts['week'] }}</span>
                 @else
-                    ไม่มีค้าง ✓
+                    <span class="caption">เกินกำหนด {{ $callCounts['overdue'] }} · วันนี้ {{ $callCounts['today'] }} · 7 วันข้างหน้า {{ $callCounts['week'] }}</span>
                 @endif
-            </span>
-        </a>
-        <a href="#results" style="{{ $tileStyle($decisionTone) }}">
-            <span class="caption">2 · ผลเยี่ยมรอยืนยันการตัดสินใจ</span>
-            <span style="font-size:32px;line-height:38px;font-weight:800;">{{ $pendingDecisionCount }} <span style="font-size:14px;font-weight:600;">ราย</span></span>
-            <span class="caption">
-                @if ($pendingDecisionCount > 0)
-                    AI พบสัญญาณเสี่ยง {{ $pendingDecisionRisk }} · เก่าสุด {{ $oldestPendingDecisionDays <= 0 ? 'วันนี้' : $oldestPendingDecisionDays.' วัน' }}
-                @else
-                    ไม่มีค้าง ✓
-                @endif
-            </span>
-        </a>
-        <a href="{{ $workLink([], 'visits') }}" style="{{ $tileStyle($visitTone) }}">
-            <span class="caption">3 · ลงพื้นที่เยี่ยมบ้าน</span>
-            <span style="font-size:32px;line-height:38px;font-weight:800;">{{ $visitCounts['all'] }} <span style="font-size:14px;font-weight:600;">ราย</span></span>
-            <span class="caption">เกินกำหนด {{ $visitCounts['overdue'] }} · วันนี้ {{ $visitCounts['today'] }} · 7 วันข้างหน้า {{ $visitCounts['week'] }}</span>
-        </a>
-        <a href="{{ $workLink([], 'calls') }}" style="{{ $tileStyle($callTone) }}">
-            <span class="caption">4 · โทรติดตาม</span>
-            <span style="font-size:32px;line-height:38px;font-weight:800;">{{ $callCounts['all'] }} <span style="font-size:14px;font-weight:600;">ราย</span></span>
-            <span class="caption">เกินกำหนด {{ $callCounts['overdue'] }} · วันนี้ {{ $callCounts['today'] }} · 7 วันข้างหน้า {{ $callCounts['week'] }}</span>
-        </a>
+            </a>
+        @endforeach
     </div>
 
-    <div class="card" id="work">
-        <div class="card-body" style="padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
-            <div style="font-weight:700;">กรองรายการ <span style="font-weight:500;color:var(--color-neutral-700);">— ใช้กับทั้ง "ลงพื้นที่เยี่ยมบ้าน" และ "โทรติดตาม" ด้านล่าง</span></div>
-            <div class="btn-row" style="align-items:center;">
+    <div class="card filter-card" id="work">
+        <div class="card-body">
+            <div class="filter-title">กรองรายการ <span>— ใช้กับทั้ง "ลงพื้นที่เยี่ยมบ้าน" และ "โทรติดตาม" ด้านล่าง</span></div>
+            <div class="pill-row">
                 @foreach ($dueChips as $value => $label)
-                    <a href="{{ $workLink(['due' => $value === 'must' ? null : $value]) }}" class="btn btn-sm {{ $dueFilter === $value ? 'btn-primary' : 'btn-secondary' }}">{{ $label }} ({{ $workCounts[$value] }})</a>
+                    <a href="{{ $workLink(['due' => $value === 'must' ? null : $value, 'day' => null]) }}" class="pill {{ ($dayFilter === null && $dueFilter === $value) ? 'is-on' : '' }}">{{ $label }} ({{ $workCounts[$value] }})</a>
                 @endforeach
+                @if ($dayFilter !== null)
+                    <a href="{{ $workLink(['day' => null]) }}" class="pill is-on" title="ล้างตัวกรองวัน">กรองตามวัน: {{ \App\Support\ThaiDate::date(\Illuminate\Support\Carbon::parse($dayFilter)) }} ✕</a>
+                @endif
             </div>
             <div class="caption">"ต้องทำ" = เกินกำหนด + วันนี้ + 7 วันข้างหน้า (นัดที่ยังอีกไกลจะถูกซ่อนไว้)</div>
         </div>

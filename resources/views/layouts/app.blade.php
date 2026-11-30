@@ -13,22 +13,65 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body>
-        <div class="app">
+        @php
+            $authUser = auth()->user();
+            // กระดิ่งแจ้งเตือน: เคสใหม่ที่รอพยาบาลตรวจสอบแผน (เฉพาะทีมเยี่ยมบ้าน/แอดมิน — หอผู้ป่วยไม่ต้องยืนยันแผน)
+            $bellCount = 0;
+            $bellItems = collect();
+            if ($authUser && $authUser->role !== \App\Models\User::ROLE_WARD_STAFF) {
+                $bellCount = \App\Models\Referral::whereNull('confirmed_at')->count();
+                $bellItems = $bellCount > 0
+                    ? \App\Models\Referral::whereNull('confirmed_at')->with('patient')->latest()->limit(5)->get()
+                    : collect();
+            }
+        @endphp
+        <div class="app" id="appShell">
             <x-sidebar />
 
             <div class="main">
                 <div class="topbar">
-                    <div class="topbar-title">
-                        @isset($header){{ $header }}@else{{ config('app.name') }}@endisset
+                    <div class="topbar-left">
+                        <div class="topbar-crumb">Triple C</div>
+                        <div class="topbar-title">
+                            @isset($header){{ $header }}@else{{ config('app.name') }}@endisset
+                        </div>
                     </div>
 
                     @auth
-                        <div style="display:flex;align-items:center;gap:var(--space-3);">
+                        <form method="GET" action="{{ route('referrals.index') }}" class="topbar-search" role="search">
+                            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                            <input type="search" name="q" value="{{ request()->routeIs('referrals.index') ? request('q') : '' }}" placeholder="ค้นหาชื่อผู้ป่วยหรือ HN" aria-label="ค้นหาผู้ป่วยด้วยชื่อ HN หรือเบอร์โทร" maxlength="60">
+                        </form>
+
+                        <div class="topbar-right">
+                            @if ($authUser->role !== \App\Models\User::ROLE_WARD_STAFF)
+                                <details class="bell" id="bellMenu">
+                                    <summary class="bell-btn" aria-label="แจ้งเตือน: เคสใหม่รอตรวจสอบแผน {{ $bellCount }} ราย">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+                                        @if ($bellCount > 0)<span class="bell-badge">{{ $bellCount }}</span>@endif
+                                    </summary>
+                                    <div class="bell-pop">
+                                        <div class="bell-head">เคสใหม่รอตรวจสอบแผน</div>
+                                        @forelse ($bellItems as $bellReferral)
+                                            <a href="{{ route('referrals.care-plan', $bellReferral) }}" class="bell-item">
+                                                <span class="bell-name">{{ $bellReferral->patient->name }}</span>
+                                                <span class="bell-sub">HN {{ $bellReferral->patient->hn }} · ส่งมาเมื่อ {{ \App\Support\ThaiDate::date($bellReferral->created_at) }}</span>
+                                            </a>
+                                        @empty
+                                            <div class="bell-empty">ไม่มีเคสใหม่ค้าง ✓</div>
+                                        @endforelse
+                                        @if ($bellCount > 0)
+                                            <a href="{{ route('care-plan.pending') }}" class="bell-all">ตรวจสอบแผนทั้งหมด ({{ $bellCount }})</a>
+                                        @endif
+                                    </div>
+                                </details>
+                            @endif
+
                             <a href="{{ route('profile.edit') }}" class="user-chip" style="cursor:pointer;">
-                                <div class="user-avatar">{{ Str::of(auth()->user()->name)->substr(0, 1) }}</div>
+                                <div class="user-avatar">{{ Str::of($authUser->name)->substr(0, 1) }}</div>
                                 <div class="who">
-                                    <span class="name">{{ auth()->user()->name }}</span>
-                                    <span class="role-badge">{{ auth()->user()->roleLabel() }}</span>
+                                    <span class="name">{{ $authUser->name }}</span>
+                                    <span class="role-badge">{{ $authUser->roleLabel() }}</span>
                                 </div>
                             </a>
                             <form method="POST" action="{{ route('logout') }}">
@@ -60,5 +103,28 @@
                 </div>
             </div>
         </div>
+
+        <script>
+            (function () {
+                // กระดิ่ง: คลิกนอกกรอบหรือกด Esc เพื่อปิด
+                var bell = document.getElementById('bellMenu');
+                if (bell) {
+                    document.addEventListener('click', function (e) { if (bell.open && !bell.contains(e.target)) bell.open = false; });
+                    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') bell.open = false; });
+                }
+                // เมนูซ้าย: พับเหลือแต่ไอคอน (จำค่าไว้ในเบราว์เซอร์ของผู้ใช้)
+                var shell = document.getElementById('appShell');
+                var toggle = document.getElementById('sidebarToggle');
+                if (shell && toggle) {
+                    try { if (localStorage.getItem('sidebarCollapsed') === '1') shell.classList.add('is-collapsed'); } catch (e) {}
+                    toggle.setAttribute('aria-expanded', shell.classList.contains('is-collapsed') ? 'false' : 'true');
+                    toggle.addEventListener('click', function () {
+                        var c = shell.classList.toggle('is-collapsed');
+                        toggle.setAttribute('aria-expanded', c ? 'false' : 'true');
+                        try { localStorage.setItem('sidebarCollapsed', c ? '1' : '0'); } catch (e) {}
+                    });
+                }
+            })();
+        </script>
     </body>
 </html>

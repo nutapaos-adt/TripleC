@@ -155,7 +155,7 @@ class RescheduleFollowUpTest extends TestCase
 
         $response->assertSee('รอเยี่ยม')
             ->assertSee('เคสที่ได้รับการเยี่ยมวันนี้')
-            ->assertDontSee('เกินกำหนด</span>', false);
+            ->assertDontSee('chip chip-overdue', false);
         $this->assertSame(1, $response->viewData('waitingCount'));
         $this->assertSame(1, $response->viewData('visitedTodayCount'));
         $this->assertSame(0, $response->viewData('waitingPhoneCallCount'));

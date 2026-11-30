@@ -78,7 +78,9 @@ class DashboardController extends Controller
         // ค่าเริ่มต้น = "ต้องทำ" (เกินกำหนด + วันนี้ + 7 วันข้างหน้า) — นัดที่ไกลกว่านั้นซ่อนไว้ (บอกจำนวน) เพื่อไม่ให้งานด่วนจมในรายการ
         $dueFilter = in_array($request->query('due'), ['overdue', 'today', 'all'], true) ? $request->query('due') : 'must';
         $groupBySubDistrict = $request->query('group') === 'subdistrict';
-        $matchesFilter = fn (FollowUpPlan $p) => match ($dueFilter) {
+        // กดวันในแถบ "สัปดาห์นี้" = กรองเฉพาะนัดของวันนั้น (รูปแบบ YYYY-MM-DD)
+        $dayFilter = preg_match('/^\d{4}-\d{2}-\d{2}$/',(string) $request->query('day')) === 1 ? (string) $request->query('day') : null;
+        $matchesFilter = fn (FollowUpPlan $p) => $dayFilter !== null ? $p->due_date->toDateString() === $dayFilter : match ($dueFilter) {
             'all' => true,
             'overdue' => $bucketOf($p) === 'overdue',
             'today' => $bucketOf($p) === 'today',
@@ -97,9 +99,29 @@ class DashboardController extends Controller
             'today' => $bothAll->filter(fn ($p) => $bucketOf($p) === 'today')->count(),
             'all' => $bothAll->count(),
         ];
-        $hiddenLater = $dueFilter === 'must'
+        $hiddenLater = ($dueFilter === 'must' && $dayFilter === null)
             ? ['visit' => $visitAll->filter(fn ($p) => $bucketOf($p) === 'later')->count(), 'call' => $callAll->filter(fn ($p) => $bucketOf($p) === 'later')->count()]
             : ['visit' => 0, 'call' => 0];
+
+        // แถบ "สัปดาห์นี้": จำนวนนัดเยี่ยมบ้าน/โทรของแต่ละวัน 7 วันนับจากวันนี้ + เกินกำหนดแยกไว้หน้าสุด
+        $weekStrip = [
+            'overdue' => [
+                'visit' => $visitAll->filter(fn ($p) => $bucketOf($p) === 'overdue')->count(),
+                'call' => $callAll->filter(fn ($p) => $bucketOf($p) === 'overdue')->count(),
+            ],
+            'days' => collect(range(0, 6))->map(function (int $i) use ($today, $visitAll, $callAll) {
+                $date = $today->copy()->addDays($i);
+                $key = $date->toDateString();
+
+                return [
+                    'date' => $date,
+                    'key' => $key,
+                    'isToday' => $i === 0,
+                    'visit' => $visitAll->filter(fn ($p) => $p->due_date->toDateString() === $key)->count(),
+                    'call' => $callAll->filter(fn ($p) => $p->due_date->toDateString() === $key)->count(),
+                ];
+            })->all(),
+        ];
 
         // ล่าช้าสูงสุดกี่วัน — ใช้กำหนดสีช่องงาน (แดงเฉพาะล่าช้าชัดเจนตั้งแต่ 3 วัน)
         $maxLate = fn ($plans) => (int) $plans->map(fn ($p) => max(0, (int) $p->due_date->copy()->startOfDay()->diffInDays($today, false)))->max();
@@ -157,6 +179,8 @@ class DashboardController extends Controller
             'visitCounts',
             'callCounts',
             'dueFilter',
+            'dayFilter',
+            'weekStrip',
             'workCounts',
             'hiddenLater',
             'visitMaxLate',

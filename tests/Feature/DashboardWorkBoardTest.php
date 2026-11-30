@@ -104,13 +104,13 @@ class DashboardWorkBoardTest extends TestCase
 
         $orange = $this->actingAs($this->team())->get(route('dashboard'))->assertOk();
         $this->assertSame(1, $orange->viewData('visitMaxLate'));
-        $orange->assertSee('border-left:6px solid var(--color-warning)', false)->assertDontSee('border-left:6px solid var(--color-risk)', false);
+        $orange->assertSee('act-tile tone-warning', false)->assertDontSee('act-tile tone-risk', false);
 
         // เกินกำหนด 3 วันขึ้นไป = แดง
         $this->work('ล่าช้าชัดเจน', '2026-11-27');
         $red = $this->actingAs($this->team())->get(route('dashboard'))->assertOk();
         $this->assertSame(3, $red->viewData('visitMaxLate'));
-        $red->assertSee('border-left:6px solid var(--color-risk)', false);
+        $red->assertSee('act-tile tone-risk', false);
     }
 
     public function test_daily_sheet_lists_overdue_and_due_today_home_visits_grouped_by_sub_district_for_the_team_only(): void

@@ -67,6 +67,18 @@
     ];
 @endphp
 
+@php
+    // แบ่งกลุ่มเมนู: งานประจำวัน / ติดตามและรายงาน (ชื่อเมนูคงเดิมทุกข้อ)
+    $dailyLabels = ['แดชบอร์ด', 'รายการเคส', 'วิเคราะห์แผนการพยาบาล', 'บันทึกการเยี่ยมบ้าน'];
+    $dailyItems = array_values(array_filter($mainItems, fn ($i) => in_array($i['label'], $dailyLabels, true)));
+    $reportItems = array_values(array_filter($mainItems, fn ($i) => ! in_array($i['label'], $dailyLabels, true)));
+    $navGroups = array_filter([
+        ['title' => 'งานประจำวัน', 'items' => $dailyItems, 'sub' => false],
+        ['title' => 'ติดตามและรายงาน', 'items' => $reportItems, 'sub' => false],
+        $user?->isAdmin() ? ['title' => 'จัดการระบบ', 'items' => $adminItems, 'sub' => true] : null,
+    ]);
+@endphp
+
 <aside class="sidebar" aria-label="เมนูหลัก">
     <div class="brand">
         <div class="brand-mark">
@@ -76,31 +88,25 @@
             <span class="full">Chira Continuity Care</span>
             <span class="sub">Triple C</span>
         </div>
+        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="พับ/ขยายเมนู" aria-expanded="true" title="พับ/ขยายเมนู">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        </button>
     </div>
 
-    <nav class="nav-section" aria-label="เมนูงานหลัก">
-        @foreach ($mainItems as $navItem)
-            <a class="nav-item @if($navItem['active']) active @endif" href="{{ $navItem['href'] }}" @if($navItem['active']) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{!! $navItem['svg'] !!}</svg>
-                {{ $navItem['label'] }}
-                @if (! empty($navItem['badge']))
-                    <span style="margin-left:auto;min-width:20px;padding:1px 7px;border-radius:999px;background:var(--color-warning);color:#fff;font-size:11px;font-weight:800;text-align:center;" title="งานที่รอพยาบาลตรวจสอบ/ยืนยัน">{{ $navItem['badge'] }}</span>
-                @endif
-            </a>
-        @endforeach
-    </nav>
-
-    @if ($user?->isAdmin())
-        <div class="nav-section" aria-label="จัดการระบบ">
-            <div class="nav-heading">จัดการระบบ</div>
-            @foreach ($adminItems as $navItem)
-                <a class="nav-item sub @if($navItem['active']) active @endif" href="{{ $navItem['href'] }}" @if($navItem['active']) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{!! $navItem['svg'] !!}</svg>
-                    {{ $navItem['label'] }}
+    @foreach ($navGroups as $group)
+        <nav class="nav-section" aria-label="{{ $group['title'] }}">
+            <div class="nav-heading">{{ $group['title'] }}</div>
+            @foreach ($group['items'] as $navItem)
+                <a class="nav-item @if($group['sub']) sub @endif @if($navItem['active']) active @endif" href="{{ $navItem['href'] }}" title="{{ $navItem['label'] }}" @if($navItem['active']) aria-current="page" @endif>
+                    <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $navItem['svg'] !!}</svg></span>
+                    <span class="nav-label">{{ $navItem['label'] }}</span>
+                    @if (! empty($navItem['badge']))
+                        <span class="nav-badge" title="งานที่รอพยาบาลตรวจสอบ/ยืนยัน">{{ $navItem['badge'] }}</span>
+                    @endif
                 </a>
             @endforeach
-        </div>
-    @endif
+        </nav>
+    @endforeach
 
     <div class="sidebar-footer">{{ $user?->name }} &middot; {{ $user?->roleLabel() }}</div>
 </aside>

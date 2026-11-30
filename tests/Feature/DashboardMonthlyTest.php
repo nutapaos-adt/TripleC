@@ -107,7 +107,7 @@ class DashboardMonthlyTest extends TestCase
             ->assertOk()->assertSee('ผู้ป่วยใหม่ธรรมดา')->assertSee('ผู้ป่วยใหม่ทีเคเอ');
 
         $this->actingAs($team)->get(route('dashboard.patients', ['month' => '2026-10', 'group' => 'tka_new']))
-            ->assertOk()->assertSee('ผู้ป่วยใหม่ทีเคเอ')->assertDontSee('ผู้ป่วยใหม่ธรรมดา');
+            ->assertOk()->assertSee('<div class="patient-name">ผู้ป่วยใหม่ทีเคเอ</div>', false)->assertDontSee('<div class="patient-name">ผู้ป่วยใหม่ธรรมดา</div>', false);
 
         $this->actingAs($team)->get(route('dashboard.patients', ['group' => 'nonsense']))->assertNotFound();
 
