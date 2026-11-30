@@ -135,7 +135,7 @@
                     <td>{{ $loop->iteration }}. {{ $label }}</td>
                     @for ($i = 5; $i >= 1; $i--)
                         <td style="text-align:center;">
-                            <input type="radio" name="{{ $key }}" value="{{ $i }}" @checked((int) old($key, $survey->$key) === $i) required style="width:auto;">
+                            <input type="radio" name="{{ $key }}" value="{{ $i }}" @checked((int) old($key, $survey->$key) === $i) required>
                         </td>
                     @endfor
                 </tr>

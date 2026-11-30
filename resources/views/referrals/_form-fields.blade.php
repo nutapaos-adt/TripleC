@@ -172,7 +172,7 @@
         <p id="zone_hint" class="hint">กรอกตำบล/อำเภอ/จังหวัดด้านล่าง ระบบจะตรวจเขตให้ — ถ้าตรวจไม่ได้ต้องเลือกเขตเอง</p>
         <p id="zone_warn" class="hint" style="color:var(--color-risk);font-weight:700;" hidden></p>
         <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:var(--color-neutral-500);">
-            <input type="checkbox" name="zone_override" value="1" id="zone_override" @checked(old('zone_override', $zoneOverrideDefault ?? false)) style="width:auto;">
+            <input type="checkbox" name="zone_override" value="1" id="zone_override" @checked(old('zone_override', $zoneOverrideDefault ?? false))>
             ปรับเขตเอง (ใช้เมื่อที่อยู่จริงไม่ตรงกับที่ระบบตรวจพบ)
         </label>
     </div>

@@ -198,7 +198,7 @@
                             <div style="display:flex;flex-direction:column;gap:6px;">
                                 @foreach (\App\Services\ClinicalTracerSuggester::TRACERS as $tracer)
                                     <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
-                                        <input type="checkbox" name="clinical_tracers[]" value="{{ $tracer }}" style="width:auto;" @checked(in_array($tracer, $selectedTracers, true))>
+                                        <input type="checkbox" name="clinical_tracers[]" value="{{ $tracer }}" @checked(in_array($tracer, $selectedTracers, true))>
                                         {{ $tracer }}
                                         @if (isset($tracerSuggestions[$tracer]) && ! in_array($tracer, $selectedTracers, true))
                                             <span class="chip chip-warning">พบคำว่า "{{ $tracerSuggestions[$tracer] }}" ในการวินิจฉัย/ข้อความ</span>
