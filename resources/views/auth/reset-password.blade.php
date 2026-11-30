@@ -1,39 +1,31 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('password.store') }}">
+    <x-slot name="heading">ตั้งรหัสผ่านใหม่</x-slot>
+    <x-slot name="sub">กรอกรหัสผ่านใหม่ที่ต้องการใช้</x-slot>
+
+    <form method="POST" action="{{ route('password.store') }}" class="auth-form">
         @csrf
 
         <!-- Password Reset Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        <div class="auth-field">
+            <label for="email">อีเมล</label>
+            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username" @class(['is-invalid' => $errors->has('email')])>
+            @error('email') <ul class="auth-field-err"><li>{{ $message }}</li></ul> @enderror
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <div class="auth-field">
+            <label for="password">รหัสผ่านใหม่</label>
+            <input id="password" type="password" name="password" required autocomplete="new-password" @class(['is-invalid' => $errors->has('password')])>
+            @error('password') <ul class="auth-field-err"><li>{{ $message }}</li></ul> @enderror
         </div>
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        <div class="auth-field">
+            <label for="password_confirmation">ยืนยันรหัสผ่านใหม่</label>
+            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" @class(['is-invalid' => $errors->has('password_confirmation')])>
+            @error('password_confirmation') <ul class="auth-field-err"><li>{{ $message }}</li></ul> @enderror
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Reset Password') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="auth-btn">ตั้งรหัสผ่านใหม่</button>
     </form>
 </x-guest-layout>
