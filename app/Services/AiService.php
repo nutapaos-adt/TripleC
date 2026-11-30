@@ -64,12 +64,12 @@ class AiService
 
         // temperature 0: ผลวิเคราะห์ของบันทึกเดียวกันต้องคงที่ (เดิมสุ่มได้ทั้ง refer/repeat) และ num_predict กันคำตอบยาวเกินจำเป็น
         // — เครื่อง Ollama ของแผนกเขียนได้ราว 3-4 โทเคน/วินาที เวลารอจึงแปรตามความยาวคำตอบโดยตรง
-        return $this->normalizeAnalysis($this->parseJsonResponse($this->callOllama($prompt, ['num_predict' => 600, 'temperature' => 0]), [
+        return $this->normalizeAnalysis($this->parseJsonResponse($this->callOllama($prompt, ['num_predict' => 700, 'temperature' => 0]), [
             'risk_detected' => false,
             'risk_summary' => null,
             'recommendation' => null,
             'suggested_decision' => null,
-        ]));
+        ]), (string) $record->raw_notes);
     }
 
     /**
@@ -249,11 +249,11 @@ class AiService
             แล้วเสนอว่าพบสัญญาณเสี่ยงหรือไม่ และควรทำอย่างไรต่อ (พยาบาลจะเป็นผู้ตัดสินใจจริงและยืนยันเสมอ)
 
             ประเภทเคส: {$caseTypeName}
-            ปัญหาสำคัญเดิม: {$mainProblem}
+            ปัญหาสำคัญเดิม (เป็นบริบทเท่านั้น ไม่ใช่หลักฐานว่าพบความเสี่ยงในครั้งนี้): {$mainProblem}
             ครั้งที่ติดตาม: {$planNumber}
             PPS Score ครั้งนี้: {$ppsScoreText}
             สัญญาณชีพครั้งนี้ที่วัดได้: {$vitalsText}
-            ประเด็นที่ต้องการให้ติดตามจากหอ/ทีม:
+            ประเด็นที่ต้องการให้ติดตามจากหอ/ทีม (เป็นบริบทเท่านั้น บอกว่าควรดูอะไร ไม่ใช่สัญญาณเสี่ยง):
             {$concernsText}
 
             ผลการติดตามครั้งนี้ที่เจ้าหน้าที่บันทึก:
@@ -276,8 +276,8 @@ class AiService
             4. ช่อง risk_summary ต้องครอบคลุม "ทุก" สัญญาณเสี่ยงใน findings ไม่ใช่แค่เรื่องเดียวที่เด่นที่สุด
                — พิจารณา findings ทีละรายการ เช่น อาการหรือค่าสัญญาณชีพที่ผิดปกติ ปัญหาการใช้ยา/อุปกรณ์/การให้อาหาร การขาดนัด ความปลอดภัย และภาวะของผู้ดูแล
                — อาการหรือค่าสัญญาณชีพที่ผิดปกติแม้เพียงเล็กน้อยต้องใส่ไว้ด้วย ถ้าไม่แน่ใจว่าเรื่องใดเป็นสัญญาณเสี่ยงหรือไม่ ให้ใส่ไว้ก่อน
-                 เพราะการตกหล่นสัญญาณเสี่ยงอันตรายกว่าการใส่เกิน (พยาบาลจะเป็นผู้คัดออกเอง) — แต่ห้ามใส่เรื่องที่บันทึกไว้ว่าปกติ
-               — risk_summary เป็นรายการ (array) หนึ่งรายการต่อหนึ่งสัญญาณเสี่ยง ห้ามรวมหลายเรื่องที่ไม่เกี่ยวกันไว้ในรายการเดียว และห้ามตัดสัญญาณใดทิ้ง
+                 เพราะการตกหล่นสัญญาณเสี่ยงอันตรายกว่าการใส่เกิน (พยาบาลจะเป็นผู้คัดออกเอง) — แต่ต้องเป็นเรื่องที่ปรากฏในผลการติดตามครั้งนี้เท่านั้น และห้ามใส่เรื่องที่บันทึกไว้ว่าปกติ/ไม่พบ/ทำได้แล้ว
+               — risk_summary เป็นรายการ (array) หนึ่งรายการต่อหนึ่งสัญญาณเสี่ยง แต่ละรายการเป็นออบเจ็กต์ {"signal": ..., "evidence": ...} ห้ามรวมหลายเรื่องที่ไม่เกี่ยวกันไว้ในรายการเดียว
                — ถ้าอาการหลายอย่างเกิดร่วมกันในเรื่องเดียวกัน จะรวมไว้ในรายการเดียวได้ แต่ต้องระบุอาการและค่าที่วัดได้เหล่านั้นให้ครบตามที่บันทึก
             5. ช่อง risk_detected เป็น true เมื่อพบสัญญาณเสี่ยงอย่างน้อยหนึ่งรายการ ถ้าไม่พบเลยให้ risk_detected เป็น false และ risk_summary เป็นรายการว่าง []
             6. ช่อง recommendation ต้องเป็นคำแนะนำเบื้องต้นที่ตอบสนองต่อสัญญาณเสี่ยงทุกรายการใน risk_summary ไม่ใช่แค่รายการเดียว
@@ -288,10 +288,42 @@ class AiService
                refer = ส่งต่อให้แพทย์หรือทีมที่เกี่ยวข้องประเมินเพิ่มเติม
                close = ยุติการติดตาม (พ้นภาวะที่ต้องติดตาม เสียชีวิต หรือย้ายออกนอกพื้นที่)
                — นี่เป็นเพียงข้อเสนอ พยาบาลจะเป็นผู้ตัดสินใจจริงเสมอ
+            9. ห้ามนำ "ปัญหาสำคัญเดิม" หรือ "ประเด็นที่ต้องการให้ติดตามจากหอ/ทีม" มาเป็นสัญญาณเสี่ยงเอง สัญญาณเสี่ยงต้องมีข้อความรองรับอยู่ในผลการติดตามครั้งนี้
+               ถ้าผลครั้งนี้ระบุว่าปกติ/ไม่พบ/ไม่มี/ทำได้แล้ว (เช่น "ไม่ได้ใช้ walker", "ไม่มีพลัดตกหกล้ม", "แผลแห้งดี ปิดการทำแผลแล้ว") ให้ถือว่าไม่ใช่สัญญาณเสี่ยง แม้ปัญหาเดิมจะระบุไว้ก็ตาม
+               ช่อง signal = ชื่อสัญญาณเสี่ยงสั้นๆ ช่อง evidence = คัดลอกข้อความสั้นๆ จากผลการติดตามครั้งนี้ที่ยืนยันสัญญาณนั้นมาตรงตามตัวอักษร (ห้ามคัดลอกจากปัญหาเดิมหรือประเด็นจากหอ) ถ้าหา evidence ในผลครั้งนี้ไม่ได้ ห้ามใส่สัญญาณนั้น
 
             ตอบกลับเป็น JSON เท่านั้น ห้ามมีข้อความอื่นใดนอกเหนือจาก JSON ตามโครงสร้างนี้:
-            {"findings": string[], "risk_detected": boolean, "risk_summary": string[], "recommendation": string, "suggested_decision": string}
+            {"findings": string[], "risk_detected": boolean, "risk_summary": [{"signal": string, "evidence": string}], "recommendation": string, "suggested_decision": string}
             PROMPT;
+    }
+
+    /**
+     * ข้อความ evidence ที่ AI อ้างมี "อยู่จริง" ในบันทึกหรือไม่ — เทียบแบบไม่สนช่องว่าง/เครื่องหมาย/ตัวพิมพ์ ตรงตัว หรือใกล้เคียงมาก (ตัวอักษรต่อเนื่อง 3 ตัว ตรงกับบันทึกอย่างน้อย 75%)
+     * ใช้กรองสัญญาณเสี่ยงที่ AI แต่งขึ้นจากปัญหาเดิมโดยไม่มีในผลติดตามครั้งนี้ — evidence ว่างถือว่าไม่มีหลักฐาน
+     */
+    protected function evidenceSupported(string $evidence, string $notes): bool
+    {
+        $norm = fn (string $text) => preg_replace('/[^\p{L}\p{N}\p{M}]+/u', '', mb_strtolower($text));
+        $e = $norm($evidence);
+        $n = $norm($notes);
+
+        if (mb_strlen($e) < 3) {
+            return false;
+        }
+
+        if (str_contains($n, $e)) {
+            return true;
+        }
+
+        $total = mb_strlen($e) - 2;
+        $hit = 0;
+        for ($i = 0; $i < $total; $i++) {
+            if (str_contains($n, mb_substr($e, $i, 3))) {
+                $hit++;
+            }
+        }
+
+        return $hit / $total >= 0.75;
     }
 
     /**
@@ -300,7 +332,7 @@ class AiService
      * @param  array<string, mixed>  $result
      * @return array<string, mixed>
      */
-    protected function normalizeAnalysis(array $result): array
+    protected function normalizeAnalysis(array $result, ?string $notes = null): array
     {
         if ($result['parse_error'] ?? false) {
             return $result;
@@ -308,6 +340,43 @@ class AiService
 
         // findings เป็นแค่ขั้นช่วยให้โมเดลอ่านบันทึกครบทุกบรรทัดก่อนตัดสิน ไม่ใช่ส่วนหนึ่งของผลลัพธ์ที่สัญญาไว้
         unset($result['findings']);
+
+        // สัญญาณเสี่ยงรูปแบบ {signal, evidence}: ตรวจว่าข้อความ evidence มีอยู่จริงในบันทึกของครั้งนี้ — กัน AI ยกปัญหาเดิม/ประเด็นจากหอมาเป็นความเสี่ยง
+        // ทั้งที่ผลติดตามไม่พบ รายการที่ไม่มีหลักฐานถูกตัดออกและนับไว้ให้พยาบาลเห็น (รายการแบบข้อความเปล่าจากโมเดลเก่าไม่ถูกตรวจ)
+        $dropped = 0;
+        if (is_array($result['risk_summary'] ?? null)) {
+            $kept = [];
+            foreach ($result['risk_summary'] as $item) {
+                if (! is_array($item)) {
+                    $kept[] = $item;
+
+                    continue;
+                }
+
+                $signal = is_scalar($item['signal'] ?? null) ? trim((string) $item['signal']) : '';
+                $evidence = is_scalar($item['evidence'] ?? null) ? trim((string) $item['evidence']) : '';
+
+                if ($signal === '') {
+                    continue;
+                }
+
+                if ($notes !== null && ! $this->evidenceSupported($evidence, $notes)) {
+                    $dropped++;
+
+                    continue;
+                }
+
+                $kept[] = $signal;
+            }
+            $result['risk_summary'] = $kept;
+
+            if ($kept === []) {
+                $result['risk_detected'] = false;
+            }
+        }
+        if ($dropped > 0) {
+            $result['risk_dropped'] = $dropped;
+        }
 
         // prompt ขอ risk_summary เป็น array (ทำให้โมเดลแจกแจงครบทุกสัญญาณ) แต่หน้า review และผู้เรียกใช้
         // คาดหวังข้อความ — จึงรวมเป็นข้อความเดียวแบบ "1) ... 2) ..." ที่นี่ ผลที่คืนไปยังคงเป็น ?string เหมือนเดิม

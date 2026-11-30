@@ -138,4 +138,30 @@ class TkaNextPlanFeedbackTest extends TestCase
 
         $this->decide($plan1)->assertSessionHas('status', fn ($m) => str_contains($m, 'นัดถัดไป: ครั้งที่ 2'));
     }
+
+    public function test_review_page_explains_a_tka_case_that_has_no_next_plan_yet(): void
+    {
+        $ortho = $this->milestoneRule();
+        $referral = $this->referral($ortho, ['surgery_history' => '(Rt) TKA', 'diagnosis' => 'OA (Rt) Knee']);
+        $plan1 = $this->recorded($referral, 1, '2026-10-20', '2026-10-10 09:00');
+        $team = $this->team();
+
+        // มีเกณฑ์แต่ยังไม่มีนัดครั้งที่ 2 → บอกว่าตามเกณฑ์ควรนัดหลังเยี่ยมครั้งแรกกี่วัน และจะสร้างให้เมื่อไร
+        $this->actingAs($team)->get(route('follow-up-plans.review', $plan1))->assertOk()
+            ->assertSee('เคส TKA/UKA:')->assertSee('ครั้งที่ 2 ควรนัดหลังเยี่ยมครั้งแรก 90 วัน');
+
+        // มีนัดรออยู่แล้ว → ไม่ขึ้นกล่องเตือน
+        FollowUpPlan::create(['referral_id' => $referral->id, 'plan_number' => 2, 'method' => 'home_visit', 'due_date' => '2027-01-08', 'status' => 'scheduled']);
+        $this->actingAs($team)->get(route('follow-up-plans.review', $plan1))->assertOk()->assertDontSee('เคส TKA/UKA:');
+    }
+
+    public function test_review_page_says_when_no_milestone_rule_is_active_for_a_tka_case(): void
+    {
+        $surgery = CaseType::create(['name' => 'ศัลยกรรม', 'slug' => 'surg']);
+        $referral = $this->referral($surgery, ['surgery_history' => 'TKA']);
+        $plan1 = $this->recorded($referral, 1, '2026-10-20', '2026-10-10 09:00');
+
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $plan1))->assertOk()
+            ->assertSee('เคส TKA/UKA:')->assertSee('ไม่พบเกณฑ์ติดตาม TKA/UKA ที่เปิดใช้งานอยู่');
+    }
 }

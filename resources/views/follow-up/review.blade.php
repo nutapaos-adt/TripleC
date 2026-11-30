@@ -121,6 +121,9 @@
                             <span class="chip chip-success">ไม่พบ</span>
                         @endif
                     </div>
+                    @if (($analysis['risk_dropped'] ?? 0) > 0)
+                        <span class="hint">ระบบตัดสัญญาณเสี่ยงที่ AI เสนอออก {{ $analysis['risk_dropped'] }} รายการ เพราะไม่พบข้อความรองรับในผลการติดตามครั้งนี้ (อาจยกมาจากปัญหาเดิมที่ใบส่งต่อ) — ตรวจจากบันทึกด้านบนได้เสมอ</span>
+                    @endif
                 </div>
                 <div class="field full">
                     <label>คำแนะนำเบื้องต้น</label>
@@ -286,6 +289,11 @@
                             เว้นว่าง = ระบบกำหนดวันให้ตามกติกาของประเภทเคส เลือกวันเองได้ถ้าต้องการเยี่ยมห่างหรือถี่กว่านั้น
                         @endif
                     </span>
+                    @if (! empty($kneeNote))
+                        <div class="banner" style="margin-top:var(--space-3);background:var(--color-warning-tint);border-color:var(--color-warning);">
+                            <div class="banner-text"><p style="color:var(--color-warning);"><strong>เคส TKA/UKA:</strong> {{ $kneeNote }}</p></div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="field-group">

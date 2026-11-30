@@ -182,7 +182,7 @@ class FollowUpController extends Controller
             ->with('status', $message);
     }
 
-    public function review(FollowUpPlan $plan): View
+    public function review(FollowUpPlan $plan, VisitPlanService $visitPlanService): View
     {
         abort_unless($plan->referral->isVisibleTo(Auth::user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
 
@@ -190,7 +190,14 @@ class FollowUpController extends Controller
 
         abort_unless($plan->record, 404);
 
-        return view('follow-up.review', compact('plan'));
+        // เคส TKA/UKA ที่ยังไม่มีนัดถัดไปตามเกณฑ์: บอกพยาบาลตั้งแต่ก่อนกดยืนยันว่าทำไม (ไม่เงียบ) — ไม่แสดงถ้ามีนัดรออยู่แล้วหรือยืนยันไปแล้ว
+        $kneeNote = null;
+        if ($plan->referral->isTkaUkaCase() && ! $plan->record->isConfirmed()) {
+            [$upcoming, $note] = $visitPlanService->describeNextAfterDecision($plan->record);
+            $kneeNote = $upcoming ? null : ltrim($note, ' —');
+        }
+
+        return view('follow-up.review', compact('plan', 'kneeNote'));
     }
 
     /**

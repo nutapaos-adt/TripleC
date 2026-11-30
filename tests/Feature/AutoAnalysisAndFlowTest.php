@@ -99,7 +99,7 @@ class AutoAnalysisAndFlowTest extends TestCase
                 && str_contains($r['prompt'], 'ผิดปกติตามเกณฑ์')
                 && str_contains($r['prompt'], '- ติดตามออกซิเจนที่บ้าน')
                 && $r['options']['temperature'] === 0
-                && $r['options']['num_predict'] === 600;
+                && $r['options']['num_predict'] === 700;
         });
     }
 
