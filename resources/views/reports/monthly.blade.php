@@ -186,8 +186,8 @@
                                 @foreach (['in_area' => 'ในเขต', 'out_area' => 'นอกเขต'] as $zoneKey => $zoneLabel)
                                     <tr>
                                         <td><b>{{ $zoneLabel }}</b></td>
-                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t[$zoneKey]['sent_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t[$zoneKey]['sent_first'] }}</b></span><span class="stk-sub">ต่อเนื่อง <b>{{ $t[$zoneKey]['sent_continuing'] }}</b></span></td>
-                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t[$zoneKey]['done_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t[$zoneKey]['done_first'] }}</b></span><span class="stk-sub">ต่อเนื่อง <b>{{ $t[$zoneKey]['done_continuing'] }}</b></span></td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t[$zoneKey]['sent_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t[$zoneKey]['sent_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t[$zoneKey]['sent_continuing'] }}</b></span></td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t[$zoneKey]['done_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t[$zoneKey]['done_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t[$zoneKey]['done_continuing'] }}</b></span></td>
                                         <td>{{ $t[$zoneKey]['urgent']['on_time'] }}</td>
                                         <td>{{ $t[$zoneKey]['urgent']['late'] }}</td>
                                         <td class="rpt-sub">{{ $t[$zoneKey]['urgent']['total'] }}</td>
@@ -201,8 +201,8 @@
                                 @endforeach
                                 <tr class="rpt-total">
                                     <td>รวม</td>
-                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t['combined']['sent_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t['combined']['sent_first'] }}</b></span><span class="stk-sub">ต่อเนื่อง <b>{{ $t['combined']['sent_continuing'] }}</b></span></td>
-                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t['combined']['done_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t['combined']['done_first'] }}</b></span><span class="stk-sub">ต่อเนื่อง <b>{{ $t['combined']['done_continuing'] }}</b></span></td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t['combined']['sent_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t['combined']['sent_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t['combined']['sent_continuing'] }}</b></span></td>
+                                        <td class="rpt-key rpt-stack"><span class="stk-main">{{ $t['combined']['done_total'] }}</span><span class="stk-sub">ครั้งแรก <b>{{ $t['combined']['done_first'] }}</b> &middot; ต่อเนื่อง <b>{{ $t['combined']['done_continuing'] }}</b></span></td>
                                         <td>{{ $t['combined']['urgent']['on_time'] }}</td>
                                         <td>{{ $t['combined']['urgent']['late'] }}</td>
                                         <td class="rpt-sub">{{ $t['combined']['urgent']['total'] }}</td>
