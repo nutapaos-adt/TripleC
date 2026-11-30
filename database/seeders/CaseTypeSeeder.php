@@ -11,7 +11,7 @@ class CaseTypeSeeder extends Seeder
     /**
      * ประเภทเคส 8 แบบตามที่ตกลงไว้ใน prototype (prototypes/v1-full-coc-flow/admin-case-types-list.html —
      * แหล่งอ้างอิงหลักของรายการนี้ ตรงกับ dropdown ใน referral-create.html/care-plan-confirm.html)
-     * อายุรกรรม/ศัลยกรรม/กุมารเวชกรรม/หลังผ่าตัด ไม่มีเกณฑ์เฉพาะ — ใช้กติกาสำรองตามกลุ่ม
+     * อายุรกรรม/ศัลยกรรม/กุมารเวชกรรม/จิตเวช ไม่มีเกณฑ์เฉพาะ — ใช้กติกาสำรองตามกลุ่ม
      * ความรุนแรงใน VisitPlanService (กลุ่ม 3/แดง = เยี่ยมต่อเนื่องรายเดือน, อื่นๆ = 1 ครั้งแล้วจบ)
      * กระดูกและข้อ มีเกณฑ์ milestone_based เฉพาะเคสผ่าตัดเปลี่ยนข้อเข่า (TKA/UKA, ตรวจจับจาก
      * surgery_history — ดู Referral::isTkaUkaCase()) ส่วนเคสกระดูกและข้ออื่นๆ ยังใช้กติกาสำรองข้างต้น
@@ -86,9 +86,9 @@ class CaseTypeSeeder extends Seeder
         ]);
 
         CaseType::create([
-            'name' => 'หลังผ่าตัด',
-            'slug' => 'post-surgery',
-            'description' => 'ผู้ป่วยหลังผ่าตัดที่จำหน่ายกลับบ้านและต้องติดตามแผล/ภาวะแทรกซ้อน',
+            'name' => 'จิตเวช',
+            'slug' => 'psychiatry',
+            'description' => 'ผู้ป่วยจิตเวชที่จำหน่ายกลับบ้านและต้องติดตามอาการ การรับประทานยา และความปลอดภัยของผู้ป่วยและผู้ดูแล',
         ]);
 
         CaseType::create([
