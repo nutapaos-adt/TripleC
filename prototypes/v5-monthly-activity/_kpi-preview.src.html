@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตัวอย่างกล่องสรุปรายงานประจำเดือน</title>
+<style>/*__CSS__*/</style>
+<style>
+  body{background:var(--color-primary-50);}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:24px;}
+  .note{background:#fff;border:1px dashed var(--color-neutral-300);border-radius:14px;padding:14px 18px;font-size:14px;color:var(--color-neutral-700);}
+  .note b{color:var(--color-neutral-900);}
+  .big-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);}
+  .big-tile{background:#fff;border:1px solid var(--color-neutral-200);border-radius:18px;padding:22px 24px 20px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:6px;}
+  .big-tile .t-title{font-size:15px;font-weight:800;color:var(--color-neutral-700);}
+  .big-tile .t-total{display:flex;align-items:baseline;gap:10px;}
+  .big-tile .t-num{font-size:64px;line-height:68px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-neutral-900);}
+  .big-tile .t-unit{font-size:16px;font-weight:600;color:var(--color-neutral-700);}
+  .big-tile.t-visit{background:linear-gradient(180deg,#EAF6F8,#fff 75%);border-color:#CDE8ED;}
+  .big-tile.t-done{background:linear-gradient(180deg,#E6F5EA,#fff 75%);border-color:#BFE3C9;}
+  .subs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--color-neutral-200);margin-top:8px;}
+  .sub{padding:12px 4px 0 0;display:flex;flex-direction:column;gap:2px;}
+  .sub + .sub{padding-left:18px;border-left:1px solid var(--color-neutral-200);}
+  .sub .s-label{font-size:13.5px;font-weight:700;color:var(--color-neutral-700);}
+  .sub .s-num{font-size:30px;line-height:36px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .sub .s-hint{font-size:12.5px;color:var(--color-neutral-500);}
+  .zone-line{margin-top:10px;font-size:13.5px;color:var(--color-neutral-700);display:flex;gap:14px;flex-wrap:wrap;}
+  .zone-line b{font-variant-numeric:tabular-nums;}
+  .row-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4);}
+  .row-mini .kpi-tile{padding:16px 18px;}
+  .tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--color-primary-100);color:#115C69;margin-bottom:6px;}
+  @media (max-width:860px){.big-grid,.row-mini{grid-template-columns:minmax(0,1fr);} .big-tile .t-num{font-size:52px;line-height:56px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head">
+    <h1 class="h1">ตัวอย่าง: ส่วนที่ 1 ของรายงานประจำเดือน พฤศจิกายน 2569</h1>
+    <span class="sub">ข้อมูลสมมติเพื่อดูหน้าตา — ไม่ใช่ข้อมูลจริง และยังไม่ได้ใส่ในระบบ</span>
+  </div>
+
+  <div class="note">
+    <b>นิยามที่ใช้ในตัวอย่าง (ขอให้ตรวจว่าตรงกับที่แผนกใช้):</b>
+    <b>ครั้งแรก</b> = ใบส่งต่อที่ส่งมาใน<u>เดือนนี้</u> · <b>ต่อเนื่อง</b> = ใบส่งต่อที่ส่งมา<u>ก่อนเดือนนี้</u> แต่ยังอยู่ในการดูแลของเดือนนี้ (มีนัดครบกำหนด หรือมีผลเยี่ยม/โทรในเดือนนี้) — ตรงกับช่อง "ส่งเยี่ยมเดือนนี้ / เยี่ยมต่อเนื่อง" บนแดชบอร์ด ผู้ป่วย 1 ราย นับ 1 ครั้งต่อกล่อง
+  </div>
+
+  <section class="card">
+    <div class="card-head"><div class="h2">1. สรุปจำนวนการส่งเยี่ยมและความทันเวลา</div></div>
+    <div class="card-body">
+      <div class="big-grid">
+        <div class="big-tile t-visit">
+          <span class="t-title">จำนวนการส่งเยี่ยม</span>
+          <div class="t-total"><span class="t-num">13</span><span class="t-unit">ราย</span></div>
+          <div class="zone-line"><span>ในเขต <b>7</b></span><span>นอกเขต <b>6</b></span></div>
+          <div class="subs">
+            <div class="sub"><span class="s-label">ครั้งแรก</span><span class="s-num">6</span><span class="s-hint">ส่งต่อเดือนนี้ (ในเขต 3 · นอกเขต 3)</span></div>
+            <div class="sub"><span class="s-label">ต่อเนื่อง</span><span class="s-num">7</span><span class="s-hint">ส่งต่อก่อนเดือนนี้ (ในเขต 4 · นอกเขต 3)</span></div>
+          </div>
+        </div>
+        <div class="big-tile t-done">
+          <span class="t-title">จำนวนเยี่ยมจริง</span>
+          <div class="t-total"><span class="t-num">11</span><span class="t-unit">ราย</span></div>
+          <div class="zone-line"><span>ในเขต <b>6</b></span><span>นอกเขต <b>5</b></span></div>
+          <div class="subs">
+            <div class="sub"><span class="s-label">ครั้งแรก</span><span class="s-num">4</span><span class="s-hint">ส่งต่อเดือนนี้และเยี่ยม/โทรแล้ว (ในเขต 2 · นอกเขต 2)</span></div>
+            <div class="sub"><span class="s-label">ต่อเนื่อง</span><span class="s-num">7</span><span class="s-hint">ส่งต่อก่อนเดือนนี้ และเยี่ยม/โทรในเดือนนี้ (ในเขต 4 · นอกเขต 3)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-mini" style="margin-top:var(--space-4);">
+        <div class="kpi-tile alert"><span class="caption">รอเยี่ยมทั้งหมด</span><span class="kpi-value risk">2</span><span class="hint">ราย — ในเขต 1 · นอกเขต 1</span></div>
+        <div class="kpi-tile"><span class="caption">ทันใน 5 วัน (ด่วน)</span><span class="kpi-value">0</span><span class="hint">ราย</span></div>
+        <div class="kpi-tile"><span class="caption">ทันใน 14 วัน</span><span class="kpi-value">4</span><span class="hint">ราย</span></div>
+        <div class="kpi-tile"><span class="caption">ทันใน 30 วัน</span><span class="kpi-value">0</span><span class="hint">ราย</span></div>
+      </div>
+
+      <div class="caption" style="margin-top:var(--space-4);display:flex;flex-direction:column;gap:4px;">
+        <p>จำนวนการส่งเยี่ยม = ครั้งแรก + ต่อเนื่อง (13 = 6 + 7) · จำนวนเยี่ยมจริง = ผู้ป่วยที่มีผลเยี่ยม/โทรบันทึกในเดือนนี้ (11 = 4 + 7) · ส่วน "รอเยี่ยม" 2 ราย คือเคสที่ส่งต่อเดือนนี้แต่ยังไม่ได้เยี่ยมครั้งแรก (6 − 4)</p>
+        <p>ตัวชี้วัดความทันเวลา (ทันใน 5/14/30 วัน) ยังนับเฉพาะเคส "ครั้งแรก" เหมือนเดิม เพราะวัดจากวันที่ส่งต่อ</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="note">
+    <span class="tag">เปรียบเทียบกับของเดิม</span><br>
+    ตารางเดิมมี 12 คอลัมน์ (จำนวนการส่งเยี่ยม / เยี่ยมจริง / เยี่ยมด่วน 5 คอลัมน์ / เยี่ยมทั่วไป 4 คอลัมน์ / Palliative / รอเยี่ยม) ตัวอย่างนี้เหลือ 2 กล่องใหญ่ที่อ่านจบในพริบตา และเก็บตัวชี้วัดความทันเวลาไว้เป็นกล่องเล็กด้านล่าง — ตารางแยกตามด่วน/ทั่วไปแบบละเอียดยังเก็บไว้ได้ (พับไว้ใต้กล่อง หรือเก็บไว้เฉพาะตอนพิมพ์) ถ้าต้องการ
+  </div>
+</div>
+</body>
+</html>
