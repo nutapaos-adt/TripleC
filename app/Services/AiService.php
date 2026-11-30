@@ -241,7 +241,21 @@ class AiService
             ->map(fn ($r) => "- ครั้งที่ {$r->plan->plan_number} (PPS {$r->pps_score}): {$r->raw_notes}")
             ->implode("\n");
 
-        $glossaryText = $this->glossary()->promptSection($mainProblem, (string) $record->raw_notes, $previousRecords);
+        // ข้อมูลพื้นฐานของผู้ป่วย (บริบทเท่านั้น) — เดิม AI ไม่รู้การวินิจฉัย/การผ่าตัด/อุปกรณ์/แพ้ยา จึงตีความผลติดตามโดยไม่รู้ที่มาของเคส
+        // ไม่ส่งชื่อ/HN/เบอร์โทร เหมือนเดิม
+        $surgeryDays = ($referral->surgery_date && $record->visited_at) ? (int) $referral->surgery_date->diffInDays($record->visited_at) : null;
+        $backgroundLines = array_filter([
+            $referral->diagnosis ? '- การวินิจฉัย: '.$referral->diagnosis : null,
+            $referral->underlying_disease ? '- โรคประจำตัว: '.$referral->underlying_disease : null,
+            ($referral->surgery_history || $referral->surgery_date)
+                ? '- การผ่าตัด: '.($referral->surgery_history ?: 'ไม่ระบุ').($surgeryDays !== null ? " (ผ่านมา {$surgeryDays} วัน ณ วันที่ติดตาม)" : '')
+                : null,
+            ! empty($referral->equipment) ? '- อุปกรณ์ที่ใช้: '.implode(', ', $referral->equipment) : null,
+            $referral->drugAllergyText() ? '- ประวัติแพ้ยา: '.$referral->drugAllergyText() : null,
+        ]);
+        $backgroundText = $backgroundLines !== [] ? implode("\n", $backgroundLines) : '- ไม่ระบุ';
+
+        $glossaryText = $this->glossary()->promptSection($mainProblem, (string) $record->raw_notes, $previousRecords, implode(' ', $backgroundLines));
         $previousRecordsText = $previousRecords !== '' ? $previousRecords : '- ไม่มี (เป็นการติดตามครั้งแรก)';
 
         return <<<PROMPT
@@ -249,6 +263,8 @@ class AiService
             แล้วเสนอว่าพบสัญญาณเสี่ยงหรือไม่ และควรทำอย่างไรต่อ (พยาบาลจะเป็นผู้ตัดสินใจจริงและยืนยันเสมอ)
 
             ประเภทเคส: {$caseTypeName}
+            ข้อมูลพื้นฐานของผู้ป่วย (เป็นบริบทเท่านั้น ใช้เข้าใจที่มาของเคส ไม่ใช่หลักฐานว่าพบความเสี่ยงในครั้งนี้):
+            {$backgroundText}
             ปัญหาสำคัญเดิม (เป็นบริบทเท่านั้น ไม่ใช่หลักฐานว่าพบความเสี่ยงในครั้งนี้): {$mainProblem}
             ครั้งที่ติดตาม: {$planNumber}
             PPS Score ครั้งนี้: {$ppsScoreText}
@@ -288,7 +304,7 @@ class AiService
                refer = ส่งต่อให้แพทย์หรือทีมที่เกี่ยวข้องประเมินเพิ่มเติม
                close = ยุติการติดตาม (พ้นภาวะที่ต้องติดตาม เสียชีวิต หรือย้ายออกนอกพื้นที่)
                — นี่เป็นเพียงข้อเสนอ พยาบาลจะเป็นผู้ตัดสินใจจริงเสมอ
-            9. ห้ามนำ "ปัญหาสำคัญเดิม" หรือ "ประเด็นที่ต้องการให้ติดตามจากหอ/ทีม" มาเป็นสัญญาณเสี่ยงเอง สัญญาณเสี่ยงต้องมีข้อความรองรับอยู่ในผลการติดตามครั้งนี้
+            9. ห้ามนำ "ข้อมูลพื้นฐานของผู้ป่วย" "ปัญหาสำคัญเดิม" หรือ "ประเด็นที่ต้องการให้ติดตามจากหอ/ทีม" มาเป็นสัญญาณเสี่ยงเอง สัญญาณเสี่ยงต้องมีข้อความรองรับอยู่ในผลการติดตามครั้งนี้
                ถ้าผลครั้งนี้ระบุว่าปกติ/ไม่พบ/ไม่มี/ทำได้แล้ว (เช่น "ไม่ได้ใช้ walker", "ไม่มีพลัดตกหกล้ม", "แผลแห้งดี ปิดการทำแผลแล้ว") ให้ถือว่าไม่ใช่สัญญาณเสี่ยง แม้ปัญหาเดิมจะระบุไว้ก็ตาม
                ช่อง signal = ชื่อสัญญาณเสี่ยงสั้นๆ ช่อง evidence = คัดลอกข้อความสั้นๆ จากผลการติดตามครั้งนี้ที่ยืนยันสัญญาณนั้นมาตรงตามตัวอักษร (ห้ามคัดลอกจากปัญหาเดิมหรือประเด็นจากหอ) ถ้าหา evidence ในผลครั้งนี้ไม่ได้ ห้ามใส่สัญญาณนั้น
 

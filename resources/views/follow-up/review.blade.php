@@ -38,6 +38,9 @@
         </div>
     @endif
 
+    {{-- ข้อมูลเคส (background): ให้เห็นที่มาของผู้ป่วยก่อนอ่านผลติดตามและผลวิเคราะห์ของ AI --}}
+    @include('follow-up._case-background', ['plan' => $plan])
+
     <div class="card">
         <div class="card-head">
             <div>

@@ -306,4 +306,56 @@ class AutoAnalysisAndFlowTest extends TestCase
         $ward = User::factory()->create(['role' => User::ROLE_WARD_STAFF]);
         $this->actingAs($ward)->get(route('dashboard'))->assertDontSee('งานที่รอพยาบาลตรวจสอบ/ยืนยัน');
     }
+
+    public function test_decision_page_shows_the_case_background_and_the_previous_visit(): void
+    {
+        $referral = $this->referral('นางจันทร์เพ็ญ ทดสอบพื้นหลัง', [
+            'diagnosis' => 'OA (Rt) Knee', 'surgery_history' => '(Rt) TKA', 'surgery_date' => '2026-10-08', 'underlying_disease' => 'เบาหวาน ความดัน',
+            'equipment' => ['Walker'], 'drug_allergy_status' => 'yes', 'drug_allergy_detail' => 'Penicillin', 'raw_notes' => 'ฝากดูแผลและระวังหกล้ม',
+        ]);
+        $first = $this->visited($referral, ['raw_notes' => 'ครั้งแรก แผลแห้งดี เดินด้วย walker', 'nurse_decision' => 'repeat', 'confirmed_at' => now(), 'confirmed_by' => User::factory()->create()->id], '2026-11-10 09:00');
+        $plan2 = FollowUpPlan::create(['referral_id' => $referral->id, 'plan_number' => 2, 'method' => 'phone_call', 'due_date' => '2026-11-25', 'status' => 'done']);
+        FollowUpRecord::create(['follow_up_plan_id' => $plan2->id, 'method' => 'phone_call', 'performed_by' => User::factory()->create()->id, 'visited_at' => '2026-11-24 10:00', 'raw_notes' => 'โทรครั้งที่สอง ปวดเล็กน้อย']);
+
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $plan2))->assertOk()
+            ->assertSee('ข้อมูลเคส (ที่มาของผู้ป่วย)')
+            ->assertSee('OA (Rt) Knee')->assertSee('(Rt) TKA')->assertSee('เบาหวาน ความดัน')->assertSee('Walker')->assertSee('Penicillin')
+            ->assertSee('ผ่านมา 47 วัน ณ วันที่ติดตาม') // ผ่าตัด 8 ต.ค. ถึงติดตาม 24 พ.ย.
+            ->assertSee('ติดตามออกซิเจนที่บ้าน')            // ประเด็นที่ฝากติดตาม
+            ->assertSee('ครั้งที่ 1')->assertSee('ครั้งแรก แผลแห้งดี เดินด้วย walker')->assertSee('ตัดสินใจ: ติดตามซ้ำ')
+            ->assertSee('ฝากดูแผลและระวังหกล้ม');         // ข้อความจากหอ (ในกล่องย่อย)
+    }
+
+    public function test_first_visit_page_says_there_is_no_previous_result(): void
+    {
+        $referral = $this->referral();
+        $record = $this->visited($referral);
+
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $record->plan))->assertOk()
+            ->assertSee('นี่คือการติดตามครั้งแรก');
+    }
+
+    public function test_analysis_prompt_includes_the_case_background_as_context_but_never_the_name_or_hn(): void
+    {
+        $referral = $this->referral('นางห้ามรั่วไหล ชื่อจริง', [
+            'diagnosis' => 'OA (Rt) Knee', 'surgery_history' => '(Rt) TKA', 'surgery_date' => '2026-10-08', 'equipment' => ['Walker'],
+            'drug_allergy_status' => 'yes', 'drug_allergy_detail' => 'Penicillin',
+        ]);
+        $referral->patient->update(['hn' => 'HN-SECRET-123', 'phone' => '081-999-9999']);
+        $record = $this->visited($referral, [], '2026-11-24 10:00');
+        $this->fakeAi();
+
+        app(AiService::class)->analyzeFollowUpRecord($record);
+
+        Http::assertSent(function (Request $r) {
+            return str_contains($r['prompt'], 'ข้อมูลพื้นฐานของผู้ป่วย (เป็นบริบทเท่านั้น')
+                && str_contains($r['prompt'], '- การวินิจฉัย: OA (Rt) Knee')
+                && str_contains($r['prompt'], '- การผ่าตัด: (Rt) TKA (ผ่านมา 47 วัน ณ วันที่ติดตาม)')
+                && str_contains($r['prompt'], '- อุปกรณ์ที่ใช้: Walker')
+                && str_contains($r['prompt'], 'Penicillin')
+                && ! str_contains($r['prompt'], 'ห้ามรั่วไหล')
+                && ! str_contains($r['prompt'], 'HN-SECRET-123')
+                && ! str_contains($r['prompt'], '081-999-9999');
+        });
+    }
 }
