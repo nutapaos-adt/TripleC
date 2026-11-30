@@ -154,7 +154,8 @@
                         .rpt-table tr.rpt-total td { background: var(--color-neutral-100); font-weight: 700; }
                         .rpt-table tr.rpt-total td.rpt-key { background: var(--color-primary-100); font-size: 17px; }
                         /* กล่องใหญ่: ตัวเลขรวมตัวใหญ่ มียอดย่อย (ครั้งแรก / ต่อเนื่อง) อยู่ใต้ในช่องเดียวกัน */
-                        .rpt-table td.rpt-stack { vertical-align: middle; }
+                        .rpt-table td.rpt-stack { vertical-align: middle; text-align: center; }
+                        .rpt-table th.rpt-ctr { text-align: center; }
                         .rpt-table td.rpt-stack .stk-main { display: block; font-size: 24px; line-height: 28px; font-weight: 800; color: var(--color-neutral-900); }
                         .rpt-table td.rpt-stack .stk-sub { display: block; margin-top: 1px; font-size: 11.5px; line-height: 16px; font-weight: 600; color: var(--color-neutral-700); white-space: nowrap; }
                         .rpt-table td.rpt-stack .stk-sub b { font-weight: 800; color: var(--color-neutral-900); }
@@ -165,8 +166,8 @@
                             <thead>
                                 <tr>
                                     <th rowspan="2" class="rpt-key">ประเภท</th>
-                                    <th rowspan="2" class="rpt-key">จำนวนการส่งเยี่ยม</th>
-                                    <th rowspan="2" class="rpt-key">จำนวนเยี่ยมจริง</th>
+                                    <th rowspan="2" class="rpt-key rpt-ctr">จำนวนการส่งเยี่ยม</th>
+                                    <th rowspan="2" class="rpt-key rpt-ctr">จำนวนเยี่ยมจริง</th>
                                     <th colspan="3" class="rpt-group">เยี่ยมด่วน</th>
                                     <th colspan="4" class="rpt-group">เยี่ยมทั่วไป</th>
                                     <th rowspan="2">Palliative</th>
