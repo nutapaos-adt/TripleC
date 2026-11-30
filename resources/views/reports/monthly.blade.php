@@ -144,7 +144,7 @@
 
                     <style>
                         /* ตารางส่วนที่ 1: ชุดคอลัมน์หลัก (ประเภท / จำนวนการส่งเยี่ยม / จำนวนเยี่ยมจริง / รอเยี่ยมครั้งแรกทั้งหมด) ให้เด่นกว่าคอลัมน์ย่อย */
-                        .rpt-table td, .rpt-table th { text-align: right; }
+                        .rpt-table td, .rpt-table th { text-align: center; }
                         .rpt-table td:first-child, .rpt-table th:first-child { text-align: left; }
                         .rpt-table thead th { vertical-align: middle; }
                         .rpt-table .rpt-group { text-align: center; border-bottom: 1px solid var(--color-neutral-300); color: var(--color-neutral-700); }
