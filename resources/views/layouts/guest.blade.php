@@ -144,7 +144,9 @@
             <main class="auth-side">
                 <div class="auth-wrap">
                     <a href="/" class="auth-logo">
-                        <img src="{{ asset('branding/logo-small.png') }}" alt="Chira Continuity Care — Triple C">
+                        {{-- ถ้าไฟล์ย่อ (logo-small.png) ยังไม่ถูกอัปขึ้นเซิร์ฟเวอร์ ให้ใช้โลโก้เดิมแทนอัตโนมัติ (โลโก้เดิมมีขอบโปร่งใสกว้าง จึงขยายขนาดให้พอดี) --}}
+                        <img src="{{ asset('branding/logo-small.png') }}" alt="Chira Continuity Care — Triple C"
+                             onerror="this.onerror=null;this.src='{{ asset('branding/logo.png') }}';this.style.width='300px';this.style.margin='-34px 0';">
                     </a>
 
                     <div class="auth-card">
