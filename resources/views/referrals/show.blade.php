@@ -316,7 +316,7 @@
                 <div class="banner" style="margin-bottom:var(--space-4);">
                     <div class="banner-text">
                         <p class="h3">เคส TKA/UKA ยังไม่มีนัดครั้งถัดไป</p>
-                        <p>ระบบสร้างนัดตามเกณฑ์ (นับจากวันเยี่ยมครั้งแรก) ให้อัตโนมัติเมื่อบันทึกผลเยี่ยม กดปุ่มเพื่อสร้างนัดที่ขาดอยู่</p>
+                        <p>ระบบสร้างนัดตามเกณฑ์ (นับจากวันผ่าตัด) ให้อัตโนมัติเมื่อบันทึกผลเยี่ยม กดปุ่มเพื่อสร้างนัดที่ขาดอยู่</p>
                     </div>
                     <form method="POST" action="{{ route('referrals.milestone-plan', $referral) }}">
                         @csrf

@@ -164,4 +164,38 @@ class TkaNextPlanFeedbackTest extends TestCase
         $this->actingAs($this->team())->get(route('follow-up-plans.review', $plan1))->assertOk()
             ->assertSee('เคส TKA/UKA:')->assertSee('ไม่พบเกณฑ์ติดตาม TKA/UKA ที่เปิดใช้งานอยู่');
     }
+
+    public function test_milestones_count_from_the_surgery_date_when_the_referral_has_one(): void
+    {
+        $ortho = $this->milestoneRule();
+        $referral = $this->referral($ortho, ['surgery_history' => '(Rt) TKA', 'surgery_date' => '2026-10-08']);
+        $plan1 = FollowUpPlan::create(['referral_id' => $referral->id, 'plan_number' => 1, 'method' => 'home_visit', 'due_date' => '2026-10-20', 'status' => 'scheduled']);
+
+        // เยี่ยมครั้งแรก 23 พ.ย. แต่ผ่าตัด 8 ต.ค. → นัดครั้งที่ 2 = วันผ่าตัด + 90 วัน (ไม่ใช่วันเยี่ยมแรก + 90)
+        $this->actingAs($this->team())->post(route('follow-up-plans.record.store', $plan1), ['method' => 'home_visit', 'raw_notes' => 'เยี่ยมครั้งแรก', 'visited_at' => '2026-11-23 10:00'])->assertRedirect();
+
+        $plan2 = FollowUpPlan::where('referral_id', $referral->id)->where('plan_number', 2)->firstOrFail();
+        $this->assertSame('2027-01-06', $plan2->due_date->toDateString());
+    }
+
+    public function test_without_a_surgery_date_milestones_fall_back_to_the_first_visit_date(): void
+    {
+        $ortho = $this->milestoneRule();
+        $referral = $this->referral($ortho, ['surgery_history' => 'TKA', 'surgery_date' => null]);
+        $plan1 = FollowUpPlan::create(['referral_id' => $referral->id, 'plan_number' => 1, 'method' => 'home_visit', 'due_date' => '2026-10-20', 'status' => 'scheduled']);
+
+        $this->actingAs($this->team())->post(route('follow-up-plans.record.store', $plan1), ['method' => 'home_visit', 'raw_notes' => 'เยี่ยมครั้งแรก', 'visited_at' => '2026-11-23 10:00'])->assertRedirect();
+
+        $this->assertSame('2027-02-21', FollowUpPlan::where('referral_id', $referral->id)->where('plan_number', 2)->firstOrFail()->due_date->toDateString());
+    }
+
+    public function test_review_page_says_the_milestone_counts_from_the_surgery_date(): void
+    {
+        $ortho = $this->milestoneRule();
+        $referral = $this->referral($ortho, ['surgery_history' => 'TKA', 'surgery_date' => '2026-10-08']);
+        $plan1 = $this->recorded($referral, 1, '2026-10-20', '2026-11-23 10:00');
+
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $plan1))->assertOk()
+            ->assertSee('ครั้งที่ 2 ควรนัดหลังวันผ่าตัด 90 วัน');
+    }
 }

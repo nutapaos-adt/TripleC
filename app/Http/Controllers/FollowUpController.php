@@ -162,7 +162,7 @@ class FollowUpController extends Controller
             $plan->update(['status' => FollowUpPlan::STATUS_DONE]);
             $recordId = $record->id;
 
-            // เคส TKA/UKA: กำหนดนัดครั้งถัดไปตามเกณฑ์ให้ทันที (วันนัดนับจากวันเยี่ยมครั้งที่ 1)
+            // เคส TKA/UKA: กำหนดนัดครั้งถัดไปตามเกณฑ์ให้ทันที (วันนัดนับจากวันผ่าตัด — ถ้าไม่มีวันผ่าตัดนับจากวันเยี่ยมครั้งที่ 1)
             $milestonePlan = $visitPlanService->scheduleMilestoneFollowUp($record);
         });
 

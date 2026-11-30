@@ -123,7 +123,7 @@ class VisitPlanService
 
             $offset = $rule->dueDateOffsetForVisit($plan->plan_number + 1);
             if ($offset !== null) {
-                return [null, ' — ยังไม่มีนัดถัดไป: ตามเกณฑ์ TKA/UKA ครั้งที่ '.($plan->plan_number + 1).' ควรนัดหลังเยี่ยมครั้งแรก '.$offset.' วัน แต่ระบบยังไม่ได้สร้างนัดนี้ (ระบบจะสร้างให้เมื่อยืนยันการตัดสินใจ หรือกดปุ่ม "สร้างนัดตามเกณฑ์ TKA/UKA" ที่หน้าใบส่งต่อ)'];
+                return [null, ' — ยังไม่มีนัดถัดไป: ตามเกณฑ์ TKA/UKA ครั้งที่ '.($plan->plan_number + 1).' ควรนัดหลัง'.($referral->surgery_date ? 'วันผ่าตัด' : 'เยี่ยมครั้งแรก').' '.$offset.' วัน แต่ระบบยังไม่ได้สร้างนัดนี้ (ระบบจะสร้างให้เมื่อยืนยันการตัดสินใจ หรือกดปุ่ม "สร้างนัดตามเกณฑ์ TKA/UKA" ที่หน้าใบส่งต่อ)'];
             }
 
             return [null, ' — ไม่มีนัดถัดไปอัตโนมัติ: เคสนี้เยี่ยมครบทุกครั้งตามเกณฑ์ TKA/UKA แล้ว (ครั้งสุดท้ายตามเกณฑ์) ถ้ายังต้องติดตามต่อ ให้กำหนดวันนัดเองที่หน้าใบส่งต่อ หรือปิดเคส'];
@@ -323,19 +323,27 @@ class VisitPlanService
     }
 
     /**
-     * milestone_based (เช่น TKA/UKA): วันครบกำหนดของครั้งถัดไปอิงจาก milestone คงที่ นับจากวันที่ไปเยี่ยม
-     * ครั้งที่ 1 จริง (plan_number = 1 เท่านั้น เสมอ — ไม่ใช่ visited_at ของครั้งที่เพิ่งบันทึก เว้นแต่
-     * ครั้งที่เพิ่งบันทึกคือครั้งที่ 1 เอง) คืนค่า null ถ้าไม่มี milestone ถัดไปแล้ว (เลยครั้งสุดท้ายไปแล้ว)
+     * วันตั้งต้นที่ใช้นับ milestone: วันผ่าตัดของใบส่งต่อ ถ้าไม่มีใช้วันเยี่ยมครั้งที่ 1 จริง ถ้าไม่มีทั้งสองอย่างคืน null
+     */
+    protected function milestoneAnchor(Referral $referral): ?Carbon
+    {
+        if ($referral->surgery_date) {
+            return $referral->surgery_date->copy();
+        }
+
+        return $referral->followUpPlans()->where('plan_number', 1)->first()?->record?->visited_at;
+    }
+
+    /**
+     * milestone_based (เช่น TKA/UKA): วันครบกำหนดของครั้งถัดไปอิงจาก milestone คงที่ นับจาก "วันผ่าตัด" (surgery_date ในใบส่งต่อ)
+     * ตามที่แผนกกำหนด (2026-12) — ถ้าใบส่งต่อไม่มีวันผ่าตัด ใช้วันที่ไปเยี่ยมครั้งที่ 1 จริงแทน (plan_number = 1 เท่านั้น เสมอ — ไม่ใช่ visited_at
+     * ของครั้งที่เพิ่งบันทึก) คืนค่า null ถ้าไม่มี milestone ถัดไปแล้ว (เลยครั้งสุดท้ายไปแล้ว) หรือไม่มีวันอ้างอิงเลย
      */
     protected function generateMilestoneBasedNextPlan(Referral $referral, FollowUpPlan $plan, VisitRule $rule): ?FollowUpPlan
     {
-        $firstPlanVisitedAt = $referral->followUpPlans()
-            ->where('plan_number', 1)
-            ->first()
-            ?->record
-            ?->visited_at;
+        $anchor = $this->milestoneAnchor($referral);
 
-        if (! $firstPlanVisitedAt) {
+        if (! $anchor) {
             return null;
         }
 
@@ -349,7 +357,7 @@ class VisitPlanService
             'referral_id' => $referral->id,
             'plan_number' => $plan->plan_number + 1,
             'method' => $plan->method,
-            'due_date' => $firstPlanVisitedAt->copy()->addDays($offsetDays)->toDateString(),
+            'due_date' => $anchor->copy()->startOfDay()->addDays($offsetDays)->toDateString(),
             'status' => FollowUpPlan::STATUS_SCHEDULED,
         ]);
     }
