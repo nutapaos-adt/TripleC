@@ -320,7 +320,7 @@ class ReferralController extends Controller
     public function showCarePlan(Referral $referral): View
     {
         $this->authorizeUnitAccess($referral);
-        $referral->load('patient');
+        $referral->load(['patient', 'creator', 'attachments']);
         $caseTypes = CaseType::where('is_active', true)->orderBy('name')->get();
 
         // ตรวจข้อมูลต้นทางซ้ำให้พยาบาลที่รับเคส: เขตตามที่อยู่ที่กรอก และ tracer ที่ข้อความการวินิจฉัยบ่งชี้ (เป็นข้อเสนอ ไม่ได้ติ๊ก/แก้ให้เอง)

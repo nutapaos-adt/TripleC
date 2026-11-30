@@ -393,7 +393,7 @@
 </div>
 
 <div class="field">
-    <label>ข้อความสรุปอาการ / สถานการณ์ผู้ป่วย (raw_notes)</label>
+    <label>ข้อความสรุปอาการ / สถานการณ์ผู้ป่วย</label>
     <span class="hint">พิมพ์เป็นข้อความอิสระ — AI จะช่วยอ่านสรุปและประเมินความเสี่ยงในขั้นตอนถัดไป</span>
     <textarea name="raw_notes" rows="5" required style="margin-top:6px;">{{ old('raw_notes', $referral?->raw_notes) }}</textarea>
 </div>

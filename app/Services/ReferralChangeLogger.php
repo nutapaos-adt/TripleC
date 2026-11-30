@@ -73,7 +73,7 @@ class ReferralChangeLogger
             'วันที่พบผู้ป่วย' => $date($referral->encounter_date),
             'วันที่นัดติดตามอาการ' => $date($referral->opd_followup_date),
             'ชื่อแพทย์เจ้าของไข้' => $referral->attending_physician,
-            'บันทึกดิบจากผู้ส่งต่อ' => $referral->raw_notes,
+            'บันทึกอาการและสถานการณ์ผู้ป่วย' => $referral->raw_notes,
             'สรุปสภาพผู้ป่วย (แผนดูแล)' => $summary['patient_type'] ?? null,
             'ปัญหาหลัก (แผนดูแล)' => $summary['main_problem'] ?? null,
             'ประเด็นที่ต้องติดตาม (แผนดูแล)' => implode('; ', (array) ($summary['risk_signals'] ?? [])),

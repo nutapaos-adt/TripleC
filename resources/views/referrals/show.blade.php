@@ -156,9 +156,7 @@
                             'ward' => 'หอผู้ป่วย', 'opd' => 'OPD',
                             'internal_dept' => 'หน่วยงานภายใน รพ.', 'external_hospital' => 'โรงพยาบาลอื่น',
                             default => $referral->source_type,
-                        } }}
-                        ({{ match($referral->source_type) { 'ward' => 'ward', 'opd' => 'opd', 'internal_dept' => 'internal_dept', 'external_hospital' => 'external_hospital', default => $referral->source_type } }})
-                    </div>
+                        } }}                    </div>
                 </div>
                 @if ($referral->caseType)
                     <div class="info-row">
@@ -250,7 +248,7 @@
                 <div class="field-value">{{ $referral->dischargeVitalsText() }}</div>
             @endif
 
-            <div class="section-title" style="margin-top:var(--space-5);"><span class="h3">บันทึกดิบจากผู้ส่งต่อ</span></div>
+            <div class="section-title" style="margin-top:var(--space-5);"><span class="h3">บันทึกอาการและสถานการณ์ผู้ป่วย (จากผู้ส่งต่อ)</span></div>
             <div class="field-value multiline">{{ $referral->raw_notes }}</div>
         </div>
     </div>
