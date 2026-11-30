@@ -65,12 +65,66 @@ class VisitPlanService
     protected function resolveEffectiveRule(Referral $referral): ?VisitRule
     {
         $rule = $referral->caseType?->activeVisitRule();
+        $isKnee = $referral->isTkaUkaCase();
 
-        if ($rule && $rule->rule_type === VisitRule::TYPE_MILESTONE_BASED && ! $referral->isTkaUkaCase()) {
+        if ($rule && $rule->rule_type === VisitRule::TYPE_MILESTONE_BASED && ! $isKnee) {
             return null;
         }
 
+        // เคส TKA/UKA ที่ส่งมาภายใต้ประเภทเคสอื่น (เช่น ศัลยกรรม) ที่ไม่มีเกณฑ์ milestone ของตัวเอง — ใช้เกณฑ์ TKA/UKA ที่เปิดใช้งานอยู่
+        // ของประเภทเคสใดก็ได้ (TKA ไม่ใช่ประเภทเคสแยก ตรวจจับจากข้อความการผ่าตัด/การวินิจฉัย)
+        if ($isKnee && (! $rule || $rule->rule_type !== VisitRule::TYPE_MILESTONE_BASED)) {
+            return $this->kneeMilestoneRule() ?? $rule;
+        }
+
         return $rule;
+    }
+
+    /** เกณฑ์ milestone (TKA/UKA) ที่เปิดใช้งานอยู่ ของประเภทเคสใดก็ได้ — ใช้เมื่อเคสเข่าอยู่ภายใต้ประเภทเคสที่ไม่มีเกณฑ์นี้ */
+    public function kneeMilestoneRule(): ?VisitRule
+    {
+        return VisitRule::where('is_active', true)->where('rule_type', VisitRule::TYPE_MILESTONE_BASED)->latest()->first();
+    }
+
+    /**
+     * อธิบายผลหลังพยาบาลเลือก "ติดตามซ้ำ/ส่งต่อ": นัดถัดไปคืออะไร หรือทำไมถึงไม่มี — ให้พยาบาลเห็นทันทีแทนที่จะเงียบ
+     * คืน [นัดถัดไปที่รออยู่ (หรือ null), ข้อความภาษาไทย]
+     *
+     * @return array{0: ?FollowUpPlan, 1: string}
+     */
+    public function describeNextAfterDecision(FollowUpRecord $record): array
+    {
+        $plan = $record->plan;
+        $referral = $plan->referral;
+
+        $next = $referral->followUpPlans()
+            ->where('plan_number', '>', $plan->plan_number)
+            ->where('status', FollowUpPlan::STATUS_SCHEDULED)
+            ->orderBy('plan_number')
+            ->first();
+
+        if ($next) {
+            $label = $next->method === FollowUpPlan::METHOD_HOME_VISIT ? 'เยี่ยมบ้าน' : 'โทรติดตาม';
+            $rule = $this->resolveEffectiveRule($referral);
+            $milestone = ($rule && $rule->rule_type === VisitRule::TYPE_MILESTONE_BASED)
+                ? collect($rule->milestones ?? [])->firstWhere('visit_number', $next->plan_number)
+                : null;
+
+            return [$next, ' — นัดถัดไป: ครั้งที่ '.$next->plan_number.' ('.$label.') วันที่ '.\App\Support\ThaiDate::date($next->due_date)
+                .($milestone && ! empty($milestone['label']) ? ' ตามเกณฑ์ "'.$milestone['label'].'"' : '')];
+        }
+
+        if ($referral->isTkaUkaCase()) {
+            $rule = $this->resolveEffectiveRule($referral);
+
+            if (! $rule || $rule->rule_type !== VisitRule::TYPE_MILESTONE_BASED) {
+                return [null, ' — ยังไม่มีนัดถัดไป: ระบบไม่พบเกณฑ์ติดตาม TKA/UKA ที่เปิดใช้งานอยู่ (ตรวจที่เมนู "ประเภทเคส" > กระดูกและข้อ ว่ามีเกณฑ์ milestone) หรือกำหนดวันนัดเองที่หน้าใบส่งต่อ'];
+            }
+
+            return [null, ' — ไม่มีนัดถัดไปอัตโนมัติ: เคสนี้เยี่ยมครบทุกครั้งตามเกณฑ์ TKA/UKA แล้ว (ครั้งสุดท้ายตามเกณฑ์) ถ้ายังต้องติดตามต่อ ให้กำหนดวันนัดเองที่หน้าใบส่งต่อ หรือปิดเคส'];
+        }
+
+        return [null, ' — ยังไม่มีนัดถัดไป: ประเภทเคสนี้ไม่มีเกณฑ์ติดตามต่อ กำหนดวันนัดเองที่หน้าใบส่งต่อได้'];
     }
 
     /**

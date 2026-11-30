@@ -399,8 +399,9 @@ class FollowUpController extends Controller
 
         $record = $plan->record;
         $decision = $request->validated('nurse_decision');
+        $nextNote = '';
 
-        DB::transaction(function () use ($request, $record, $decision, $plan, $visitPlanService) {
+        DB::transaction(function () use ($request, $record, $decision, $plan, $visitPlanService, &$nextNote) {
             $record->update([
                 'nurse_decision' => $decision,
                 'decision_notes' => $request->validated('decision_notes'),
@@ -418,10 +419,13 @@ class FollowUpController extends Controller
                     'closed_at' => now(),
                 ]);
             } else {
-                $nextPlan = $visitPlanService->generateNextPlan($record, $request->validated('next_follow_up_date'));
+                $visitPlanService->generateNextPlan($record, $request->validated('next_follow_up_date'));
 
-                if ($nextPlan) {
-                    $record->update(['next_follow_up_plan_id' => $nextPlan->id]);
+                // นัดถัดไปที่รออยู่จริง (รวมนัดที่ระบบสร้างไว้แล้วตอนบันทึกผล เช่น TKA/UKA และ fixed_count) + ข้อความบอกพยาบาลว่านัดคืออะไร/ทำไมไม่มี
+                [$upcoming, $nextNote] = $visitPlanService->describeNextAfterDecision($record->fresh());
+
+                if ($upcoming) {
+                    $record->update(['next_follow_up_plan_id' => $upcoming->id]);
                 }
 
                 if ($referral->status !== Referral::STATUS_IN_PROGRESS) {
@@ -443,16 +447,16 @@ class FollowUpController extends Controller
 
                 return redirect()
                     ->route('follow-up-plans.review', $next->plan)
-                    ->with('status', 'ยืนยันการตัดสินใจแล้ว — เคสถัดไป (ยังรอยืนยันอีก '.$remaining.' เคส)');
+                    ->with('status', 'ยืนยันการตัดสินใจแล้ว'.$nextNote.' — เคสถัดไป (ยังรอยืนยันอีก '.$remaining.' เคส)');
             }
 
             return redirect()
                 ->route('care-plan.pending', ['tab' => 'after'])
-                ->with('status', 'ยืนยันการตัดสินใจแล้ว — ไม่มีผลเยี่ยมที่รอยืนยันแล้ว');
+                ->with('status', 'ยืนยันการตัดสินใจแล้ว'.$nextNote.' — ไม่มีผลเยี่ยมที่รอยืนยันแล้ว');
         }
 
         return redirect()
             ->route('referrals.show', $plan->referral)
-            ->with('status', 'ยืนยันการตัดสินใจเรียบร้อยแล้ว');
+            ->with('status', 'ยืนยันการตัดสินใจเรียบร้อยแล้ว'.$nextNote);
     }
 }

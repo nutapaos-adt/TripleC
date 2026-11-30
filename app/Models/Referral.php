@@ -79,7 +79,7 @@ class Referral extends Model
     ];
 
     /** คำที่ถือว่าเป็นการผ่าตัดเปลี่ยนข้อเข่า (TKA/UKA) ในช่อง "การผ่าตัดครั้งนี้" — ใช้ทั้งตรวจรายเคสและกรองรายงาน */
-    public const KNEE_REPLACEMENT_KEYWORDS = ['TKA', 'UKA', 'TKR', 'เปลี่ยนข้อเข่า'];
+    public const KNEE_REPLACEMENT_KEYWORDS = ['TKA', 'UKA', 'TKR', 'เปลี่ยนข้อเข่า', 'ข้อเข่าเทียม', 'total knee', 'knee replacement'];
 
     public const SEVERITY_GREEN = 'green';
     public const SEVERITY_YELLOW = 'yellow';
@@ -312,9 +312,10 @@ class Referral extends Model
     /** เฉพาะใบส่งต่อที่ประวัติผ่าตัดเป็น TKA/UKA/TKR/เปลี่ยนข้อเข่า (ตรงกับ isTkaUkaCase) */
     public function scopeKneeReplacement(\Illuminate\Database\Eloquent\Builder $query): void
     {
+        // ตรวจทั้งช่อง "การผ่าตัดครั้งนี้" และ "การวินิจฉัย" — หอมักพิมพ์ TKA ไว้ช่องใดช่องหนึ่ง
         $query->where(function ($q) {
             foreach (self::KNEE_REPLACEMENT_KEYWORDS as $keyword) {
-                $q->orWhere('surgery_history', 'like', '%'.$keyword.'%');
+                $q->orWhere('surgery_history', 'like', '%'.$keyword.'%')->orWhere('diagnosis', 'like', '%'.$keyword.'%');
             }
         });
     }
@@ -345,7 +346,7 @@ class Referral extends Model
      */
     public function isTkaUkaCase(): bool
     {
-        $text = $this->surgery_history ?? '';
+        $text = ($this->surgery_history ?? '').' '.($this->diagnosis ?? '');
 
         // TKA/UKA/TKR และคำไทย "เปลี่ยนข้อเข่า" — พยาบาลหอผู้ป่วยมักพิมพ์ต่างกัน ไม่ได้กดปุ่มลัดทุกครั้ง
         foreach (self::KNEE_REPLACEMENT_KEYWORDS as $keyword) {
