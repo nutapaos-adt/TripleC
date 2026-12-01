@@ -68,6 +68,11 @@
             .report-sec2 .label { margin: 0 0 2px !important; }
             .report-sec2 table td, .report-sec2 table th { padding: 2px 8px !important; font-size: 12px !important; line-height: 15px !important; }
             .report-sec2 .chip { font-size: 11px !important; padding: 0 8px !important; }
+            /* ส่วน 6: ถ้ามีภาพส่วน 5 ให้เริ่มหน้าใหม่ (ไม่ให้หัวข้อ 6.1 ค้างท้ายหน้าภาพ) และหัวข้อไม่ถูกตัดแยกจากการ์ดแรก */
+            .report-long.after-photos { break-before: page; page-break-before: always; }
+            .report-long > .card-head, .sec6-title { break-after: avoid; page-break-after: avoid; }
+            /* ท้ายรายงาน: "ตรวจถูกต้อง" จัดชิดขวา ไม่ถูกตัดแยกหน้า */
+            .sign-block-right { break-inside: avoid; page-break-inside: avoid; flex-direction: row !important; align-items: flex-end !important; }
             .report-sec3 table td, .report-sec3 table th, .report-sec4 table td, .report-sec4 table th { padding: 4px 6px !important; font-size: 11.5px !important; line-height: 15px !important; }
         }
     </style>
@@ -558,7 +563,7 @@
             </div>
 
             {{-- ============ Section 6: case log ============ --}}
-            <div class="card report-long">
+            <div class="card report-long {{ $photos->isNotEmpty() ? 'after-photos' : '' }}">
                 <div class="card-head">
                     <div class="h2">6. ทะเบียนตอบกลับเยี่ยมบ้าน ประจำเดือน {{ $monthLabel }}</div>
                 </div>
@@ -597,14 +602,34 @@
                 </div>
             </div>
 
-            <div class="sign-block">
+            @php
+                $approver = [
+                    'rank' => config('report.approver.rank', 'ร.อ.หญิง'),
+                    'name' => config('report.approver.name', 'กัลยาณี หนูตะเภา'),
+                    'position' => config('report.approver.position', ''),
+                ];
+            @endphp
+            <style>
+                .sign-block-right { flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--color-neutral-200); font-size: 13px; color: var(--color-neutral-900); }
+                .sign-block-right .memo { flex: 1; min-width: 0; }
+                .sign-block-right .memo .line { border-bottom: 1px solid var(--color-neutral-300); height: 20px; width: 220px; max-width: 100%; }
+                .sign-block-right .approve { margin-left: auto; min-width: 0; width: 300px; max-width: 100%; text-align: center; line-height: 22px; }
+                .sign-block-right .approve .ap-title { font-weight: 700; }
+                .sign-block-right .approve .ap-space { height: 52px; }
+                .sign-block-right .approve .ap-rank, .sign-block-right .approve .ap-name { font-weight: 600; }
+                @media screen and (max-width: 640px) { .sign-block-right { flex-direction: column; align-items: stretch; } .sign-block-right .approve { margin-left: 0; width: auto; } }
+            </style>
+            <div class="sign-block sign-block-right">
                 <div class="memo">
                     <div>ที่ .......................................</div>
                     <div class="line" style="margin-top:20px;"></div>
                 </div>
                 <div class="approve">
-                    <div class="line"></div>
-                    <div>ตรวจถูกต้อง</div>
+                    <div class="ap-title">ตรวจถูกต้อง</div>
+                    <div class="ap-space"></div>
+                    @if ($approver['rank'] !== '')<div class="ap-rank">{{ $approver['rank'] }}</div>@endif
+                    @if ($approver['name'] !== '')<div class="ap-name">({{ $approver['name'] }})</div>@endif
+                    @if ($approver['position'] !== '')<div class="ap-pos">{{ $approver['position'] }}</div>@endif
                 </div>
             </div>
 
