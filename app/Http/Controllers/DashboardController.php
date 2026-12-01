@@ -129,7 +129,7 @@ class DashboardController extends Controller
         $callMaxLate = $maxLate($callAll);
 
         // ผลเยี่ยมรอพยาบาลยืนยัน + กี่รายที่ AI พบสัญญาณเสี่ยง + เก่าสุดรอมากี่วัน
-        $awaitingTop = FollowUpRecord::awaitingDecision()->with('plan.referral.patient')->orderBy('visited_at')->limit(5)->get();
+        $awaitingTop = FollowUpRecord::awaitingDecision()->with(['plan.referral.patient', 'performer'])->orderBy('visited_at')->limit(5)->get();
         $awaiting = FollowUpRecord::awaitingDecision()->orderBy('visited_at')->get(['id', 'visited_at', 'ai_analysis']);
         $pendingDecisionCount = $awaiting->count();
         $pendingDecisionRisk = $awaiting->filter(fn ($r) => ($r->ai_analysis['risk_detected'] ?? false) === true)->count();

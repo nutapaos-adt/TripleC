@@ -186,7 +186,7 @@ class FollowUpController extends Controller
     {
         abort_unless($plan->referral->isVisibleTo(Auth::user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
 
-        $plan->load(['referral.patient', 'referral.caseType', 'referral.followUpPlans.record', 'record.confirmer']);
+        $plan->load(['referral.patient', 'referral.caseType', 'referral.followUpPlans.record.performer', 'record.confirmer', 'record.performer']);
 
         abort_unless($plan->record, 404);
 

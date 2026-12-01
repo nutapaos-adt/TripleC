@@ -322,6 +322,8 @@
                         </div>
                         <div class="wb-l2">
                             <span>เยี่ยมเมื่อ {{ \App\Support\ThaiDate::date($record->visited_at) }}</span>
+                            <span class="chip {{ $record->method === 'home_visit' ? 'chip-inzone' : 'chip-method' }}">{{ $record->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}</span>
+                            @if ($record->performer)<span>โดย {{ $record->performer->name }}</span>@endif
                             <span class="chip chip-neutral">{{ $waitDays <= 0 ? 'เพิ่งบันทึกวันนี้' : 'รอมา '.$waitDays.' วัน' }}</span>
                         </div>
                     </div>

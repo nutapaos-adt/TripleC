@@ -105,6 +105,7 @@
                 <div class="field-value" style="margin-bottom:var(--space-2);">
                     <div style="font-weight:700;">
                         ครั้งที่ {{ $prevPlan->plan_number }} · {{ \App\Support\ThaiDate::date($prev->visited_at) }} · {{ $prev->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}
+                        @if ($prev->performer) · โดย {{ $prev->performer->name }}@endif
                         @if ($prev->nurse_decision) · ตัดสินใจ: {{ $bgDecisionLabels[$prev->nurse_decision] ?? $prev->nurse_decision }}@endif
                     </div>
                     <div class="multiline" style="margin-top:2px;">{{ \Illuminate\Support\Str::limit((string) $prev->raw_notes, 300) }}</div>

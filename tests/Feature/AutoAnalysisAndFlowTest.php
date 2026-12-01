@@ -377,4 +377,24 @@ class AutoAnalysisAndFlowTest extends TestCase
             $this->assertStringContainsString($needle, $html2);
         }
     }
+
+    public function test_result_card_tags_show_visit_or_call_who_recorded_and_flags_late_entry_or_changed_method(): void
+    {
+        $nurse = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM, 'name' => 'พว.ผู้บันทึก ทดสอบแท็ก']);
+        $referral = $this->referral();
+        // วางแผนเป็นเยี่ยมบ้าน แต่ทำจริงเป็นโทร และบันทึกย้อนหลังคนละวัน
+        $plan = FollowUpPlan::create(['referral_id' => $referral->id, 'plan_number' => 2, 'method' => 'home_visit', 'due_date' => '2026-11-25', 'status' => 'done']);
+        $record = FollowUpRecord::create(['follow_up_plan_id' => $plan->id, 'method' => 'phone_call', 'performed_by' => $nurse->id, 'visited_at' => '2026-11-20 09:00', 'raw_notes' => 'โทรไปแล้ว']);
+        $record->forceFill(['created_at' => '2026-11-23 15:30'])->save();
+
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $plan))->assertOk()
+            ->assertSee('ครั้งที่ 2')->assertSee('โทรติดตาม')->assertSee('บันทึกโดย พว.ผู้บันทึก ทดสอบแท็ก')
+            ->assertSee('บันทึกย้อนหลัง')->assertSee('วางแผนไว้: เยี่ยมบ้าน · ทำจริง: โทรติดตาม');
+
+        // บันทึกวันเดียวกัน วิธีตรงกับแผน → ไม่ขึ้นแท็กเตือน
+        $ok = $this->visited($this->referral('นายปกติ ไม่มีแท็กเตือน'));
+        $ok->forceFill(['created_at' => '2026-11-20 11:00'])->save();
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $ok->plan))->assertOk()
+            ->assertSee('ลงพื้นที่เยี่ยมบ้าน')->assertDontSee('บันทึกย้อนหลัง')->assertDontSee('วางแผนไว้:');
+    }
 }

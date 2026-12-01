@@ -45,6 +45,23 @@
         <div class="card-head">
             <div>
                 <h2 class="h2">ผลติดตามที่บันทึกไว้</h2>
+                @php
+                    $isHomeVisit = $record->method === 'home_visit';
+                    $methodChanged = $plan->method !== $record->method;
+                    $lateEntry = $record->created_at && $record->visited_at && ! $record->created_at->isSameDay($record->visited_at);
+                @endphp
+                {{-- แท็กบอกที่มา: ครั้งที่ / วิธี (เยี่ยมบ้าน-โทร) / ใครบันทึก / บันทึกย้อนหลังหรือไม่ / วิธีที่ทำจริงต่างจากที่วางแผนหรือไม่ --}}
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                    <span class="chip chip-neutral">ครั้งที่ {{ $plan->plan_number }}</span>
+                    <span class="chip {{ $isHomeVisit ? 'chip-inzone' : 'chip-method' }}">{{ $isHomeVisit ? 'ลงพื้นที่เยี่ยมบ้าน' : 'โทรติดตาม' }}</span>
+                    <span class="chip chip-neutral">บันทึกโดย {{ $record->performer?->name ?? '—' }}</span>
+                    @if ($lateEntry)
+                        <span class="chip chip-warning" title="วันที่เยี่ยม/โทรกับวันที่บันทึกเข้าระบบคนละวัน">บันทึกย้อนหลัง · เข้าระบบ {{ \App\Support\ThaiDate::dateTime($record->created_at) }}</span>
+                    @endif
+                    @if ($methodChanged)
+                        <span class="chip chip-warning" title="วิธีที่ทำจริงต่างจากที่วางแผนไว้">วางแผนไว้: {{ $plan->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }} · ทำจริง: {{ $isHomeVisit ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}</span>
+                    @endif
+                </div>
             </div>
         </div>
         <div class="card-body">
