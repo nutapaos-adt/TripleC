@@ -41,7 +41,7 @@
             .report-photos .photo-tile img { aspect-ratio: auto !important; height: 58mm; object-fit: contain !important; background: #fff; }
 
             /* ส่วนที่ 1 (ช่องสรุป + ตาราง + หมายเหตุ) ต้องจบในหน้าเดียว ไม่ให้ตารางขาดไปหน้าถัดไป: ย่อช่องไฟ/ขนาดตัวเลขเฉพาะตอนพิมพ์ */
-            .report-wrap { padding: 0 !important; gap: 10px !important; max-width: none !important; }
+            .report-wrap { padding: 0 !important; gap: 8px !important; max-width: none !important; }
             .report-wrap .page-head { margin: 0 !important; }
             .report-sec1 { break-inside: avoid; page-break-inside: avoid; }
             /* การ์ดส่วนอื่นก็ไม่ขาดกลางหน้า ยกเว้นทะเบียนเคส (ยาวหลายหน้า ให้ตัดตามการ์ดรายเคสแทน) */
@@ -56,6 +56,19 @@
             .report-sec1 .rpt-table th, .report-sec1 .rpt-table td { padding: 4px 8px !important; font-size: 12px !important; }
             .report-sec1 .rpt-table td.rpt-key { font-size: 14px !important; }
             .report-sec1 .rpt-table tr.rpt-total td.rpt-key { font-size: 15px !important; }
+
+            /* ส่วน 2-4: ย่อระยะห่าง/ขนาดตัวอักษรตอนพิมพ์ให้ส่วน 2 จบในหน้าเดียว (ไม่ให้แถวสุดท้ายหลุดไปหน้าถัดไป) และส่วน 3-4 อยู่หน้าเดียวกันได้
+               ไม่เหลือหน้าว่างครึ่งหน้า; ตัดเงาการ์ดออกตอนพิมพ์ เพราะสีพื้นที่พิมพ์จริงทำให้เงาเป็นขอบดำหนา */
+            .report-wrap .card, .report-wrap .kpi-tile { box-shadow: none !important; }
+            .report-wrap > .card { border-color: #C9D5DA !important; }
+            .report-sec2 .card-head, .report-sec3 .card-head, .report-sec4 .card-head { padding: 8px 14px 4px !important; }
+            .report-sec2 .card-body, .report-sec3 .card-body, .report-sec4 .card-body { padding: 4px 14px 8px !important; }
+            .report-sec2 .card-body { gap: 4px 22px !important; }
+            .report-sec3 .card-body > p, .report-sec3 .card-body .caption { margin: 0 0 4px !important; font-size: 11px !important; line-height: 14px !important; }
+            .report-sec2 .label { margin: 0 0 2px !important; }
+            .report-sec2 table td, .report-sec2 table th { padding: 2px 8px !important; font-size: 12px !important; line-height: 15px !important; }
+            .report-sec2 .chip { font-size: 11px !important; padding: 0 8px !important; }
+            .report-sec3 table td, .report-sec3 table th, .report-sec4 table td, .report-sec4 table th { padding: 4px 6px !important; font-size: 11.5px !important; line-height: 15px !important; }
         }
     </style>
 </head>
@@ -229,7 +242,7 @@
             </div>
 
             {{-- ============ Section 2: breakdowns ============ --}}
-            <div class="card">
+            <div class="card report-sec2">
                 <div class="card-head">
                     <div class="h2">2. สรุปผลการเยี่ยมบ้านและรับส่งต่อ</div>
                 </div>
@@ -310,7 +323,7 @@
             </div>
 
             {{-- ============ Section 3: DM/COPD complications (AI-assisted) ============ --}}
-            <div class="card">
+            <div class="card report-sec3">
                 <div class="card-head">
                     <div class="h2">3. ภาวะแทรกซ้อน/อุบัติการณ์ โรค DM และ COPD ประจำเดือน {{ $monthLabel }}</div>
                     <div class="sub">สร้างโดย AI สแกนบันทึกผลการติดตามที่ไปเยี่ยมบ้านแล้วของเคสที่มีโรคประจำตัวเป็น DM หรือ COPD แสดงเฉพาะเคสที่พบภาวะแทรกซ้อน — เป็นข้อมูลประกอบเท่านั้น ไม่ใช่การตัดสินใจทางคลินิก</div>
@@ -398,7 +411,7 @@
 
             {{-- ============ Section 4: satisfaction trend ============ --}}
             @php $trend = $report['satisfaction_trend']; @endphp
-            <div class="card">
+            <div class="card report-sec4">
                 <div class="card-head">
                     <div class="h2">4. ความพึงพอใจในงานเยี่ยมบ้าน ปีงบประมาณ {{ $trend['fiscal_year_be'] }}</div>
                 </div>
