@@ -223,7 +223,7 @@
                     <div class="field-group">
                         <div class="checkbox-row" style="background:var(--color-neutral-100);border-color:var(--color-neutral-300);">
                             <input type="checkbox" id="amend_risk_flag" name="risk_flag" value="1" @checked(old('risk_flag', $record->risk_flag))>
-                            <label for="amend_risk_flag">ยืนยันว่าพบสัญญาณเสี่ยงจริง</label>
+                            <label for="amend_risk_flag">พบสัญญาณเสี่ยงที่ต้องติดตามต่อ</label>
                         </div>
                     </div>
 
@@ -275,25 +275,13 @@
                 </div>
 
                 <div class="field-group">
-                    <div class="checkbox-row">
-                        <input type="checkbox" id="ai_review_confirmed" name="ai_review_confirmed" value="1" required
-                               @checked(old('ai_review_confirmed'))>
-                        <label for="ai_review_confirmed">
-                            <span class="cb-title">ยืนยันความเสี่ยง</span>
-                            @if ($analysis && ! ($analysis['parse_error'] ?? false))
-                                <span class="cb-sub">ข้าพเจ้าได้ตรวจสอบผลวิเคราะห์ความเสี่ยงจาก AI ข้างต้นแล้ว และยืนยันว่าตรงกับการประเมินทางคลินิกของข้าพเจ้า</span>
-                            @else
-                                <span class="cb-sub">ข้าพเจ้าได้ตรวจสอบผลการเยี่ยมและสัญญาณชีพข้างต้นแล้ว และตัดสินใจตามการประเมินทางคลินิกของข้าพเจ้า (ยังไม่มีผลวิเคราะห์จาก AI)</span>
-                            @endif
-                        </label>
-                    </div>
-                </div>
-
-                <div class="field-group">
                     <div class="checkbox-row" style="background:var(--color-neutral-100);border-color:var(--color-neutral-300);">
                         <input type="checkbox" id="risk_flag" name="risk_flag" value="1"
                                @checked(old('risk_flag', $analysis['risk_detected'] ?? false))>
-                        <label for="risk_flag">ยืนยันว่าพบสัญญาณเสี่ยงจริง</label>
+                        <label for="risk_flag">
+                            <span class="cb-title">พบสัญญาณเสี่ยงที่ต้องติดตามต่อ</span>
+                            <span class="cb-sub">ติ๊กเมื่อพยาบาลประเมินแล้วว่าพบความเสี่ยงจริง — เคสนี้จะแสดงบน Dashboard ให้ทีมพิจารณาดำเนินการ (ไม่ติ๊ก = ไม่พบความเสี่ยง)</span>
+                        </label>
                     </div>
                 </div>
 
@@ -332,6 +320,21 @@
                         ->where('id', '!=', $record->id)
                         ->count();
                 @endphp
+                <div class="field-group">
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="ai_review_confirmed" name="ai_review_confirmed" value="1" required
+                               @checked(old('ai_review_confirmed'))>
+                        <label for="ai_review_confirmed">
+                            <span class="cb-title">ยืนยันว่าตรวจสอบแล้ว</span>
+                            @if ($analysis && ! ($analysis['parse_error'] ?? false))
+                                <span class="cb-sub">ข้าพเจ้าได้ตรวจสอบผลติดตามและผลวิเคราะห์จาก AI ข้างต้นแล้ว และตัดสินใจตามการประเมินทางคลินิกของข้าพเจ้า</span>
+                            @else
+                                <span class="cb-sub">ข้าพเจ้าได้ตรวจสอบผลการเยี่ยมและสัญญาณชีพข้างต้นแล้ว และตัดสินใจตามการประเมินทางคลินิกของข้าพเจ้า (ยังไม่มีผลวิเคราะห์จาก AI)</span>
+                            @endif
+                        </label>
+                    </div>
+                </div>
+
                 <div class="btn-row">
                     <button type="submit" class="btn btn-primary" id="submitBtn">ยืนยันการตัดสินใจ</button>
                     @if ($remainingAfter > 0)

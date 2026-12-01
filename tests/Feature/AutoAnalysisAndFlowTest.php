@@ -237,7 +237,9 @@ class AutoAnalysisAndFlowTest extends TestCase
         $this->actingAs($this->team())->get(route('follow-up-plans.review', $record->plan))
             ->assertOk()
             ->assertDontSee('ยังไม่มีผลวิเคราะห์จาก AI')
-            ->assertSee('ได้ตรวจสอบผลวิเคราะห์ความเสี่ยงจาก AI ข้างต้นแล้ว');
+            ->assertSee('ได้ตรวจสอบผลติดตามและผลวิเคราะห์จาก AI ข้างต้นแล้ว')
+            ->assertSee('ยืนยันว่าตรวจสอบแล้ว')
+            ->assertSee('พบสัญญาณเสี่ยงที่ต้องติดตามต่อ');
     }
 
     public function test_confirm_and_go_next_opens_the_oldest_waiting_result_and_reports_how_many_remain(): void

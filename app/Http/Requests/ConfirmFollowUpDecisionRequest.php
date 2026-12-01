@@ -36,7 +36,7 @@ class ConfirmFollowUpDecisionRequest extends FormRequest
         return [
             'nurse_decision' => 'การตัดสินใจ',
             'next_follow_up_date' => 'วันนัดครั้งต่อไป',
-            'ai_review_confirmed' => 'ยืนยันความเสี่ยง',
+            'ai_review_confirmed' => 'ยืนยันว่าตรวจสอบแล้ว',
         ];
     }
 
@@ -44,7 +44,7 @@ class ConfirmFollowUpDecisionRequest extends FormRequest
     {
         return [
             'next_follow_up_date.after_or_equal' => 'วันนัดครั้งต่อไปต้องไม่ย้อนหลังก่อนวันนี้',
-            'ai_review_confirmed.accepted' => 'กรุณาติ๊ก "ยืนยันความเสี่ยง" ก่อนยืนยันการตัดสินใจ',
+            'ai_review_confirmed.accepted' => 'กรุณาติ๊ก "ยืนยันว่าตรวจสอบแล้ว" ก่อนยืนยันการตัดสินใจ',
         ];
     }
 }
