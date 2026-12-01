@@ -91,15 +91,24 @@
                         </div>
                     </div>
                 @endif
-                @if ($record->weight_kg || $record->height_cm || $record->adlTotal() !== null)
+                @php
+                    // แสดงเฉพาะค่าที่มีจริง คั่นด้วย " · " และตั้งชื่อหัวข้อตามที่มี (เช่น โทรติดตามที่ไม่ได้ชั่งน้ำหนัก จะขึ้นเฉพาะ ADL ไม่ใช่ "น้ำหนัก / ส่วนสูง / ADL" ที่มี · นำหน้า)
+                    $bodyParts = array_values(array_filter([
+                        $record->weight_kg ? 'น้ำหนัก '.$record->weight_kg.' กก.' : null,
+                        $record->height_cm ? 'ส่วนสูง '.$record->height_cm.' ซม.' : null,
+                        $record->bmi() ? 'BMI '.$record->bmi().' ('.$record->bmiCategory().')' : null,
+                        $record->adlTotal() !== null ? 'ADL '.$record->adlTotal().'/8' : null,
+                    ]));
+                    $bodyLabels = array_values(array_filter([
+                        $record->weight_kg ? 'น้ำหนัก' : null,
+                        $record->height_cm ? 'ส่วนสูง' : null,
+                        $record->adlTotal() !== null ? 'ADL' : null,
+                    ]));
+                @endphp
+                @if ($bodyParts !== [])
                     <div class="field full">
-                        <label>น้ำหนัก / ส่วนสูง / ADL</label>
-                        <div class="field-value">
-                            @if ($record->weight_kg) น้ำหนัก {{ $record->weight_kg }} กก. @endif
-                            @if ($record->height_cm) · ส่วนสูง {{ $record->height_cm }} ซม. @endif
-                            @if ($record->bmi()) · BMI {{ $record->bmi() }} ({{ $record->bmiCategory() }}) @endif
-                            @if ($record->adlTotal() !== null) · ADL {{ $record->adlTotal() }}/8 @endif
-                        </div>
+                        <label>{{ implode(' / ', $bodyLabels) }}</label>
+                        <div class="field-value">{{ implode(' · ', $bodyParts) }}</div>
                     </div>
                 @endif
                 <div class="field full">

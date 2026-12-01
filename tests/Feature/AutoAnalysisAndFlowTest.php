@@ -358,4 +358,22 @@ class AutoAnalysisAndFlowTest extends TestCase
                 && ! str_contains($r['prompt'], '081-999-9999');
         });
     }
+
+    public function test_decision_page_body_measure_line_has_no_leading_dot_and_labels_only_what_exists(): void
+    {
+        // โทรติดตามที่ไม่ได้ชั่งน้ำหนัก/วัดส่วนสูง มีแค่ ADL → ต้องขึ้น "ADL" บรรทัดเดียว ไม่ใช่ "· ADL 4/8" ใต้หัวข้อ "น้ำหนัก / ส่วนสูง / ADL"
+        $record = $this->visited($this->referral(), ['adl_scores' => [1, 1, 1, 1]]);
+        $html = $this->actingAs($this->team())->get(route('follow-up-plans.review', $record->plan))->assertOk()->getContent();
+        $this->assertStringContainsString('<label>ADL</label>', $html);
+        $this->assertStringContainsString('ADL 4/8', $html);
+        $this->assertStringNotContainsString('· ADL 4/8', $html);
+        $this->assertStringNotContainsString('น้ำหนัก / ส่วนสูง / ADL', $html);
+
+        // มีครบ: น้ำหนัก + ส่วนสูง + BMI + ADL คั่นด้วย · ไม่มีตัวคั่นนำหน้า
+        $full = $this->visited($this->referral('นายครบ ชุดข้อมูล'), ['weight_kg' => 60, 'height_cm' => 160, 'adl_scores' => [2, 2, 2, 2]]);
+        $html2 = $this->actingAs($this->team())->get(route('follow-up-plans.review', $full->plan))->assertOk()->getContent();
+        $this->assertStringContainsString('<label>น้ำหนัก / ส่วนสูง / ADL</label>', $html2);
+        $this->assertStringContainsString('น้ำหนัก 60 กก. · ส่วนสูง 160 ซม. · BMI 23.4', $html2);
+        $this->assertStringContainsString('· ADL 8/8', $html2);
+    }
 }
