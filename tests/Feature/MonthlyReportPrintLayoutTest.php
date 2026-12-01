@@ -38,12 +38,14 @@ class MonthlyReportPrintLayoutTest extends TestCase
         return $this->actingAs($this->team)->get(route('reports.monthly', ['month' => '2026-11']))->assertOk();
     }
 
-    public function test_approval_block_shows_rank_name_in_brackets_and_an_optional_position(): void
+    public function test_approval_block_shows_rank_with_a_dotted_line_name_in_brackets_position_and_date_and_no_memo_number(): void
     {
-        $this->reportPage()->assertSee('ตรวจถูกต้อง')->assertSee('ร.อ.หญิง')->assertSee('(กัลยาณี หนูตะเภา)')->assertSee('sign-block-right', false)->assertDontSee('ap-pos', false);
+        $this->reportPage()->assertSee('ตรวจถูกต้อง')->assertSee('ร.อ.หญิง')->assertSee('( กัลยาณี  หนูตะเภา )', false)->assertSee('พยาบาล ผสวป.')
+            ->assertSee('วันที่ :')->assertSee('sign-block-right', false)->assertDontSee('ที่ .....');
 
-        config(['report.approver.position' => 'หัวหน้างานทดสอบ']);
-        $this->reportPage()->assertSee('หัวหน้างานทดสอบ');
+        // ปรับผ่าน config/.env: ตำแหน่งเว้นว่าง = ไม่แสดงบรรทัด, ปิดบรรทัดวันที่ได้
+        config(['report.approver.position' => '', 'report.approver.show_date' => false]);
+        $this->reportPage()->assertDontSee('ap-pos', false)->assertDontSee('วันที่ :');
     }
 
     public function test_section_six_starts_a_new_printed_page_only_when_there_are_photos(): void

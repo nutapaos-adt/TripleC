@@ -605,31 +605,29 @@
             @php
                 $approver = [
                     'rank' => config('report.approver.rank', 'ร.อ.หญิง'),
-                    'name' => config('report.approver.name', 'กัลยาณี หนูตะเภา'),
-                    'position' => config('report.approver.position', ''),
+                    'name' => config('report.approver.name', 'กัลยาณี  หนูตะเภา'),
+                    'position' => config('report.approver.position', 'พยาบาล ผสวป.'),
+                    'show_date' => (bool) config('report.approver.show_date', true),
                 ];
             @endphp
             <style>
-                .sign-block-right { flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--color-neutral-200); font-size: 13px; color: var(--color-neutral-900); }
-                .sign-block-right .memo { flex: 1; min-width: 0; }
-                .sign-block-right .memo .line { border-bottom: 1px solid var(--color-neutral-300); height: 20px; width: 220px; max-width: 100%; }
-                .sign-block-right .approve { margin-left: auto; min-width: 0; width: 300px; max-width: 100%; text-align: center; line-height: 22px; }
-                .sign-block-right .approve .ap-title { font-weight: 700; }
-                .sign-block-right .approve .ap-space { height: 52px; }
-                .sign-block-right .approve .ap-rank, .sign-block-right .approve .ap-name { font-weight: 600; }
-                @media screen and (max-width: 640px) { .sign-block-right { flex-direction: column; align-items: stretch; } .sign-block-right .approve { margin-left: 0; width: auto; } }
+                /* ท้ายรายงาน: บล็อก "ตรวจถูกต้อง" ชิดขวา — ยศ + เส้นประเซ็นชื่อ / ( ชื่อ ) / ตำแหน่ง / วันที่ */
+                .sign-block-right { display: flex; justify-content: flex-end; align-items: flex-end; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--color-neutral-200); font-size: 13px; color: var(--color-neutral-900); }
+                .sign-block-right .approve { width: 320px; max-width: 100%; text-align: center; line-height: 24px; }
+                .sign-block-right .ap-title { font-weight: 700; margin-bottom: 40px; }
+                .sign-block-right .ap-rankline { display: flex; align-items: flex-end; gap: 4px; text-align: left; }
+                .sign-block-right .ap-dots { flex: 1; min-width: 40px; border-bottom: 1.5px dotted var(--color-neutral-700); height: 17px; }
+                .sign-block-right .ap-name { white-space: pre-wrap; }
+                .sign-block-right .ap-date { display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+                .sign-block-right .ap-date .ap-dots { flex: 0 0 150px; }
             </style>
             <div class="sign-block sign-block-right">
-                <div class="memo">
-                    <div>ที่ .......................................</div>
-                    <div class="line" style="margin-top:20px;"></div>
-                </div>
                 <div class="approve">
                     <div class="ap-title">ตรวจถูกต้อง</div>
-                    <div class="ap-space"></div>
-                    @if ($approver['rank'] !== '')<div class="ap-rank">{{ $approver['rank'] }}</div>@endif
-                    @if ($approver['name'] !== '')<div class="ap-name">({{ $approver['name'] }})</div>@endif
+                    <div class="ap-rankline"><span>{{ $approver['rank'] }}</span><span class="ap-dots"></span></div>
+                    <div class="ap-name">( {{ $approver['name'] }} )</div>
                     @if ($approver['position'] !== '')<div class="ap-pos">{{ $approver['position'] }}</div>@endif
+                    @if ($approver['show_date'])<div class="ap-date"><span>วันที่ :</span><span class="ap-dots"></span></div>@endif
                 </div>
             </div>
 
