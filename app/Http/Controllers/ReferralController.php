@@ -336,13 +336,28 @@ class ReferralController extends Controller
         $zoneDetection = app(ZoneResolver::class)->detect($referral->patient->sub_district, $referral->patient->district, $referral->patient->province, $referral->patient->address);
         $tracerSuggestions = app(ClinicalTracerSuggester::class)->suggest($referral->diagnosis, $referral->raw_notes);
 
-        return view('referrals.care-plan', compact('referral', 'caseTypes', 'zoneDetection', 'tracerSuggestions'));
+        // ใบส่งต่ออื่นของผู้ป่วยคนเดียวกันที่ยังไม่ปิด (เช่น Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — ให้พยาบาลเลือกรวม/แยก
+        $openSiblings = $referral->isConfirmed()
+            ? collect()
+            : Referral::openForPatient($referral->patient_id, $referral->id)->with(['ward', 'caseType', 'followUpPlans.record'])->oldest()->get();
+
+        return view('referrals.care-plan', compact('referral', 'caseTypes', 'zoneDetection', 'tracerSuggestions', 'openSiblings'));
     }
 
     public function confirmCarePlan(ConfirmCarePlanRequest $request, Referral $referral, VisitPlanService $visitPlanService): RedirectResponse
     {
         $this->authorizeUnitAccess($referral);
         abort_if($referral->isConfirmed(), 403, 'ยืนยันแผนติดตามไปแล้ว ไม่สามารถยืนยันซ้ำได้');
+
+        // ใบส่งต่อเดิมของผู้ป่วยคนเดียวกันที่ยังไม่เคยเยี่ยม: พยาบาลต้องเลือกเองว่าจะ "ปิดใบเก่า ใช้ใบนี้แทน" หรือ "แยกเป็นคนละเคส"
+        // (ผู้ป่วยบางคนกลับมาด้วยเรื่องเดิม บางคนเรื่องใหม่ — ระบบไม่เดาให้) ใบที่เคยเยี่ยมแล้วไม่เสนอให้รวม
+        $mergeChoices = (array) $request->input('merge', []);
+        $mergeable = Referral::openForPatient($referral->patient_id, $referral->id)->with('followUpPlans.record')->get()
+            ->reject(fn (Referral $sibling) => $sibling->hasRecordedVisit());
+        $undecided = $mergeable->filter(fn (Referral $sibling) => ! in_array($mergeChoices[$sibling->id] ?? null, ['merge', 'keep'], true));
+        if ($undecided->isNotEmpty()) {
+            return back()->withInput()->withErrors(['merge' => 'ผู้ป่วยรายนี้มีใบส่งต่อเดิมที่ยังไม่ได้เยี่ยมครั้งแรก — กรุณาเลือก "ปิดใบเก่า ใช้ใบนี้แทน" หรือ "แยกเป็นคนละเคส" ให้ครบก่อนยืนยันแผน']);
+        }
 
         // พยาบาลที่รับเคสตรวจข้อมูลต้นทางแล้ว (เขต + clinical tracer) — บันทึกค่าที่แก้ และเขตที่ถูกต้องมีผลกับวิธีติดตามครั้งแรก (ในเขต=เยี่ยมบ้าน, นอกเขต=โทร)
         $reviewedOrigin = [];
@@ -374,9 +389,19 @@ class ReferralController extends Controller
             $request->validated('initial_pps_score')
         );
 
+        $merged = $mergeable->filter(fn (Referral $sibling) => ($mergeChoices[$sibling->id] ?? null) === 'merge');
+        foreach ($merged as $old) {
+            $visitPlanService->cancelRemainingPlans($old);
+            $old->update(['status' => Referral::STATUS_CLOSED, 'closed_at' => now(), 'superseded_by_id' => $referral->id]);
+        }
+
         $status = $plans
             ? 'ยืนยันแผนติดตามเรียบร้อยแล้ว สร้างกำหนดการเยี่ยม/โทรครั้งแรกให้อัตโนมัติ'
             : 'ยืนยันแผนติดตามเรียบร้อยแล้ว (ยังไม่มีเกณฑ์จำนวนครั้งเยี่ยมสำหรับประเภทเคสนี้ — กรุณาตั้งค่าที่หน้าแอดมิน)';
+
+        if ($merged->isNotEmpty()) {
+            $status .= ' · ปิดใบส่งต่อเดิม '.$merged->count().' ใบ (ใช้ใบนี้แทน)';
+        }
 
         // "ยืนยันและไปเคสถัดไป" — ไปใบส่งต่อที่รอยืนยันแผนถัดไปเลย (บ้านสีแดงก่อน แล้วเก่าสุดก่อน เหมือนลำดับในหน้ารายการ)
         if ($request->boolean('go_next') && in_array(Auth::user()->role, ['home_visit_team', 'admin'], true)) {
@@ -428,6 +453,28 @@ class ReferralController extends Controller
         return redirect()
             ->route('referrals.show', $referral)
             ->with('status', 'สร้างนัดครั้งที่ '.$plan->plan_number.' วันที่ '.\App\Support\ThaiDate::date($plan->due_date).' ตามเกณฑ์แล้ว');
+    }
+
+    /**
+     * เตือนหอตอนกรอก HN: ผู้ป่วยคนนี้มีใบส่งต่อเดิมที่ยังไม่ปิดอยู่หรือไม่ (ข้อมูลเตือนเท่านั้น ไม่ขวางการส่งใบใหม่)
+     * ส่งเฉพาะวันที่ส่ง/หน่วยงาน/สถานะ/เยี่ยมแล้วหรือยัง — ไม่ส่งชื่อหรือข้อมูลทางคลินิกกลับไป
+     */
+    public function duplicateCheck(Request $request): JsonResponse
+    {
+        $hn = trim((string) $request->query('hn', ''));
+        $patient = $hn === '' ? null : Patient::where('hn', $hn)->first();
+
+        $items = $patient
+            ? Referral::openForPatient($patient->id)->with(['ward', 'followUpPlans.record'])->oldest()->get()
+                ->map(fn (Referral $r) => [
+                    'date' => \App\Support\ThaiDate::date($r->created_at),
+                    'ward' => $r->ward?->name,
+                    'status' => $r->statusLabel(),
+                    'visited' => $r->hasRecordedVisit(),
+                ])->values()->all()
+            : [];
+
+        return response()->json(['items' => $items]);
     }
 
     public function zoneLookup(Request $request, ZoneResolver $zoneResolver): JsonResponse

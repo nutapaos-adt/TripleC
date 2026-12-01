@@ -18,6 +18,55 @@
         </div>
     @endif
 
+    {{-- ผู้ป่วยคนเดียวกันมีใบส่งต่อเดิมที่ยังไม่ปิด (เช่น Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — พยาบาลเลือกเองว่ารวมหรือแยก ระบบไม่เดาให้ --}}
+    @if (! $referral->isConfirmed() && $openSiblings->isNotEmpty())
+        <div class="card" style="border-color:var(--color-warning);">
+            <div class="card-head">
+                <div>
+                    <div class="h2">ผู้ป่วยรายนี้มีใบส่งต่อเดิมที่ยังไม่ปิด</div>
+                    <div class="sub">ผู้ป่วยอาจ Admit ใหม่ก่อนได้เยี่ยมครั้งแรก — เทียบใบเดิมกับใบนี้ แล้วเลือกว่าจะรวมหรือแยก (ผู้ป่วยบางคนกลับมาด้วยเรื่องเดิม บางคนด้วยเรื่องใหม่)</div>
+                </div>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:var(--space-4);">
+                @foreach ($openSiblings as $sibling)
+                    @php $visited = $sibling->hasRecordedVisit(); @endphp
+                    <div class="field-value" style="padding:var(--space-4);">
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:var(--space-2);">
+                            <strong>ใบเดิม ส่งเมื่อ {{ \App\Support\ThaiDate::date($sibling->created_at) }}</strong>
+                            @if ($sibling->ward)<span class="chip chip-neutral">{{ $sibling->ward->name }}</span>@endif
+                            <span class="chip {{ $sibling->statusChipClass() }}">{{ $sibling->statusLabel() }}</span>
+                            <span class="chip {{ $visited ? 'chip-done' : 'chip-warning' }}">{{ $visited ? 'เยี่ยมแล้ว' : 'ยังไม่ได้เยี่ยมครั้งแรก' }}</span>
+                            <a href="{{ route('referrals.show', $sibling) }}" target="_blank" rel="noopener" class="caption">เปิดดูใบเดิม ↗</a>
+                        </div>
+                        <div class="caption" style="margin-bottom:var(--space-3);">
+                            วินิจฉัยใบเดิม: <strong>{{ $sibling->diagnosis ?: '—' }}</strong>
+                            @if ($sibling->admit_date) · Admit {{ \App\Support\ThaiDate::date($sibling->admit_date) }}@endif
+                            · วินิจฉัยใบนี้: <strong>{{ $referral->diagnosis ?: '—' }}</strong>
+                            @if ($referral->admit_date) · Admit {{ \App\Support\ThaiDate::date($referral->admit_date) }}@endif
+                        </div>
+                        @if ($visited)
+                            <p class="caption" style="margin:0;">ใบเดิมเคยเยี่ยมไปแล้ว จึงไม่รวมให้ — ถือเป็นอีกเคสหนึ่งของผู้ป่วยรายนี้ ดำเนินการต่อตามปกติ</p>
+                        @else
+                            @php $choice = old('merge.'.$sibling->id); @endphp
+                            <div class="radio-cards">
+                                <label class="radio-card @if($choice === 'merge') selected @endif" data-value="merge">
+                                    <input type="radio" name="merge[{{ $sibling->id }}]" value="merge" form="carePlanForm" @checked($choice === 'merge')>
+                                    <div class="rc-title">ปิดใบเดิม ใช้ใบนี้แทน</div>
+                                    <div class="rc-desc">ใบเดิมจะถูกปิดและยกเลิกนัดที่ค้าง ไม่นับซ้ำในรายงาน (ยังเก็บไว้ในประวัติ) — ใช้เมื่อเป็นการ Admit ใหม่ที่ข้อมูลล่าสุดอยู่ในใบนี้</div>
+                                </label>
+                                <label class="radio-card @if($choice === 'keep') selected @endif" data-value="keep">
+                                    <input type="radio" name="merge[{{ $sibling->id }}]" value="keep" form="carePlanForm" @checked($choice === 'keep')>
+                                    <div class="rc-title">แยกเป็นคนละเคส</div>
+                                    <div class="rc-desc">เก็บทั้งสองใบไว้ตามเดิม — ใช้เมื่อเป็นคนละเรื่องกัน และต้องติดตามทั้งสองเรื่อง</div>
+                                </label>
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @php
         $summary = $referral->confirmed_summary ?? $referral->ai_summary ?? [];
         $riskSignals = $summary['risk_signals'] ?? [];
@@ -144,7 +193,7 @@
             <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary">กลับไปหน้าใบส่งต่อ</a>
         </div>
     @else
-        <form method="POST" action="{{ route('referrals.care-plan.confirm', $referral) }}">
+        <form method="POST" action="{{ route('referrals.care-plan.confirm', $referral) }}" id="carePlanForm">
             @csrf
             <input type="hidden" name="origin_reviewed" value="1">
 

@@ -31,6 +31,7 @@ class VisitReportService
         [$start, $end] = $this->resolvePeriodRange($periodType, $periodValue);
 
         $referrals = Referral::query()
+            ->notSuperseded()
             ->whereBetween('created_at', [$start, $end])
             ->get();
 
@@ -48,6 +49,7 @@ class VisitReportService
         $end = $month->copy()->endOfMonth();
 
         $referrals = Referral::query()
+            ->notSuperseded()
             ->whereBetween('created_at', [$start, $end])
             ->with(['patient', 'ward', 'caseType'])
             ->get();
@@ -73,6 +75,7 @@ class VisitReportService
         $end = $month->copy()->endOfMonth();
 
         $referrals = Referral::query()
+            ->notSuperseded()
             ->whereBetween('created_at', [$start, $end])
             ->where(function ($q) {
                 $q->whereRaw('LOWER(underlying_disease) LIKE ?', ['%dm%'])

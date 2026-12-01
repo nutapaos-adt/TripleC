@@ -149,6 +149,7 @@ class Referral extends Model
         'zone',
         'status',
         'closed_at',
+        'superseded_by_id',
     ];
 
     protected function casts(): array
@@ -252,6 +253,52 @@ class Referral extends Model
     public function isConfirmed(): bool
     {
         return $this->confirmed_at !== null;
+    }
+
+    /** ใบส่งต่อใหม่ที่เข้ามาแทนใบนี้ (ผู้ป่วย Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) */
+    public function supersededBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'superseded_by_id');
+    }
+
+    /** ใบเก่าที่ใบนี้เข้ามาแทน */
+    public function supersedes(): HasMany
+    {
+        return $this->hasMany(self::class, 'superseded_by_id');
+    }
+
+    /** คอลัมน์ superseded_by_id มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ยังไม่มี = ฟีเจอร์รวมเคสปิดอยู่ ไม่ error) */
+    public static function supersedeSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'superseded_by_id');
+    }
+
+    /** ตัดใบที่ถูกแทนที่แล้วออก — ใช้กับรายงาน/ตัวเลขที่ต้องนับผู้ป่วยหนึ่งราย (ต่อการส่งต่อหนึ่งรอบ) เพียงครั้งเดียว */
+    public function scopeNotSuperseded(Builder $query): Builder
+    {
+        return self::supersedeSupported() ? $query->whereNull('superseded_by_id') : $query;
+    }
+
+    /**
+     * ใบส่งต่ออื่นของผู้ป่วยคนเดียวกัน (HN เดียวกัน) ที่ยังไม่ปิดและยังไม่ถูกแทนที่
+     * ใช้เตือนตอนส่งใบใหม่ และให้พยาบาลเลือกรวม/แยกตอนยืนยันแผน
+     */
+    public static function openForPatient(int $patientId, ?int $exceptId = null): Builder
+    {
+        return static::query()
+            ->when(! self::supersedeSupported(), fn (Builder $q) => $q->whereRaw('1 = 0'))
+            ->where('patient_id', $patientId)
+            ->when($exceptId, fn (Builder $q) => $q->where('id', '!=', $exceptId))
+            ->where('status', '!=', self::STATUS_CLOSED)
+            ->notSuperseded();
+    }
+
+    /** เคยมีผลเยี่ยม/โทรที่บันทึกแล้วอย่างน้อยหนึ่งครั้งหรือไม่ (ต้องโหลด followUpPlans.record มาก่อน) */
+    public function hasRecordedVisit(): bool
+    {
+        return $this->followUpPlans->contains(fn ($plan) => $plan->record !== null);
     }
 
     public function severityLabel(): ?string

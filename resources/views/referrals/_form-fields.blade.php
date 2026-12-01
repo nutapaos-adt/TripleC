@@ -213,6 +213,37 @@
         <label>HN</label>
         <input type="text" name="patient_hn" value="{{ old('patient_hn', $patient?->hn) }}" required @if ($referral) readonly style="background:var(--color-neutral-200);" @endif>
         @if ($referral)<span class="hint">HN แก้ไม่ได้ (ใช้ระบุผู้ป่วย) — ถ้า HN ผิดให้ติดต่อแอดมิน</span>@endif
+        @unless ($referral)
+            {{-- เตือนเมื่อ HN นี้มีใบส่งต่อเดิมที่ยังไม่ปิด (เช่น Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — เตือนเฉยๆ ไม่ขวาง; พยาบาลเป็นคนเลือกรวม/แยกตอนยืนยันแผน --}}
+            <div id="dupHnWarn" class="banner" style="margin-top:var(--space-2);background:var(--color-warning-tint);border-color:var(--color-warning);" hidden>
+                <div class="banner-text"><p id="dupHnText" style="color:var(--color-warning);margin:0;white-space:pre-line;font-size:13px;line-height:1.5;"></p></div>
+            </div>
+            <script>
+                (function () {
+                    var input = document.querySelector('input[name="patient_hn"]');
+                    var box = document.getElementById('dupHnWarn');
+                    var text = document.getElementById('dupHnText');
+                    var timer = null;
+                    function check() {
+                        var hn = input.value.trim();
+                        if (hn.length < 3) { box.hidden = true; return; }
+                        fetch(@json(route('referrals.duplicate-check')) + '?hn=' + encodeURIComponent(hn), { headers: { 'Accept': 'application/json' } })
+                            .then(function (r) { return r.ok ? r.json() : { items: [] }; })
+                            .then(function (data) {
+                                if (! data.items.length) { box.hidden = true; return; }
+                                var lines = data.items.map(function (i) {
+                                    return 'ส่งเมื่อ ' + i.date + (i.ward ? ' (' + i.ward + ')' : '') + ' · ' + i.status + ' · ' + (i.visited ? 'เยี่ยมแล้ว' : 'ยังไม่ได้เยี่ยมครั้งแรก');
+                                });
+                                text.textContent = 'HN นี้มีใบส่งต่อเดิมที่ยังไม่ปิด ' + data.items.length + ' ใบ\n' + lines.join('\n') + '\nส่งใบใหม่ได้ตามปกติ — พยาบาลจะเลือกว่ารวมกับใบเดิมหรือแยกเป็นคนละเคส';
+                                box.hidden = false;
+                            })
+                            .catch(function () { box.hidden = true; });
+                    }
+                    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 400); });
+                    if (input.value.trim() !== '') check();
+                })();
+            </script>
+        @endunless
     </div>
     <div class="field">
         <label>เลขบัตรประชาชน</label>

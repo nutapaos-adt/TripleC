@@ -76,7 +76,7 @@ class DashboardMonthlyService
 
     public function query(Carbon $start, Carbon $end, string $group): Builder
     {
-        $query = Referral::query();
+        $query = Referral::query()->notSuperseded();
 
         if (str_starts_with($group, 'tka')) {
             $query->kneeReplacement();

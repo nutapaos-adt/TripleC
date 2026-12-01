@@ -28,6 +28,19 @@
         @endif
     </div>
 
+    @if (\App\Models\Referral::supersedeSupported() && $referral->supersededBy)
+        <div class="banner" style="margin-bottom:var(--space-4);background:var(--color-warning-tint);border-color:var(--color-warning);">
+            <div class="banner-text"><p style="color:var(--color-warning);margin:0;">ใบส่งต่อนี้ถูกปิดและแทนที่ด้วยใบที่ส่งเมื่อ {{ \App\Support\ThaiDate::date($referral->supersededBy->created_at) }} (ผู้ป่วย Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — ไม่นับในรายงานประจำเดือน
+                <a href="{{ route('referrals.show', $referral->supersededBy) }}">เปิดดูใบใหม่</a></p></div>
+        </div>
+    @endif
+    @foreach (\App\Models\Referral::supersedeSupported() ? $referral->supersedes : [] as $old)
+        <div class="banner" style="margin-bottom:var(--space-4);">
+            <div class="banner-text"><p style="margin:0;">ใบนี้เข้ามาแทนใบที่ส่งเมื่อ {{ \App\Support\ThaiDate::date($old->created_at) }} (ปิดอัตโนมัติ ไม่นับซ้ำในรายงาน)
+                <a href="{{ route('referrals.show', $old) }}">เปิดดูใบเดิม</a></p></div>
+        </div>
+    @endforeach
+
     @if ($referral->isConfirmed())
         <div class="confirmed-box" style="margin-bottom:var(--space-6);">
             <div class="box-label"><span class="dot"></span> ยืนยันแล้วโดย {{ $referral->confirmer->name }} เมื่อ {{ \App\Support\ThaiDate::dateTime($referral->confirmed_at) }}</div>
