@@ -53,6 +53,7 @@
                 {{-- แท็กบอกที่มา: ครั้งที่ / วิธี (เยี่ยมบ้าน-โทร) / ใครบันทึก / บันทึกย้อนหลังหรือไม่ / วิธีที่ทำจริงต่างจากที่วางแผนหรือไม่ --}}
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
                     <span class="chip chip-neutral">ครั้งที่ {{ $plan->plan_number }}</span>
+                    <span class="chip chip-neutral">ติดตามเมื่อ {{ \App\Support\ThaiDate::dateTime($record->visited_at) }}</span>
                     <span class="chip {{ $isHomeVisit ? 'chip-inzone' : 'chip-method' }}">{{ $isHomeVisit ? 'ลงพื้นที่เยี่ยมบ้าน' : 'โทรติดตาม' }}</span>
                     <span class="chip chip-neutral">บันทึกโดย {{ $record->performer?->name ?? '—' }}</span>
                     @if ($lateEntry)
@@ -66,15 +67,27 @@
         </div>
         <div class="card-body">
             <div class="field-grid">
-                <div class="field">
-                    <label>วัน-เวลาที่ติดตาม</label>
-                    <div class="field-value">{{ \App\Support\ThaiDate::dateTime($record->visited_at) }}</div>
-                </div>
-                @if ($plan->referral->severity_group === \App\Models\Referral::SEVERITY_PALLIATIVE)
-                    <div class="field">
-                        <label>PPS Score</label>
-                        <div class="field-value">{{ $record->pps_score ?? '—' }}</div>
+                @php
+                    // แถวข้อมูลสั้นๆ: PPS / น้ำหนัก / ส่วนสูง / BMI / ADL — ช่องขนาดเท่ากัน เรียงในแถวเดียว (แสดงเฉพาะที่มีค่า)
+                    $factFields = array_values(array_filter([
+                        $plan->referral->severity_group === \App\Models\Referral::SEVERITY_PALLIATIVE ? ['PPS Score', $record->pps_score ?? '—'] : null,
+                        $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
+                        $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
+                        $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
+                        $record->adlTotal() !== null ? ['ADL', $record->adlTotal().' / 8'] : null,
+                    ]));
+                @endphp
+                @if ($factFields !== [])
+                <div class="field full">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3);">
+                        @foreach ($factFields as [$factLabel, $factValue])
+                            <div class="field" style="margin-bottom:0;">
+                                <label>{{ $factLabel }}</label>
+                                <div class="field-value">{{ $factValue }}</div>
+                            </div>
+                        @endforeach
                     </div>
+                </div>
                 @endif
                 @php
                     $vitals = $record->vital_signs ?? [];
@@ -105,27 +118,6 @@
                                 <span class="chip chip-success">สัญญาณชีพอยู่ในเกณฑ์</span>
                             @endforelse
                             <span class="caption">ตรวจจากตัวเลขที่กรอก ด้วยเกณฑ์ตายตัวของระบบ (ไม่ใช่ AI) — พิจารณาตามบริบทผู้ป่วยเสมอ</span>
-                        </div>
-                    </div>
-                @endif
-                @php
-                    // น้ำหนัก / ส่วนสูง / BMI / ADL แยกช่องของใครของมัน — แสดงเฉพาะที่มีค่า (โทรติดตามมักมีแค่ ADL)
-                    $bodyFields = array_values(array_filter([
-                        $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
-                        $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
-                        $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
-                        $record->adlTotal() !== null ? ['ADL', $record->adlTotal().' / 8'] : null,
-                    ]));
-                @endphp
-                @if ($bodyFields !== [])
-                    <div class="field full">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,220px));gap:var(--space-4);">
-                            @foreach ($bodyFields as [$bodyLabel, $bodyValue])
-                                <div class="field" style="margin-bottom:0;">
-                                    <label>{{ $bodyLabel }}</label>
-                                    <div class="field-value">{{ $bodyValue }}</div>
-                                </div>
-                            @endforeach
                         </div>
                     </div>
                 @endif
