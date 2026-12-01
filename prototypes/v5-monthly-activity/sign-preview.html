@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตัวอย่างท้ายรายงาน ตรวจถูกต้อง</title>
+<style>
+  :root{--n900:#12262C;--n700:#3F5760;--n300:#B9CBD2;--n200:#D9E4E8;--bg:#F1F6F7;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',system-ui,sans-serif;color:var(--n900);font-size:15px;line-height:24px;}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:28px;}
+  h1{margin:0;font-size:22px;}
+  .sub{color:var(--n700);margin:4px 0 0;}
+  .label{font-weight:800;color:#115C69;margin-bottom:8px;}
+  /* กระดาษ A4 แนวนอน (สัดส่วน 297:210) */
+  .paper{background:#fff;border:1px solid var(--n300);box-shadow:0 4px 18px rgba(18,38,44,.12);aspect-ratio:297/210;width:100%;padding:3.4% 3.4% 3.4%;position:relative;overflow:hidden;}
+  .paper .case{border:1px solid var(--n200);border-radius:12px;padding:14px 16px;color:var(--n700);font-size:13px;}
+  .paper .case b{color:var(--n900);}
+  .sign-block-right{position:absolute;left:3.4%;right:3.4%;bottom:5%;display:flex;flex-direction:row;justify-content:space-between;align-items:flex-end;gap:24px;padding-top:14px;border-top:1px solid var(--n200);font-size:13px;}
+  .memo{flex:1;min-width:0;}
+  .memo .line{border-bottom:1px solid var(--n300);height:20px;width:220px;max-width:100%;}
+  .approve{margin-left:auto;width:300px;max-width:100%;text-align:center;line-height:22px;}
+  .ap-title{font-weight:700;}
+  .ap-space{height:52px;}
+  .ap-rank,.ap-name{font-weight:600;}
+  .note{background:#fff;border:1px dashed var(--n300);border-radius:14px;padding:12px 16px;color:var(--n700);font-size:14px;}
+  @media (max-width:640px){.sign-block-right{flex-direction:column;align-items:stretch;position:static;margin-top:16px;}.approve{margin-left:0;width:auto;}.paper{aspect-ratio:auto;min-height:420px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>ตัวอย่างท้ายรายงานประจำเดือน — "ตรวจถูกต้อง"</h1>
+    <p class="sub">แสดงเป็นกระดาษ A4 แนวนอน (หน้าสุดท้าย) · เป็นตัวอย่างหน้าตา ยังไม่ใช่ข้อมูลจริง</p>
+  </div>
+
+  <div>
+    <div class="label">แบบที่ 1 — ตามที่ตั้งไว้ตอนนี้ (ยศ + ชื่อ ไม่มีบรรทัดที่ 3)</div>
+    <div class="paper">
+      <div class="case"><b>20  ผู้ป่วยตัวอย่าง</b> · ส่งต่อเมื่อ 20/10/2569 · เยี่ยม/โทรในเดือนนี้ 1 ครั้ง (ล่าสุด 21/11/2569)<br>… (รายการเคสสุดท้ายของรายงาน) …</div>
+      <div class="sign-block-right">
+        <div class="memo">
+          <div>ที่ .......................................</div>
+          <div class="line" style="margin-top:20px;"></div>
+        </div>
+        <div class="approve">
+          <div class="ap-title">ตรวจถูกต้อง</div>
+          <div class="ap-space"></div>
+          <div class="ap-rank">ร.อ.หญิง</div>
+          <div class="ap-name">(กัลยาณี หนูตะเภา)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">แบบที่ 2 — มีบรรทัดที่ 3 (ตัวอย่างข้อความ "ตำแหน่ง" ใส่เพื่อดูหน้าตาเท่านั้น)</div>
+    <div class="paper">
+      <div class="case"><b>20  ผู้ป่วยตัวอย่าง</b> · ส่งต่อเมื่อ 20/10/2569 · เยี่ยม/โทรในเดือนนี้ 1 ครั้ง (ล่าสุด 21/11/2569)<br>… (รายการเคสสุดท้ายของรายงาน) …</div>
+      <div class="sign-block-right">
+        <div class="memo">
+          <div>ที่ .......................................</div>
+          <div class="line" style="margin-top:20px;"></div>
+        </div>
+        <div class="approve">
+          <div class="ap-title">ตรวจถูกต้อง</div>
+          <div class="ap-space"></div>
+          <div class="ap-rank">ร.อ.หญิง</div>
+          <div class="ap-name">(กัลยาณี หนูตะเภา)</div>
+          <div class="ap-pos">[บรรทัดที่ 3 — เช่น ตำแหน่ง]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>ที่ว่างเซ็นชื่อ</b> เหนือชื่อ สูงราว 2 เซนติเมตร · <b>ชื่อ</b> อยู่ในวงเล็บ · บรรทัดที่ 3 ไม่แสดงถ้าไม่ได้ตั้งค่า · บล็อกนี้จัดชิดขวา ส่วน "ที่ ......" อยู่ซ้ายเหมือนเดิม
+  </div>
+</div>
+</body>
+</html>
