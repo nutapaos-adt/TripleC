@@ -92,23 +92,24 @@
                     </div>
                 @endif
                 @php
-                    // แสดงเฉพาะค่าที่มีจริง คั่นด้วย " · " และตั้งชื่อหัวข้อตามที่มี (เช่น โทรติดตามที่ไม่ได้ชั่งน้ำหนัก จะขึ้นเฉพาะ ADL ไม่ใช่ "น้ำหนัก / ส่วนสูง / ADL" ที่มี · นำหน้า)
-                    $bodyParts = array_values(array_filter([
-                        $record->weight_kg ? 'น้ำหนัก '.$record->weight_kg.' กก.' : null,
-                        $record->height_cm ? 'ส่วนสูง '.$record->height_cm.' ซม.' : null,
-                        $record->bmi() ? 'BMI '.$record->bmi().' ('.$record->bmiCategory().')' : null,
-                        $record->adlTotal() !== null ? 'ADL '.$record->adlTotal().'/8' : null,
-                    ]));
-                    $bodyLabels = array_values(array_filter([
-                        $record->weight_kg ? 'น้ำหนัก' : null,
-                        $record->height_cm ? 'ส่วนสูง' : null,
-                        $record->adlTotal() !== null ? 'ADL' : null,
+                    // น้ำหนัก / ส่วนสูง / BMI / ADL แยกช่องของใครของมัน — แสดงเฉพาะที่มีค่า (โทรติดตามมักมีแค่ ADL)
+                    $bodyFields = array_values(array_filter([
+                        $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
+                        $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
+                        $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
+                        $record->adlTotal() !== null ? ['ADL', $record->adlTotal().' / 8'] : null,
                     ]));
                 @endphp
-                @if ($bodyParts !== [])
+                @if ($bodyFields !== [])
                     <div class="field full">
-                        <label>{{ implode(' / ', $bodyLabels) }}</label>
-                        <div class="field-value">{{ implode(' · ', $bodyParts) }}</div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,220px));gap:var(--space-4);">
+                            @foreach ($bodyFields as [$bodyLabel, $bodyValue])
+                                <div class="field" style="margin-bottom:0;">
+                                    <label>{{ $bodyLabel }}</label>
+                                    <div class="field-value">{{ $bodyValue }}</div>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
                 <div class="field full">
