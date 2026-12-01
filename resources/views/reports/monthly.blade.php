@@ -70,7 +70,7 @@
             .report-sec2 .chip { font-size: 11px !important; padding: 0 8px !important; }
             /* ส่วน 6: ถ้ามีภาพส่วน 5 ให้เริ่มหน้าใหม่ (ไม่ให้หัวข้อ 6.1 ค้างท้ายหน้าภาพ) และหัวข้อไม่ถูกตัดแยกจากการ์ดแรก */
             .report-long.after-photos { break-before: page; page-break-before: always; }
-            .report-long > .card-head, .sec6-title { break-after: avoid; page-break-after: avoid; }
+            .report-long > .card-head, .sec6-title, .sec6-note { break-after: avoid; page-break-after: avoid; }
             /* ท้ายรายงาน: "ตรวจถูกต้อง" จัดชิดขวา ไม่ถูกตัดแยกหน้า */
             .sign-block-right { break-inside: avoid; page-break-inside: avoid; flex-direction: row !important; align-items: flex-end !important; }
             .report-sec3 table td, .report-sec3 table th, .report-sec4 table td, .report-sec4 table th { padding: 4px 6px !important; font-size: 11.5px !important; line-height: 15px !important; }
@@ -593,7 +593,7 @@
                     @endforelse
 
                     <div class="sec6-title" style="margin-top:var(--space-6);">6.2 เยี่ยมติดตามต่อเนื่อง <span class="caption">({{ count($report['continuing_log']) }} ราย)</span></div>
-                    <p class="caption" style="margin:0 0 var(--space-3);">ผู้ป่วยที่ได้รับการส่งต่อในเดือนก่อนหน้า แต่ได้รับการเยี่ยมหรือโทรติดตามในเดือน {{ $monthLabel }} ประกอบด้วยผู้ป่วยที่ได้รับการเยี่ยมครั้งแรกในเดือนนี้ และผู้ป่วยที่ได้รับการเยี่ยมครั้งที่ 2 เป็นต้นไป ทั้งนี้ แสดงผลการเยี่ยมหรือโทรติดตามทุกครั้งที่บันทึกไว้ในเดือนนี้ และสอดคล้องกับตัวเลข "เยี่ยมต่อเนื่อง" ของจำนวนเยี่ยมจริงในตารางส่วนที่ 1</p>
+                    <p class="caption sec6-note" style="margin:0 0 var(--space-3);">ผู้ป่วยที่ได้รับการส่งต่อในเดือนก่อนหน้า แต่ได้รับการเยี่ยมหรือโทรติดตามในเดือน {{ $monthLabel }} ประกอบด้วยผู้ป่วยที่ได้รับการเยี่ยมครั้งแรกในเดือนนี้ และผู้ป่วยที่ได้รับการเยี่ยมครั้งที่ 2 เป็นต้นไป ทั้งนี้ แสดงผลการเยี่ยมหรือโทรติดตามทุกครั้งที่บันทึกไว้ในเดือนนี้ และสอดคล้องกับตัวเลข "เยี่ยมต่อเนื่อง" ของจำนวนเยี่ยมจริงในตารางส่วนที่ 1</p>
                     @forelse ($report['continuing_log'] as $row)
                         @include('reports.partials.case-card', ['row' => $row, 'n' => $loop->iteration])
                     @empty
