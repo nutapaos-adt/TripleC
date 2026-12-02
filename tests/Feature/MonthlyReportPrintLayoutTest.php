@@ -48,6 +48,18 @@ class MonthlyReportPrintLayoutTest extends TestCase
         $this->reportPage()->assertDontSee('ap-pos', false)->assertDontSee('วันที่ :');
     }
 
+    public function test_photos_belong_to_their_own_month_and_a_new_month_starts_empty(): void
+    {
+        // ส่วน 1-6 แสดงเมื่อเดือนนั้นมีใบส่งต่ออย่างน้อย 1 ใบ — ให้เดือน ต.ค. มีด้วย (เดือน พ.ย. มีจาก setUp)
+        $octReferral = Referral::first()->replicate();
+        $octReferral->forceFill(['created_at' => '2026-10-05 09:00'])->save();
+        MonthlyReportPhoto::create(['report_month' => '2026-10-01', 'caption' => 'ภาพเดือนตุลาคม', 'file_path' => 'monthly-report-photos/oct.png', 'uploaded_by' => $this->team->id]);
+
+        $this->actingAs($this->team)->get(route('reports.monthly', ['month' => '2026-10']))->assertOk()->assertSee('ภาพเดือนตุลาคม');
+        $this->actingAs($this->team)->get(route('reports.monthly', ['month' => '2026-11']))->assertOk()
+            ->assertDontSee('ภาพเดือนตุลาคม')->assertSee('ยังไม่มีภาพการปฏิบัติงานสำหรับเดือนนี้');
+    }
+
     public function test_section_six_starts_a_new_printed_page_only_when_there_are_photos(): void
     {
         $this->reportPage()->assertDontSee('report-long after-photos', false);
