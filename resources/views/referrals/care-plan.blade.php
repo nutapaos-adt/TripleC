@@ -19,6 +19,8 @@
     @endif
 
     {{-- ผู้ป่วยคนเดียวกันมีใบส่งต่อเดิมที่ยังไม่ปิด (เช่น Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — พยาบาลเลือกเองว่ารวมหรือแยก ระบบไม่เดาให้ --}}
+    {{-- กันหน้า error ถ้า controller บนเซิร์ฟเวอร์ยังเป็นรุ่นเก่า (ยังไม่ส่งตัวแปรนี้มา) --}}
+    @php $openSiblings = $openSiblings ?? collect(); @endphp
     @if (! $referral->isConfirmed() && $openSiblings->isNotEmpty())
         <div class="card" style="border-color:var(--color-warning);">
             <div class="card-head">

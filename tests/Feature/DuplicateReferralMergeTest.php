@@ -105,6 +105,20 @@ class DuplicateReferralMergeTest extends TestCase
             ->assertSee('data-slug="palliative-care"', false);
     }
 
+    public function test_confirming_a_palliative_case_with_group_4_works_with_the_seeded_rules_even_without_a_pps_score(): void
+    {
+        $this->seed(\Database\Seeders\CaseTypeSeeder::class);
+        $palliative = CaseType::where('slug', 'palliative-care')->firstOrFail();
+        $referral = $this->referral($this->patient(), ['case_type_id' => $palliative->id, 'severity_group' => 'red']);
+
+        $this->actingAs($this->nurse())->post(route('referrals.care-plan.confirm', $referral), $this->confirmPayload([
+            'case_type_id' => $palliative->id, 'severity_group' => 'palliative', 'initial_pps_score' => '',
+        ]))->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('palliative', $referral->fresh()->severity_group);
+        $this->assertSame(1, $referral->fresh()->followUpPlans()->count());
+    }
+
     public function test_confirming_without_choosing_is_refused_so_the_nurse_always_decides(): void
     {
         $patient = $this->patient();
