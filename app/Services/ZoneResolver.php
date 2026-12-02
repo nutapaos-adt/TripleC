@@ -42,7 +42,8 @@ class ZoneResolver
         }
 
         $subLabel = trim((string) $subDistrict);
-        $matching = array_values(array_filter($rules, fn (array $r) => $this->normalizePlace($r['sub_district'], 'ตำบล') === $normSub));
+        // ตรงกับชื่อตำบลเต็ม หรือชื่อย่อที่หอใช้ (sub_district_aliases เช่น "นว.ออก" = นครสวรรค์ออก)
+        $matching = array_values(array_filter($rules, fn (array $r) => $this->nameMatches($r, $normSub)));
 
         if ($matching === []) {
             return ['zone' => Patient::ZONE_OUT_AREA, 'reason' => 'ตำบล "'.$subLabel.'" ไม่อยู่ในเขตรับผิดชอบ (ตรวจการสะกดอีกครั้งถ้าคิดว่าอยู่ในเขต)'];
@@ -115,7 +116,7 @@ class ZoneResolver
         $rules = [];
 
         foreach ((array) config('catchment.in_area_sub_districts', []) as $name) {
-            $rules[] = ['sub_district' => (string) $name, 'district' => $this->listOf(config('catchment.in_area_districts')), 'province' => $this->listOf(config('catchment.in_area_provinces')), 'moo' => null];
+            $rules[] = ['sub_district' => (string) $name, 'district' => $this->listOf(config('catchment.in_area_districts')), 'province' => $this->listOf(config('catchment.in_area_provinces')), 'moo' => null, 'aliases' => []];
         }
 
         foreach ((array) config('catchment.in_area_rules', []) as $rule) {
@@ -125,10 +126,23 @@ class ZoneResolver
                 'district' => $this->listOf($rule['district'] ?? null),
                 'province' => $this->listOf($rule['province'] ?? null),
                 'moo' => $moo === null ? null : array_values(array_map('intval', (array) $moo)),
+                'aliases' => $this->listOf($rule['sub_district_aliases'] ?? null) ?? [],
             ];
         }
 
         return array_values(array_filter($rules, fn (array $r) => trim($r['sub_district']) !== ''));
+    }
+
+    /** ชื่อตำบลที่กรอกมา (ทำให้เป็นรูปมาตรฐานแล้ว) ตรงกับชื่อเต็มหรือชื่อย่อของกฎนี้หรือไม่ */
+    private function nameMatches(array $rule, string $normSub): bool
+    {
+        foreach ([$rule['sub_district'], ...($rule['aliases'] ?? [])] as $name) {
+            if ($this->normalizePlace((string) $name, 'ตำบล') === $normSub) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<int, string>|null */

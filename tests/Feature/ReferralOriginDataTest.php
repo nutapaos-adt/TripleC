@@ -36,6 +36,21 @@ class ReferralOriginDataTest extends TestCase
         ]]]);
     }
 
+    public function test_an_abbreviated_sub_district_name_from_the_ward_is_accepted_via_aliases(): void
+    {
+        config(['catchment.in_area_rules' => [[
+            'sub_district' => 'นครสวรรค์ออก', 'sub_district_aliases' => ['นว.ออก', 'นวออก'],
+            'district' => ['เมือง', 'เมืองนครสวรรค์'], 'province' => 'นครสวรรค์', 'moo' => [1, 2],
+        ]]]);
+        $resolver = app(ZoneResolver::class);
+
+        $this->assertSame('in_area', $resolver->resolve('นว.ออก', 'เมือง', 'นครสวรรค์', '75/2 ม.1'));
+        $this->assertSame('in_area', $resolver->resolve('ต.นว. ออก', 'อ.เมือง', 'จ.นครสวรรค์', 'หมู่ 2'));
+        $this->assertSame('in_area', $resolver->resolve('นวออก', null, null, 'ม.1'));
+        $this->assertSame('out_area', $resolver->resolve('นว.ออก', 'เมือง', 'นครสวรรค์', 'ม.5')); // ย่อได้ แต่หมู่นอกเขตยังเป็นนอกเขต
+        $this->assertSame('out_area', $resolver->resolve('นว.ตก', 'เมือง', 'นครสวรรค์', 'ม.1'));
+    }
+
     public function test_the_real_catchment_is_only_moo_1_and_2_of_nakhon_sawan_ok_not_the_whole_sub_district(): void
     {
         $this->realCatchment();
