@@ -70,7 +70,7 @@
                 @php
                     // แถวข้อมูลสั้นๆ: PPS / น้ำหนัก / ส่วนสูง / BMI / ADL — ช่องขนาดเท่ากัน เรียงในแถวเดียว (แสดงเฉพาะที่มีค่า)
                     $factFields = array_values(array_filter([
-                        $plan->referral->severity_group === \App\Models\Referral::SEVERITY_PALLIATIVE ? ['PPS Score', $record->pps_score ?? '—'] : null,
+                        $plan->referral->isPalliative() ? ['PPS Score', $record->pps_score ?? '—'] : null,
                         $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
                         $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
                         $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
@@ -131,6 +131,65 @@
                 @if ($prevAdlRecord)
                     <div class="field full">
                         <div class="caption">ADL เทียบครั้งก่อน (เยี่ยม/โทรเมื่อ {{ \App\Support\ThaiDate::date($prevAdlRecord->visited_at) }}): {{ $prevAdlRecord->adlTotal() }} → {{ $record->adlTotal() }} คะแนน · <strong>{{ \App\Support\BarthelAdl::compare($record->adlTotal(), $prevAdlRecord->adlTotal()) }}</strong></div>
+                    </div>
+                @endif
+                @php
+                    // ผลประเมิน Palliative (คุณภาพชีวิต/ESAS/2Q/INHOMESSS ...) พร้อมเทียบกับครั้งก่อนที่ประเมินไว้
+                    $pal = $record->palliative_assessment ?? [];
+                    $prevPalRecord = $pal
+                        ? $plan->referral->followUpPlans->where('plan_number', '<', $plan->plan_number)->sortByDesc('plan_number')
+                            ->map(fn ($p) => $p->record)->filter(fn ($r) => $r && ! empty($r->palliative_assessment))->first()
+                        : null;
+                    $prevPal = $prevPalRecord?->palliative_assessment ?? [];
+                    $arrow = fn ($now, $before) => $before === null ? '' : ($now > $before ? ' ↑' : ($now < $before ? ' ↓' : ' ='));
+                @endphp
+                @if ($pal)
+                    <div class="field full">
+                        <label>ผลประเมิน Palliative Care</label>
+                        <div class="field-value">
+                            @if (isset($pal['qol']))
+                                <div style="margin-bottom:6px;"><strong>คุณภาพชีวิต</strong> {{ $pal['qol'] }} / {{ \App\Support\PalliativeAssessment::QOL_MAX }} · {{ \App\Support\PalliativeAssessment::qolLevel($pal['qol']) }}@if (isset($prevPal['qol'])) <span class="caption">(ครั้งก่อน {{ $prevPal['qol'] }}{{ $arrow($pal['qol'], $prevPal['qol']) }})</span>@endif</div>
+                            @endif
+                            @if (! empty($pal['esas']))
+                                <div style="margin-bottom:6px;">
+                                    <strong>ESAS</strong>
+                                    @foreach (\App\Support\PalliativeAssessment::ESAS as $key => $label)
+                                        @if (isset($pal['esas'][$key]))
+                                            <span style="margin-right:10px;white-space:nowrap;">{{ $label }}@if ($key === 'other' && ! empty($pal['esas_other_text'])) ({{ $pal['esas_other_text'] }})@endif <strong>{{ $pal['esas'][$key] }}</strong>@if (isset($prevPal['esas'][$key])) <span class="caption">ก่อน {{ $prevPal['esas'][$key] }}{{ $arrow($pal['esas'][$key], $prevPal['esas'][$key]) }}</span>@endif</span>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if (! empty($pal['dep']))
+                                <div style="margin-bottom:6px;"><strong>ซึมเศร้า 2Q</strong>
+                                    @foreach (\App\Support\PalliativeAssessment::DEPRESSION_QUESTIONS as $key => $text)
+                                        @if (isset($pal['dep'][$key]))<span style="margin-right:10px;">ข้อ {{ $loop->iteration }}: {{ $pal['dep'][$key] ? 'มี' : 'ไม่มี' }}</span>@endif
+                                    @endforeach
+                                    @if (\App\Support\PalliativeAssessment::depressionPositive($pal['dep']))
+                                        <span class="chip chip-warning">ตอบ "มี" — ประเมิน 9Q ต่อ หรือส่งปรึกษาเครือข่าย</span>
+                                    @endif
+                                </div>
+                            @endif
+                            @if (! empty($pal['inh']))
+                                <div style="margin-bottom:6px;"><strong>INHOMESSS</strong>
+                                    @foreach (\App\Support\PalliativeAssessment::INHOMESSS as $key => [$letter, $title, $max])
+                                        @if (isset($pal['inh'][$key]))<span style="margin-right:10px;white-space:nowrap;">{{ $title }} <strong>{{ $pal['inh'][$key] }}/{{ $max }}</strong></span>@endif
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if (isset($pal['waist_cm']) || isset($pal['dtx']))
+                                <div style="margin-bottom:6px;">
+                                    @if (isset($pal['waist_cm']))<span style="margin-right:12px;"><strong>รอบเอว</strong> {{ $pal['waist_cm'] }} ซม.</span>@endif
+                                    @if (isset($pal['dtx']))<span><strong>DTX</strong> {{ $pal['dtx'] }} mg%</span>@endif
+                                </div>
+                            @endif
+                            @foreach (['complications' => 'โรคแทรกซ้อน', 'spiritual' => 'Spiritual', 'expectations' => 'ความคาดหวังของผู้ป่วย/ญาติ'] as $key => $label)
+                                @if (! empty($pal[$key]))<div style="margin-bottom:4px;"><strong>{{ $label }}</strong> {{ $pal[$key] }}</div>@endif
+                            @endforeach
+                        </div>
+                        @if ($prevPalRecord)
+                            <div class="caption" style="margin-top:4px;">เทียบกับครั้งก่อน (เยี่ยม/โทรเมื่อ {{ \App\Support\ThaiDate::date($prevPalRecord->visited_at) }}) — ↑ เพิ่มขึ้น ↓ ลดลง = เท่าเดิม</div>
+                        @endif
                     </div>
                 @endif
                 <div class="field full">

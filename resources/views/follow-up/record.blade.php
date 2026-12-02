@@ -7,6 +7,9 @@
         $hadTkaUka = $referral->isTkaUkaCase();
         $isPalliative = $referral->caseType?->slug === 'palliative-care';
         $isRedSeverity = $referral->severity_group === \App\Models\Referral::SEVERITY_RED;
+        $palForm = $referral->isPalliative();
+        // ADL บาร์เธล 10 ข้อ: กลุ่ม 3 บ้านสีแดง และเคส Palliative (ใช้แบบเดียวกัน)
+        $adlApplies = $isRedSeverity || $palForm;
     @endphp
 
     <div class="page-head">
@@ -245,8 +248,75 @@
                     <span class="hint">Palliative Performance Scale — 100 = ปกติดี, 0 = เสียชีวิต</span>
                 </div>
 
-                <div class="field" id="adlField" @if(!$isRedSeverity) hidden @endif>
-                    <span class="hint-note">แสดงเฉพาะผู้ป่วยกลุ่ม 3 — บ้านสีแดง (ช่วยเหลือตนเองไม่ได้เลย) · ใช้ทั้งลงพื้นที่เยี่ยมและโทรติดตาม</span>
+                @if ($palForm)
+                    @php
+                        $pal = fn ($path) => old('pal.'.$path);
+                    @endphp
+                    <div class="field" id="palField">
+                        <span class="hint-note">แสดงเฉพาะเคส Palliative Care — ตามแบบประเมิน PPS/คุณภาพชีวิต/ESAS และแบบบันทึก INHOMESSS ของ CUP.เมือง · ช่องที่ยังไม่ได้ประเมินเว้นว่างได้</span>
+                        <p class="caption" id="ppsFrequency" style="margin:0 0 12px;"></p>
+
+                        <label for="pal_qol">คุณภาพชีวิต — คะแนนรวม ({{ \App\Support\PalliativeAssessment::QOL_MIN }}–{{ \App\Support\PalliativeAssessment::QOL_MAX }})</label>
+                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+                            <input type="number" id="pal_qol" name="pal[qol]" min="{{ \App\Support\PalliativeAssessment::QOL_MIN }}" max="{{ \App\Support\PalliativeAssessment::QOL_MAX }}" value="{{ $pal('qol') }}" style="width:120px;" placeholder="26–130">
+                            <strong id="palQolLevel"></strong>
+                        </div>
+
+                        <label>ESAS — ความรุนแรงของอาการ 0–10 (0 = ไม่มีอาการ, 10 = รุนแรงที่สุด)</label>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-bottom:6px;">
+                            @foreach (\App\Support\PalliativeAssessment::ESAS as $key => $label)
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <span style="flex:1;font-size:14px;">{{ $label }}</span>
+                                    <input type="number" min="0" max="10" name="pal[esas][{{ $key }}]" value="{{ $pal('esas.'.$key) }}" style="width:70px;">
+                                    <span class="caption" style="min-width:32px;">/ 10</span>
+                                </div>
+                            @endforeach
+                        </div>
+                        <input type="text" name="pal[esas_other_text]" value="{{ $pal('esas_other_text') }}" maxlength="255" placeholder="ปัญหาอื่นๆ ที่พบ (ระบุ)" style="margin-bottom:16px;">
+
+                        <label>ประเมินภาวะซึมเศร้า 2 คำถาม (2Q) — ใน 2 สัปดาห์ที่ผ่านมารวมวันนี้</label>
+                        @foreach (\App\Support\PalliativeAssessment::DEPRESSION_QUESTIONS as $key => $text)
+                            <div style="display:flex;align-items:center;gap:12px;padding:4px 0;">
+                                <span style="flex:1;font-size:14px;">{{ $text }}</span>
+                                <label class="choice-opt"><input type="radio" class="pal-dep" name="pal[dep][{{ $key }}]" value="1" @checked((string) $pal('dep.'.$key) === '1')> มี</label>
+                                <label class="choice-opt"><input type="radio" class="pal-dep" name="pal[dep][{{ $key }}]" value="0" @checked((string) $pal('dep.'.$key) === '0')> ไม่มี</label>
+                            </div>
+                        @endforeach
+                        <p class="hint-note" id="palDepNote" style="display:none;margin:6px 0 0;">ตอบ "มี" 1 ข้อขึ้นไป — ให้ประเมิน 9Q ต่อ หรือส่งต่อปรึกษาเครือข่ายเพื่อช่วยในการดูแลผู้ป่วยหรือญาติ</p>
+
+                        <label style="margin-top:16px;display:block;">INHOMESSS — ประเมินรอบด้าน (คะแนนเต็มตามแบบฟอร์ม)</label>
+                        @foreach (\App\Support\PalliativeAssessment::INHOMESSS as $key => [$letter, $title, $max])
+                            <div style="display:flex;align-items:center;gap:8px;padding:3px 0;max-width:560px;">
+                                <span style="flex:1;font-size:14px;">@if ($letter)<strong>{{ $letter }}</strong> · @endif{{ $title }}</span>
+                                <input type="number" min="0" max="{{ $max }}" name="pal[inh][{{ $key }}]" value="{{ $pal('inh.'.$key) }}" style="width:70px;">
+                                <span class="caption" style="min-width:32px;">/ {{ $max }}</span>
+                            </div>
+                        @endforeach
+                        <p class="hint" style="margin:4px 0 0;">ข้อ I (Immobility ADL) ใช้แบบประเมิน ADL ด้านล่าง · ข้อซึมเศร้าของผู้ป่วยใช้ผล 2Q ด้านบน · น้ำหนัก ส่วนสูง BP PR RR T O2 sat ใช้ช่องตรวจร่างกายด้านบน</p>
+
+                        <div id="palExamExtra"><div class="grid-row" style="grid-template-columns:repeat(2,1fr);margin-top:12px;">
+                            <div class="mini-field">
+                                <label for="pal_waist">รอบเอว</label>
+                                <input type="number" step="0.1" id="pal_waist" name="pal[waist_cm]" value="{{ $pal('waist_cm') }}">
+                                <span class="unit">ซม.</span>
+                            </div>
+                            <div class="mini-field">
+                                <label for="pal_dtx">DTX</label>
+                                <input type="number" id="pal_dtx" name="pal[dtx]" value="{{ $pal('dtx') }}">
+                                <span class="unit">mg%</span>
+                            </div>
+                        </div></div>
+
+                        <label for="pal_complications" style="margin-top:16px;display:block;">โรคแทรกซ้อน (เขียนชื่อโรค)</label>
+                        <input type="text" id="pal_complications" name="pal[complications]" value="{{ $pal('complications') }}" maxlength="500">
+                        <label for="pal_spiritual" style="margin-top:12px;display:block;">Spiritual — ความเชื่อของผู้ป่วย (บอกความประสงค์ที่ต้องการ)</label>
+                        <input type="text" id="pal_spiritual" name="pal[spiritual]" value="{{ $pal('spiritual') }}" maxlength="500">
+                        <label for="pal_expectations" style="margin-top:12px;display:block;">ความคาดหวังของผู้ป่วย/ญาติ</label>
+                        <input type="text" id="pal_expectations" name="pal[expectations]" value="{{ $pal('expectations') }}" maxlength="500">
+                    </div>
+                @endif
+                <div class="field" id="adlField" @if(!$adlApplies) hidden @endif>
+                    <span class="hint-note">แสดงเฉพาะผู้ป่วยกลุ่ม 3 — บ้านสีแดง (ช่วยเหลือตนเองไม่ได้เลย) และเคส Palliative · ใช้ทั้งลงพื้นที่เยี่ยมและโทรติดตาม</span>
                     <label>แบบประเมินกิจวัตรประจำวัน ดัชนีบาร์เธล เอดีแอล (Barthel ADL) 10 ข้อ</label>
                     @error('adl')<p class="error-text" style="display:block;">{{ $message }}</p>@enderror
                     @foreach (\App\Support\BarthelAdl::ITEMS as $n => $item)
@@ -254,7 +324,7 @@
                             <legend style="font-weight:700;font-size:13px;padding:0 6px;">({{ $n }}) {{ $item['title'] }}</legend>
                             @foreach ($item['options'] as $score => $text)
                                 <label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-weight:400;cursor:pointer;">
-                                    <input type="radio" name="adl[{{ $n }}]" value="{{ $score }}" class="adl-radio" data-item="{{ $n }}" @checked((string) old('adl.'.$n) === (string) $score) @disabled(! $isRedSeverity) style="width:auto;margin-top:4px;flex:none;">
+                                    <input type="radio" name="adl[{{ $n }}]" value="{{ $score }}" class="adl-radio" data-item="{{ $n }}" @checked((string) old('adl.'.$n) === (string) $score) @disabled(! $adlApplies) style="width:auto;margin-top:4px;flex:none;">
                                     <span><strong>{{ $score }}</strong> · {{ $text }}</span>
                                 </label>
                             @endforeach
@@ -302,7 +372,7 @@
             function syncMethod() {
                 var isVisit = document.getElementById('methodVisit').checked;
                 var display = isVisit ? '' : 'none';
-                ['examAppearanceField', 'examVsField', 'examBmiField', 'examPhotoField'].forEach(function (id) {
+                ['examAppearanceField', 'examVsField', 'examBmiField', 'examPhotoField', 'palExamExtra'].forEach(function (id) {
                     var el = document.getElementById(id);
                     if (el) el.style.display = display;
                 });
@@ -364,6 +434,37 @@
             adlRadios.forEach(function (el) { el.addEventListener('change', syncAdl); });
             syncAdl();
 
+            var palField = document.getElementById('palField');
+            if (palField) {
+                var ppsRangeEl = document.getElementById('pps_number');
+                function syncPalPps() {
+                    var el = document.getElementById('ppsFrequency');
+                    var v = parseInt(ppsRangeEl.value, 10);
+                    if (isNaN(v)) { el.textContent = 'กรอก PPS Score ด้านบนเพื่อดูเกณฑ์การเยี่ยมครั้งถัดไป'; return; }
+                    el.textContent = 'เกณฑ์เยี่ยมตาม PPS ' + v + '%: ' + (v >= 40 ? 'เยี่ยมทุก 1 เดือน' : (v >= 30 ? 'เยี่ยมทุก 1 สัปดาห์ จำนวน 3 ครั้ง ถ้าอาการคงที่เยี่ยมทุกเดือน' : 'เยี่ยมทุก 1 สัปดาห์'));
+                }
+                ppsRangeEl.addEventListener('input', syncPalPps);
+                document.getElementById('pps_range').addEventListener('input', syncPalPps);
+                syncPalPps();
+
+                var qolEl = document.getElementById('pal_qol');
+                function syncQol() {
+                    var v = parseInt(qolEl.value, 10), t = '';
+                    if (! isNaN(v) && v >= 26 && v <= 130) { t = v <= 60 ? 'คุณภาพชีวิตไม่ดี' : (v <= 95 ? 'คุณภาพชีวิตปานกลาง' : 'คุณภาพชีวิตดี'); }
+                    document.getElementById('palQolLevel').textContent = t;
+                }
+                qolEl.addEventListener('input', syncQol);
+                syncQol();
+
+                var depEls = document.querySelectorAll('.pal-dep');
+                function syncDep() {
+                    var yes = false;
+                    depEls.forEach(function (el) { if (el.checked && el.value === '1') yes = true; });
+                    document.getElementById('palDepNote').style.display = yes ? 'block' : 'none';
+                }
+                depEls.forEach(function (el) { el.addEventListener('change', syncDep); });
+                syncDep();
+            }
             var ppsRange = document.getElementById('pps_range');
             var ppsNumber = document.getElementById('pps_number');
             var ppsValue = document.getElementById('ppsValue');

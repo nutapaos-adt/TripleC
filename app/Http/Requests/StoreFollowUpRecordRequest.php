@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\BarthelAdl;
+use App\Support\PalliativeAssessment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -21,8 +22,30 @@ class StoreFollowUpRecordRequest extends FormRequest
             $adlRules['adl.'.$n] = ['nullable', 'integer', 'min:0', 'max:'.BarthelAdl::itemMax($n)];
         }
 
+        // แบบประเมิน Palliative Care (บันทึกเฉพาะเคส Palliative — ดู FollowUpController::storeRecord)
+        $palRules = [
+            'pal' => ['nullable', 'array'],
+            'pal.qol' => ['nullable', 'integer', 'min:'.PalliativeAssessment::QOL_MIN, 'max:'.PalliativeAssessment::QOL_MAX],
+            'pal.esas_other_text' => ['nullable', 'string', 'max:255'],
+            'pal.waist_cm' => ['nullable', 'numeric', 'min:0', 'max:300'],
+            'pal.dtx' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'pal.complications' => ['nullable', 'string', 'max:500'],
+            'pal.spiritual' => ['nullable', 'string', 'max:500'],
+            'pal.expectations' => ['nullable', 'string', 'max:500'],
+        ];
+        foreach (array_keys(PalliativeAssessment::ESAS) as $key) {
+            $palRules['pal.esas.'.$key] = ['nullable', 'integer', 'min:0', 'max:10'];
+        }
+        foreach (array_keys(PalliativeAssessment::DEPRESSION_QUESTIONS) as $key) {
+            $palRules['pal.dep.'.$key] = ['nullable', 'in:0,1'];
+        }
+        foreach (array_keys(PalliativeAssessment::INHOMESSS) as $key) {
+            $palRules['pal.inh.'.$key] = ['nullable', 'integer', 'min:0', 'max:'.PalliativeAssessment::inhomesssMax($key)];
+        }
+
         return [
             ...$adlRules,
+            ...$palRules,
             'method' => ['required', 'in:home_visit,phone_call'],
             'visited_at' => ['nullable', 'date'],
             'pps_score' => ['nullable', 'integer', 'min:0', 'max:100'],

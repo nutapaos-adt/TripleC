@@ -136,6 +136,9 @@ class FollowUpController extends Controller
                 ? collect(range(1, BarthelAdl::ITEM_COUNT))->map(fn ($n) => (int) $adlInput[$n])->all()
                 : null;
 
+            // แบบประเมิน Palliative Care — เก็บเฉพาะเคส Palliative (ไม่ใส่คีย์เลยถ้าไม่ใช่ เพื่อไม่แตะคอลัมน์ใหม่กับเคสอื่น)
+            $palliative = $plan->referral->isPalliative() ? $this->palliativeAssessment($data['pal'] ?? [], $isVisit) : null;
+
             $photoPaths = [];
             foreach ($request->file('visit_photos', []) as $photo) {
                 $photoPaths[] = $photo->store('follow-up-photos', 'local');
@@ -154,6 +157,7 @@ class FollowUpController extends Controller
                 'height_cm' => $isVisit ? ($data['height_cm'] ?? null) : null,
                 'tka_assessment' => $tkaAssessment ?: null,
                 'adl_scores' => $adlScores,
+                ...($palliative ? ['palliative_assessment' => $palliative] : []),
                 'photo_paths' => $photoPaths ?: null,
             ]);
 
@@ -178,6 +182,29 @@ class FollowUpController extends Controller
         return redirect()
             ->route('follow-up-plans.review', $plan)
             ->with('status', $message);
+    }
+
+    /**
+     * จัดรูปแบบผลประเมิน Palliative ที่กรอกมา — ตัดช่องว่างทิ้ง, รอบเอว/DTX เก็บเฉพาะตอนลงเยี่ยมจริง (วัดทางโทรศัพท์ไม่ได้)
+     */
+    private function palliativeAssessment(array $pal, bool $isVisit): ?array
+    {
+        $filled = fn ($value) => $value !== null && $value !== '';
+
+        $assessment = array_filter([
+            'qol' => $filled($pal['qol'] ?? null) ? (int) $pal['qol'] : null,
+            'esas' => collect($pal['esas'] ?? [])->filter($filled)->map(fn ($v) => (int) $v)->all(),
+            'esas_other_text' => $filled($pal['esas_other_text'] ?? null) ? trim($pal['esas_other_text']) : null,
+            'dep' => collect($pal['dep'] ?? [])->filter($filled)->map(fn ($v) => (int) $v)->all(),
+            'inh' => collect($pal['inh'] ?? [])->filter($filled)->map(fn ($v) => (int) $v)->all(),
+            'waist_cm' => $isVisit && $filled($pal['waist_cm'] ?? null) ? (float) $pal['waist_cm'] : null,
+            'dtx' => $isVisit && $filled($pal['dtx'] ?? null) ? (int) $pal['dtx'] : null,
+            'complications' => $filled($pal['complications'] ?? null) ? trim($pal['complications']) : null,
+            'spiritual' => $filled($pal['spiritual'] ?? null) ? trim($pal['spiritual']) : null,
+            'expectations' => $filled($pal['expectations'] ?? null) ? trim($pal['expectations']) : null,
+        ], fn ($v) => $v !== null && $v !== []);
+
+        return $assessment ?: null;
     }
 
     public function review(FollowUpPlan $plan, VisitPlanService $visitPlanService): View

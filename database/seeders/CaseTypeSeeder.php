@@ -66,9 +66,10 @@ class CaseTypeSeeder extends Seeder
             'case_type_id' => $palliative->id,
             'rule_type' => VisitRule::TYPE_SCORE_BASED,
             'score_rules' => [
-                ['min' => 0, 'max' => 39, 'interval_days' => 7, 'label' => 'ติดตามใกล้ชิด'],
-                ['min' => 40, 'max' => 69, 'interval_days' => 14, 'label' => 'ติดตามปานกลาง'],
-                ['min' => 70, 'max' => 100, 'interval_days' => 30, 'label' => 'ติดตามห่าง'],
+                // เกณฑ์ตามแบบประเมิน Palliative ของ CUP.เมือง: PPS 10–39 เยี่ยมทุก 1 สัปดาห์ (PPS 30 จำนวน 3 ครั้ง แล้วถ้าอาการคงที่
+                // พยาบาลเลือกวันนัดเป็นรายเดือนเอง) / PPS 40–100 เยี่ยมทุก 1 เดือน
+                ['min' => 0, 'max' => 39, 'interval_days' => 7, 'label' => 'ติดตามทุก 1 สัปดาห์'],
+                ['min' => 40, 'max' => 100, 'interval_days' => 30, 'label' => 'ติดตามทุก 1 เดือน'],
             ],
         ]);
 
