@@ -960,14 +960,14 @@ class VisitReportService
             $surveys = SatisfactionSurvey::query()
                 ->whereNotNull('submitted_at')
                 ->whereBetween('submitted_at', [$start, $end])
-                ->with('referral')
+                ->with('referral.caseType')
                 ->get();
 
             $inAreaAverage = $this->averageOfSurveys(
                 $surveys->filter(fn (SatisfactionSurvey $s) => $s->referral?->zone === 'in_area')
             );
             $palliativeAverage = $this->averageOfSurveys(
-                $surveys->filter(fn (SatisfactionSurvey $s) => $s->referral?->severity_group === Referral::SEVERITY_PALLIATIVE)
+                $surveys->filter(fn (SatisfactionSurvey $s) => $s->referral?->isPalliative())
             );
 
             // เดือนที่ไม่มีแบบประเมินในระบบ ใช้ค่าที่ผู้ใช้กรอกเอง (แปลงร้อยละกลับเป็นคะแนนเต็ม 5 เพื่อรวมในค่าเฉลี่ยทั้งปี)

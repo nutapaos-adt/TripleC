@@ -275,6 +275,15 @@ class Referral extends Model
         return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'superseded_by_id');
     }
 
+    /**
+     * เป็นเคสแบบประคับประคองหรือไม่ — นับทั้งที่พยาบาลติ๊กกลุ่ม 4 Palliative Care และที่เลือกประเภทเคส "Palliative Care"
+     * (พยาบาลมักเลือกประเภทเคสเป็น Palliative แต่จัดกลุ่มบ้านเป็นสีแดง/เหลือง) ต้องโหลด caseType มาก่อนถ้าจะเรียกหลายใบ
+     */
+    public function isPalliative(): bool
+    {
+        return $this->severity_group === self::SEVERITY_PALLIATIVE || $this->caseType?->slug === 'palliative-care';
+    }
+
     /** ตัดใบที่ถูกแทนที่แล้วออก — ใช้กับรายงาน/ตัวเลขที่ต้องนับผู้ป่วยหนึ่งราย (ต่อการส่งต่อหนึ่งรอบ) เพียงครั้งเดียว */
     public function scopeNotSuperseded(Builder $query): Builder
     {

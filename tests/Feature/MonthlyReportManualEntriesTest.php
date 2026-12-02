@@ -91,6 +91,24 @@ class MonthlyReportManualEntriesTest extends TestCase
         $this->assertSame(80, $november['in_area_average_percent']);
     }
 
+    public function test_a_palliative_case_type_counts_in_the_palliative_satisfaction_row_even_when_the_house_group_is_red(): void
+    {
+        $referral = $this->dmReferral();
+        $palliative = CaseType::firstOrCreate(['slug' => 'palliative-care'], ['name' => 'Palliative Care']);
+        $referral->update(['case_type_id' => $palliative->id, 'severity_group' => Referral::SEVERITY_RED]);
+        SatisfactionSurvey::create(['referral_id' => $referral->id, 'mode' => 'staff', 'q1' => 5, 'q2' => 5, 'q3' => 5, 'q4' => 5, 'q5' => 5, 'q6' => 5, 'q7' => 5, 'q8' => 5, 'q9' => 5, 'q10' => 5, 'submitted_at' => '2026-11-10 10:00']);
+
+        $nov = collect($this->trend('2026-11')['months'])->firstWhere('month', '2026-11');
+
+        $this->assertSame(100, $nov['palliative_percent']);
+        $this->assertFalse($nov['palliative_manual']);
+
+        // เคสที่ไม่ใช่ Palliative (ประเภทและกลุ่มบ้านไม่ใช่) ยังไม่ถูกนับเข้าแถวนี้
+        $referral->update(['case_type_id' => CaseType::firstOrCreate(['slug' => 'med'], ['name' => 'อายุรกรรม'])->id]);
+        $nov = collect($this->trend('2026-11')['months'])->firstWhere('month', '2026-11');
+        $this->assertNull($nov['palliative_percent']);
+    }
+
     public function test_real_surveys_take_precedence_over_a_manual_value(): void
     {
         $referral = $this->dmReferral();
