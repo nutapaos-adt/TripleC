@@ -286,12 +286,13 @@
                     </div>
                     <div class="field">
                         <label>การจำแนกกลุ่มความรุนแรง</label>
-                        <select name="severity_group" required>
+                        <select name="severity_group" id="care_plan_severity" required>
                             <option value="">— เลือกกลุ่ม —</option>
                             @foreach (\App\Models\Referral::SEVERITY_LABELS as $value => $label)
                                 <option value="{{ $value }}" @selected(old('severity_group', $referral->severity_group) === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
+                        <span class="hint" id="care_plan_severity_hint" style="color:var(--color-warning);font-weight:700;" hidden></span>
                     </div>
                     <div class="field full">
                         <label>สรุปสภาพผู้ป่วย</label>
@@ -341,12 +342,31 @@
             (function () {
                 const select = document.getElementById('care_plan_case_type');
                 const ppsField = document.getElementById('care_plan_pps_field');
-                function toggle() {
+                const severity = document.getElementById('care_plan_severity');
+                const hint = document.getElementById('care_plan_severity_hint');
+                const originalSeverity = @json(old('severity_group', $referral->severity_group));
+                const hasOld = @json(old('severity_group') !== null); // กลับมาจากหน้าที่ตรวจไม่ผ่าน = พยาบาลเลือกเองแล้ว ไม่ทับซ้ำ
+                let autoSet = false;
+                function toggle(initial) {
                     const opt = select.options[select.selectedIndex];
-                    ppsField.hidden = ! opt || opt.dataset.slug !== 'palliative-care';
+                    const isPalliative = !! opt && opt.dataset.slug === 'palliative-care';
+                    ppsField.hidden = ! isPalliative;
+                    // ประเภทเคส Palliative Care → เสนอกลุ่ม 4 ให้ (พยาบาลเปลี่ยนได้) เพื่อให้จัดกลุ่มสม่ำเสมอและนับในรายงานแบบประคับประคองถูกต้อง
+                    if (isPalliative && severity.value !== 'palliative' && ! (initial === true && hasOld)) {
+                        const before = severity.options[severity.selectedIndex];
+                        severity.value = 'palliative';
+                        autoSet = true;
+                        hint.textContent = 'ระบบเลือก "กลุ่ม 4 Palliative Care" ให้ตามประเภทเคส' + (before && before.value ? ' (ต้นทางเลือกไว้: ' + before.textContent.trim().split(' (')[0] + ')' : '') + ' — เปลี่ยนได้ถ้าไม่เหมาะ';
+                        hint.hidden = false;
+                    } else if (! isPalliative && autoSet) {
+                        severity.value = originalSeverity || '';
+                        autoSet = false;
+                        hint.hidden = true;
+                    }
                 }
                 select.addEventListener('change', toggle);
-                toggle();
+                severity.addEventListener('change', function () { autoSet = false; hint.hidden = true; });
+                toggle(true);
             })();
         </script>
     @endif

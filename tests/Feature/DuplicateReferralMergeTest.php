@@ -93,6 +93,18 @@ class DuplicateReferralMergeTest extends TestCase
         return Patient::create(['hn' => '5900001', 'name' => 'คนอื่น', 'zone' => 'in_area']);
     }
 
+    public function test_care_plan_page_wires_the_palliative_case_type_to_suggest_house_group_4(): void
+    {
+        $palliative = CaseType::firstOrCreate(['slug' => 'palliative-care'], ['name' => 'Palliative Care']);
+        $referral = $this->referral($this->patient(), ['case_type_id' => $palliative->id, 'severity_group' => 'red']);
+
+        $this->actingAs($this->nurse())->get(route('referrals.care-plan', $referral))
+            ->assertOk()
+            ->assertSee('id="care_plan_severity"', false)
+            ->assertSee('care_plan_severity_hint', false)
+            ->assertSee('data-slug="palliative-care"', false);
+    }
+
     public function test_confirming_without_choosing_is_refused_so_the_nurse_always_decides(): void
     {
         $patient = $this->patient();
