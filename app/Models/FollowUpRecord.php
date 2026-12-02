@@ -111,6 +111,25 @@ class FollowUpRecord extends Model
         return array_sum($this->adl_scores);
     }
 
+    /** คะแนนเต็มของแบบที่บันทึกไว้: 10 ข้อ (บาร์เธล) = 20 / ข้อมูลเก่าแบบย่อ 4 ข้อ = 8 */
+    public function adlMax(): ?int
+    {
+        $count = is_array($this->adl_scores) ? count($this->adl_scores) : 0;
+        if ($count === 0) {
+            return null;
+        }
+
+        return $count === \App\Support\BarthelAdl::ITEM_COUNT ? \App\Support\BarthelAdl::MAX_TOTAL : $count * 2;
+    }
+
+    /** แปลผลตามแบบบาร์เธล (เฉพาะแบบ 10 ข้อ) */
+    public function adlInterpretation(): ?array
+    {
+        return $this->adlMax() === \App\Support\BarthelAdl::MAX_TOTAL && $this->adlTotal() !== null
+            ? \App\Support\BarthelAdl::interpret($this->adlTotal())
+            : null;
+    }
+
     public function plan(): BelongsTo
     {
         return $this->belongsTo(FollowUpPlan::class, 'follow_up_plan_id');

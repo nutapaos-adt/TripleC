@@ -246,25 +246,27 @@
                 </div>
 
                 <div class="field" id="adlField" @if(!$isRedSeverity) hidden @endif>
-                    <span class="hint-note">แสดงเฉพาะผู้ป่วยกลุ่ม 3 — บ้านสีแดง (ช่วยเหลือตนเองไม่ได้เลย)</span>
-                    <label>การประเมิน ADL (Activities of Daily Living)</label>
-                    @foreach (['adl_eating' => 'การรับประทานอาหาร', 'adl_mobility' => 'การเคลื่อนไหว/ย้ายตัว', 'adl_toileting' => 'การขับถ่าย/ปัสสาวะ', 'adl_bathing' => 'การอาบน้ำ/แต่งตัว'] as $name => $label)
-                        <div class="adl-row">
-                            <span class="adl-label">{{ $label }}</span>
-                            <select name="{{ $name }}" class="adl-item">
-                                <option value="2" @selected(old($name) === '2')>ทำได้เอง</option>
-                                <option value="1" @selected(old($name, '1') === '1')>ช่วยเหลือบางส่วน</option>
-                                <option value="0" @selected(old($name) === '0')>ทำไม่ได้เลย</option>
-                            </select>
-                        </div>
+                    <span class="hint-note">แสดงเฉพาะผู้ป่วยกลุ่ม 3 — บ้านสีแดง (ช่วยเหลือตนเองไม่ได้เลย) · ใช้ทั้งลงพื้นที่เยี่ยมและโทรติดตาม</span>
+                    <label>แบบประเมินกิจวัตรประจำวัน ดัชนีบาร์เธล เอดีแอล (Barthel ADL) 10 ข้อ</label>
+                    @error('adl')<p class="error-text" style="display:block;">{{ $message }}</p>@enderror
+                    @foreach (\App\Support\BarthelAdl::ITEMS as $n => $item)
+                        <fieldset style="border:1px solid var(--color-neutral-200);border-radius:10px;padding:8px 12px;margin:0 0 8px;min-width:0;">
+                            <legend style="font-weight:700;font-size:13px;padding:0 6px;">({{ $n }}) {{ $item['title'] }}</legend>
+                            @foreach ($item['options'] as $score => $text)
+                                <label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-weight:400;cursor:pointer;">
+                                    <input type="radio" name="adl[{{ $n }}]" value="{{ $score }}" class="adl-radio" data-item="{{ $n }}" @checked((string) old('adl.'.$n) === (string) $score) @disabled(! $isRedSeverity) style="width:auto;margin-top:4px;flex:none;">
+                                    <span><strong>{{ $score }}</strong> · {{ $text }}</span>
+                                </label>
+                            @endforeach
+                        </fieldset>
                     @endforeach
                     <div class="adl-total" style="display:flex;justify-content:space-between;font-weight:600;margin-top:8px;">
-                        <span>คะแนน ADL รวม</span>
-                        <span id="adlTotal">— / 8</span>
+                        <span>คะแนน ADL รวม <small id="adlAnswered" class="caption"></small></span>
+                        <span id="adlTotal">— / 20</span>
                     </div>
-                    <span class="hint">ประเมินแบบย่อ (คล้าย Barthel ADL Index) — ใช้ระบุระดับการช่วยเหลือที่ผู้ดูแล/ทีมเยี่ยมบ้านต้องเตรียมให้ผู้ป่วยกลุ่มพึ่งพาสูง</span>
+                    <div id="adlLevel" class="caption" style="font-weight:700;"></div>
+                    <span class="hint">ตอบให้ครบทั้ง 10 ข้อ ระบบจึงจะบันทึกคะแนน — ถ้ายังประเมินไม่ได้ ปล่อยว่างทั้งหมดได้ · 0–4 พึ่งพาโดยสมบูรณ์ · 5–8 พึ่งพารุนแรง · 9–11 พึ่งพาปานกลาง · 12–20 ไม่เป็นการพึ่งพา</span>
                 </div>
-
                 <div class="field" id="findingsField">
                     <label for="raw_notes">บันทึกผลการติดตาม</label>
                     <textarea id="raw_notes" name="raw_notes" class="textarea-lg" placeholder="เช่น อาการปวดปัจจุบัน การรับประทานยา ภาวะโภชนาการ สภาพจิตใจผู้ป่วย/ผู้ดูแล และการดำเนินการที่ทำในครั้งนี้">{{ old('raw_notes') }}</textarea>
@@ -342,14 +344,24 @@
             document.getElementById('height_cm').addEventListener('input', syncBmi);
             syncBmi();
 
-            var adlItems = document.querySelectorAll('.adl-item');
+            var adlRadios = document.querySelectorAll('.adl-radio');
+            var adlLevels = [[4, 'ภาวะพึ่งพาโดยสมบูรณ์'], [8, 'ภาวะพึ่งพารุนแรง'], [11, 'ภาวะพึ่งพาปานกลาง'], [20, 'ไม่เป็นการพึ่งพา']];
             function syncAdl() {
-                if (! adlItems.length) return;
-                var total = 0;
-                adlItems.forEach(function (el) { total += parseInt(el.value, 10); });
-                document.getElementById('adlTotal').textContent = total + ' / ' + (adlItems.length * 2);
+                if (! adlRadios.length) return;
+                var total = 0, answered = {};
+                adlRadios.forEach(function (el) {
+                    if (el.checked) { total += parseInt(el.value, 10); answered[el.dataset.item] = true; }
+                });
+                var n = Object.keys(answered).length;
+                document.getElementById('adlAnswered').textContent = '(ตอบแล้ว ' + n + ' / 10 ข้อ)';
+                document.getElementById('adlTotal').textContent = (n ? total : '—') + ' / 20';
+                var level = '';
+                if (n === 10) {
+                    for (var i = 0; i < adlLevels.length; i++) { if (total <= adlLevels[i][0]) { level = 'แปลผล: ' + adlLevels[i][1]; break; } }
+                }
+                document.getElementById('adlLevel').textContent = level;
             }
-            adlItems.forEach(function (el) { el.addEventListener('change', syncAdl); });
+            adlRadios.forEach(function (el) { el.addEventListener('change', syncAdl); });
             syncAdl();
 
             var ppsRange = document.getElementById('pps_range');

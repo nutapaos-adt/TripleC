@@ -11,6 +11,7 @@ use App\Models\FollowUpRecord;
 use App\Models\Referral;
 use App\Services\FollowUpAnalysisRunner;
 use App\Services\VisitPlanService;
+use App\Support\BarthelAdl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -129,14 +130,11 @@ class FollowUpController extends Controller
                 'other_findings' => $data['tka_other_findings'] ?? null,
             ], fn ($v) => $v !== null && $v !== []);
 
-            $adlProvided = collect(['adl_eating', 'adl_mobility', 'adl_toileting', 'adl_bathing'])
-                ->contains(fn ($key) => array_key_exists($key, $data));
-            $adlScores = $adlProvided ? [
-                $data['adl_eating'] ?? 0,
-                $data['adl_mobility'] ?? 0,
-                $data['adl_toileting'] ?? 0,
-                $data['adl_bathing'] ?? 0,
-            ] : null;
+            // ADL บาร์เธล 10 ข้อ: เก็บเป็นรายการคะแนนตามลำดับข้อ 1–10 เมื่อตอบครบเท่านั้น (ตรวจครบแล้วใน StoreFollowUpRecordRequest)
+            $adlInput = collect($data['adl'] ?? [])->filter(fn ($value) => $value !== null && $value !== '');
+            $adlScores = $adlInput->count() === BarthelAdl::ITEM_COUNT
+                ? collect(range(1, BarthelAdl::ITEM_COUNT))->map(fn ($n) => (int) $adlInput[$n])->all()
+                : null;
 
             $photoPaths = [];
             foreach ($request->file('visit_photos', []) as $photo) {

@@ -229,7 +229,7 @@
                         <div class="r"><div class="c s12"><span class="l">PPS Score (Palliative Care)</span>คะแนน ........... <span class="u">(0–100: 100 = ปกติดี, 0 = เสียชีวิต)</span></div></div>
                     @endif
                     @if ($isRed)
-                        <div class="r"><div class="c s12" style="min-height:0;"><b>คะแนน ADL รวม (กลุ่ม 3 บ้านสีแดง)</b> ...............</div></div>
+                        <div class="r"><div class="c s12" style="min-height:0;"><b>คะแนน ADL (บาร์เธล 10 ข้อ) รวม (กลุ่ม 3 บ้านสีแดง)</b> ........... / 20 &nbsp; <span class="u">(0–4 พึ่งพาโดยสมบูรณ์ · 5–8 พึ่งพารุนแรง · 9–11 พึ่งพาปานกลาง · 12–20 ไม่เป็นการพึ่งพา)</span></div></div>
                     @endif
                 @endif
 

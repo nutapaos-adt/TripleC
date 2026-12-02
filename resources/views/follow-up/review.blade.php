@@ -74,7 +74,7 @@
                         $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
                         $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
                         $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
-                        $record->adlTotal() !== null ? ['ADL', $record->adlTotal().' / 8'] : null,
+                        $record->adlTotal() !== null ? ['ADL', $record->adlTotal().' / '.$record->adlMax().($record->adlInterpretation() ? ' · '.$record->adlInterpretation()['label'] : '')] : null,
                     ]));
                 @endphp
                 @if ($factFields !== [])
@@ -119,6 +119,18 @@
                             @endforelse
                             <span class="caption">ตรวจจากตัวเลขที่กรอก ด้วยเกณฑ์ตายตัวของระบบ (ไม่ใช่ AI) — พิจารณาตามบริบทผู้ป่วยเสมอ</span>
                         </div>
+                    </div>
+                @endif
+                @php
+                    // เทียบ ADL (บาร์เธล) กับครั้งก่อนที่ประเมินแบบ 10 ข้อไว้ — เพิ่มขึ้น/ลดลง/เท่าเดิม
+                    $prevAdlRecord = $record->adlMax() === \App\Support\BarthelAdl::MAX_TOTAL
+                        ? $plan->referral->followUpPlans->where('plan_number', '<', $plan->plan_number)->sortByDesc('plan_number')
+                            ->map(fn ($p) => $p->record)->filter(fn ($r) => $r && $r->adlMax() === \App\Support\BarthelAdl::MAX_TOTAL)->first()
+                        : null;
+                @endphp
+                @if ($prevAdlRecord)
+                    <div class="field full">
+                        <div class="caption">ADL เทียบครั้งก่อน (เยี่ยม/โทรเมื่อ {{ \App\Support\ThaiDate::date($prevAdlRecord->visited_at) }}): {{ $prevAdlRecord->adlTotal() }} → {{ $record->adlTotal() }} คะแนน · <strong>{{ \App\Support\BarthelAdl::compare($record->adlTotal(), $prevAdlRecord->adlTotal()) }}</strong></div>
                     </div>
                 @endif
                 <div class="field full">

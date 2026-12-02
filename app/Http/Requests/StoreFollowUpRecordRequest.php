@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\BarthelAdl;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreFollowUpRecordRequest extends FormRequest
 {
@@ -13,7 +15,14 @@ class StoreFollowUpRecordRequest extends FormRequest
 
     public function rules(): array
     {
+        // ADL แบบบาร์เธล 10 ข้อ: adl[1]..adl[10] แต่ละข้อมีคะแนนสูงสุดต่างกัน
+        $adlRules = ['adl' => ['nullable', 'array']];
+        foreach (array_keys(BarthelAdl::ITEMS) as $n) {
+            $adlRules['adl.'.$n] = ['nullable', 'integer', 'min:0', 'max:'.BarthelAdl::itemMax($n)];
+        }
+
         return [
+            ...$adlRules,
             'method' => ['required', 'in:home_visit,phone_call'],
             'visited_at' => ['nullable', 'date'],
             'pps_score' => ['nullable', 'integer', 'min:0', 'max:100'],
@@ -47,15 +56,20 @@ class StoreFollowUpRecordRequest extends FormRequest
             'tka_exercise' => ['nullable', 'string', 'max:50'],
             'tka_other_findings' => ['nullable', 'string', 'max:255'],
 
-            // ADL (เฉพาะกลุ่ม 3 บ้านสีแดง)
-            'adl_eating' => ['nullable', 'integer', 'min:0', 'max:2'],
-            'adl_mobility' => ['nullable', 'integer', 'min:0', 'max:2'],
-            'adl_toileting' => ['nullable', 'integer', 'min:0', 'max:2'],
-            'adl_bathing' => ['nullable', 'integer', 'min:0', 'max:2'],
-
             'visit_photos' => ['nullable', 'array'],
             'visit_photos.*' => ['file', 'image', 'max:10240'],
         ];
+    }
+
+    /** เริ่มประเมิน ADL แล้วต้องตอบให้ครบทั้ง 10 ข้อ (ไม่เก็บคะแนนที่ไม่ครบ เพราะคะแนนรวมจะคลาดเคลื่อน) */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            $answered = collect((array) $this->input('adl', []))->filter(fn ($value) => $value !== null && $value !== '')->count();
+            if ($answered > 0 && $answered < BarthelAdl::ITEM_COUNT) {
+                $v->errors()->add('adl', 'กรุณาประเมิน ADL (บาร์เธล) ให้ครบทั้ง '.BarthelAdl::ITEM_COUNT.' ข้อ — ตอบแล้ว '.$answered.' ข้อ');
+            }
+        });
     }
 
     public function attributes(): array
