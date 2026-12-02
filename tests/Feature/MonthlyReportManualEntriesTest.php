@@ -72,7 +72,23 @@ class MonthlyReportManualEntriesTest extends TestCase
         $this->assertSame('จากแบบประเมินกระดาษ', $this->trend()['manual_entries'][0]['note']);
 
         $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-10']))
-            ->assertOk()->assertSee('* ค่าที่กรอกเอง', false)->assertSee('95*', false);
+            ->assertOk()->assertDontSee('* ค่าที่กรอกเอง', false)->assertDontSee('95*', false)
+            ->assertSee('ค่าที่กรอกไว้แล้ว')->assertSee('จากแบบประเมินกระดาษ'); // อยู่ในกล่องกรอกเอง (ไม่พิมพ์) ให้ลบได้
+    }
+
+    public function test_the_palliative_row_says_no_case_when_the_month_has_no_palliative_case_and_no_result_when_it_has_one_unsurveyed(): void
+    {
+        $referral = $this->dmReferral(); // ต.ค. — ไม่ใช่ Palliative
+
+        $oct = collect($this->trend()['months'])->firstWhere('month', '2026-10');
+        $this->assertFalse($oct['palliative_has_case']);
+        $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-10']))->assertOk()->assertSee('ไม่มีเคส');
+
+        $referral->update(['case_type_id' => CaseType::firstOrCreate(['slug' => 'palliative-care'], ['name' => 'Palliative Care'])->id]);
+        $oct = collect($this->trend()['months'])->firstWhere('month', '2026-10');
+        $this->assertTrue($oct['palliative_has_case']);
+        $this->assertNull($oct['palliative_percent']);
+        $this->actingAs($this->team())->get(route('reports.monthly', ['month' => '2026-10']))->assertOk()->assertSee('ไม่มีผลประเมินในระบบ');
     }
 
     public function test_the_satisfaction_table_stops_at_the_selected_month_and_the_average_ignores_later_months(): void

@@ -439,7 +439,7 @@
                                     <td style="text-align:right;">{{ $trend['target_percent'] }}</td>
                                     @foreach ($trend['months'] as $point)
                                         <td style="text-align:right;{{ $point['in_area_percent'] !== null && $point['in_area_percent'] < $trend['target_percent'] ? 'color:var(--color-risk);font-weight:600;' : '' }}">
-                                            {{ $point['is_future'] ? '–' : ($point['in_area_percent'] !== null ? $point['in_area_percent'] : 'ไม่มีผลประเมินในระบบ') }}{{ $point['in_area_manual'] ? '*' : '' }}
+                                            {{ $point['is_future'] ? '–' : ($point['in_area_percent'] !== null ? $point['in_area_percent'] : 'ไม่มีผลประเมินในระบบ') }}
                                         </td>
                                     @endforeach
                                     <td style="text-align:right;">{{ $trend['in_area_average_percent'] ?? '–' }}</td>
@@ -449,7 +449,7 @@
                                     <td style="text-align:right;">{{ $trend['target_percent'] }}</td>
                                     @foreach ($trend['months'] as $point)
                                         <td style="text-align:right;{{ $point['palliative_percent'] !== null && $point['palliative_percent'] < $trend['target_percent'] ? 'color:var(--color-risk);font-weight:600;' : '' }}">
-                                            {{ $point['is_future'] ? '–' : ($point['palliative_percent'] !== null ? $point['palliative_percent'] : 'ไม่มีผลประเมินในระบบ') }}{{ $point['palliative_manual'] ? '*' : '' }}
+                                            {{ $point['is_future'] ? '–' : ($point['palliative_percent'] !== null ? $point['palliative_percent'] : ($point['palliative_has_case'] ? 'ไม่มีผลประเมินในระบบ' : 'ไม่มีเคส')) }}
                                         </td>
                                     @endforeach
                                     <td style="text-align:right;">{{ $trend['palliative_average_percent'] ?? '–' }}</td>
@@ -458,29 +458,30 @@
                         </table>
                     </div>
 
-                    @if (count($trend['manual_entries']))
-                        <p class="caption" style="margin-top:var(--space-2);">
-                            * ค่าที่กรอกเอง (เดือนที่ไม่มีแบบประเมินในระบบ):
-                            @foreach ($trend['manual_entries'] as $m)
-                                {{ \App\Http\Controllers\Reports\MonthlyReportController::monthShortLabel(\Illuminate\Support\Carbon::createFromFormat('Y-m-d', $m['month'].'-01')) }}
-                                {{ $m['audience'] === 'in_area' ? 'ในเขต' : 'ประคับประคอง' }} = {{ $m['percent'] }}
-                                @if ($m['note']) ({{ $m['note'] }}) @endif
-                                @if ($m['by']) โดย {{ $m['by'] }} @endif
-                                @if ($canEditReport)
-                                    <form method="POST" action="{{ route('reports.monthly.satisfaction-manual.destroy', $m['id']) }}" class="no-print" style="display:inline;" onsubmit="return confirm('ลบค่าที่กรอกเองนี้?');">
-                                        @csrf @method('DELETE')
-                                        <input type="hidden" name="return_month" value="{{ $monthValue }}">
-                                        <button type="submit" class="btn btn-secondary btn-sm" style="margin:0 8px 0 4px;">ลบ</button>
-                                    </form>
-                                @endif
-                                @if (! $loop->last) ; @endif
-                            @endforeach
-                        </p>
-                    @endif
-
                     @if ($canEditReport)
                         <details class="no-print" style="margin-top:var(--space-3);">
                             <summary style="cursor:pointer;font-weight:700;">+ กรอกร้อยละเอง (กรณีเดือนนั้นไม่มีแบบประเมินในระบบ)</summary>
+                            {{-- รายการที่กรอกเองไว้แล้ว (ไม่แสดงในตาราง/ตอนพิมพ์ — เก็บไว้ที่นี่เพื่อให้ลบได้) --}}
+                            @if (count($trend['manual_entries']))
+                                <div style="margin-top:var(--space-3);">
+                                    <div class="caption" style="font-weight:700;">ค่าที่กรอกไว้แล้ว</div>
+                                    @foreach ($trend['manual_entries'] as $m)
+                                        <div class="caption" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                                            <span>
+                                                {{ \App\Http\Controllers\Reports\MonthlyReportController::monthShortLabel(\Illuminate\Support\Carbon::createFromFormat('Y-m-d', $m['month'].'-01')) }}
+                                                {{ $m['audience'] === 'in_area' ? 'ในเขต' : 'ประคับประคอง' }} = {{ $m['percent'] }}
+                                                @if ($m['note']) ({{ $m['note'] }}) @endif
+                                                @if ($m['by']) โดย {{ $m['by'] }} @endif
+                                            </span>
+                                            <form method="POST" action="{{ route('reports.monthly.satisfaction-manual.destroy', $m['id']) }}" style="display:inline;" onsubmit="return confirm('ลบค่าที่กรอกเองนี้?');">
+                                                @csrf @method('DELETE')
+                                                <input type="hidden" name="return_month" value="{{ $monthValue }}">
+                                                <button type="submit" class="btn btn-secondary btn-sm">ลบ</button>
+                                            </form>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                             <form method="POST" action="{{ route('reports.monthly.satisfaction-manual.store') }}" class="field-grid" style="margin-top:var(--space-3);">
                                 @csrf
                                 <input type="hidden" name="return_month" value="{{ $monthValue }}">

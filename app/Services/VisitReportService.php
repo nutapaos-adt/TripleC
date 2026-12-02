@@ -991,8 +991,15 @@ class VisitReportService
                 $palliativeScores[] = $palliativeAverage;
             }
 
+            // เดือนนี้มีเคสแบบประคับประคองไหม (ส่งต่อเข้ามาในเดือนนั้น หรือมีผลเยี่ยม/โทรบันทึกในเดือนนั้น) — ไม่มีเคส ≠ มีเคสแต่ยังไม่ได้ประเมิน
+            $isPalliativeCase = fn ($q) => $q->where('severity_group', Referral::SEVERITY_PALLIATIVE)
+                ->orWhereHas('caseType', fn ($c) => $c->where('slug', 'palliative-care'));
+            $palliativeHasCase = Referral::query()->notSuperseded()->whereBetween('created_at', [$start, $end])->where($isPalliativeCase)->exists()
+                || FollowUpRecord::query()->whereBetween('visited_at', [$start, $end])->whereHas('plan.referral', $isPalliativeCase)->exists();
+
             $months[] = [
                 'month' => $periodMonth->format('Y-m'),
+                'palliative_has_case' => $palliativeHasCase,
                 'in_area_percent' => $inAreaAverage !== null ? (int) round($inAreaAverage / 5 * 100) : null,
                 'palliative_percent' => $palliativeAverage !== null ? (int) round($palliativeAverage / 5 * 100) : null,
                 'in_area_manual' => $inAreaManual,
