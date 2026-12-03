@@ -364,7 +364,7 @@ class AutoAnalysisAndFlowTest extends TestCase
     public function test_decision_page_shows_weight_height_bmi_and_adl_in_separate_fields_only_when_they_exist(): void
     {
         // โทรติดตามที่ไม่ได้ชั่งน้ำหนัก/วัดส่วนสูง มีแค่ ADL → ขึ้นช่อง ADL ช่องเดียว
-        $record = $this->visited($this->referral(), ['adl_scores' => [1, 1, 1, 1]]);
+        $record = $this->visited($this->referral('นายแดง ทดสอบ', ['severity_group' => 'red']), ['adl_scores' => [1, 1, 1, 1]]);
         $html = $this->actingAs($this->team())->get(route('follow-up-plans.review', $record->plan))->assertOk()->getContent();
         $this->assertStringContainsString('<label>ADL</label>', $html);
         $this->assertStringContainsString('4 / 8', $html);
@@ -373,11 +373,33 @@ class AutoAnalysisAndFlowTest extends TestCase
         $this->assertStringNotContainsString('· ADL', $html);
 
         // มีครบ: แต่ละค่าอยู่ช่องของตัวเอง
-        $full = $this->visited($this->referral('นายครบ ชุดข้อมูล'), ['weight_kg' => 60, 'height_cm' => 160, 'adl_scores' => [2, 2, 2, 2]]);
+        $full = $this->visited($this->referral('นายครบ ชุดข้อมูล', ['severity_group' => 'red']), ['weight_kg' => 60, 'height_cm' => 160, 'adl_scores' => [2, 2, 2, 2]]);
         $html2 = $this->actingAs($this->team())->get(route('follow-up-plans.review', $full->plan))->assertOk()->getContent();
         foreach (['<label>น้ำหนัก</label>', '<label>ส่วนสูง</label>', '<label>BMI</label>', '<label>ADL</label>', '60 กก.', '160 ซม.', '23.4 (', '8 / 8'] as $needle) {
             $this->assertStringContainsString($needle, $html2);
         }
+
+        // ADL แบบย่อ 4 ข้อเดิมของเคสที่ไม่ใช่กลุ่มแดง/Palliative มาจากช่องซ่อนที่ส่งค่าเริ่มต้นมา ไม่ใช่การประเมินจริง — ไม่แสดง
+        $green = $this->visited($this->referral('นายเขียว ค่าเริ่มต้น'), ['adl_scores' => [1, 1, 1, 1]]);
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $green->plan))->assertOk()->assertDontSee('4 / 8');
+    }
+
+    public function test_decision_page_shows_the_recorded_knee_surgery_assessment(): void
+    {
+        $record = $this->visited($this->referral('นายเข่า ทดสอบ'), ['tka_assessment' => [
+            'wound' => ['swollen'], 'wound_care' => 'closed', 'wound_care_days' => 3, 'pain_score' => 6, 'adl_score' => 12,
+            'walker' => 'without_walker', 'flexion' => 'lt90', 'fall' => 'fell', 'fall_count' => 1,
+            'home' => 'risky', 'home_risk_detail' => 'พื้นลื่น', 'exercise' => 'irregular', 'other_findings' => 'ปวดน่อง',
+        ]]);
+
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $record->plan))->assertOk()
+            ->assertSee('ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA)')
+            ->assertSee('บวม')->assertSee('ปิดแผลไว้ 3 วัน')->assertSee('6 / 10')->assertSee('เดินไม่ใช้ Walker')
+            ->assertSee('น้อยกว่า 90 องศา')->assertSee('หกล้ม 1 ครั้ง')->assertSee('เสี่ยงอุบัติเหตุ (พื้นลื่น)')
+            ->assertSee('บริหารไม่สม่ำเสมอ')->assertSee('ปวดน่อง')->assertSee('ควรดู');
+
+        $plain = $this->visited($this->referral('นายไม่ใช่เข่า'));
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $plain->plan))->assertOk()->assertDontSee('ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า');
     }
 
     public function test_result_card_tags_show_visit_or_call_who_recorded_and_flags_late_entry_or_changed_method(): void

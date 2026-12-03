@@ -132,6 +132,81 @@ class FollowUpRecord extends Model
             : null;
     }
 
+    /**
+     * ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA) ที่พยาบาลกรอก แปลงเป็นรายการ [ชื่อหัวข้อ, ข้อความ, เป็นสัญญาณที่ควรดูหรือไม่]
+     * — เดิมเก็บไว้แต่ไม่แสดงที่ไหนเลย คืนรายการว่างถ้าไม่ได้กรอก
+     *
+     * @return array<int, array{0: string, 1: string, 2: bool}>
+     */
+    public function tkaSummary(): array
+    {
+        $t = $this->tka_assessment;
+        if (empty($t) || ! is_array($t)) {
+            return [];
+        }
+
+        $rows = [];
+
+        if (! empty($t['wound'])) {
+            $names = ['dry' => 'แห้งดี', 'swollen' => 'บวม', 'red' => 'แดง'];
+            $rows[] = ['แผลผ่าตัด', collect($t['wound'])->map(fn ($v) => $names[$v] ?? $v)->implode(', '), (bool) array_intersect(['swollen', 'red'], $t['wound'])];
+        }
+
+        if (! empty($t['wound_care'])) {
+            $care = match ($t['wound_care']) {
+                'clinic' => 'ทำแผลที่สถานพยาบาล',
+                'self' => 'ทำแผลเอง',
+                'closed' => 'ปิดแผลไว้'.(isset($t['wound_care_days']) ? ' '.$t['wound_care_days'].' วัน' : ''),
+                default => $t['wound_care'],
+            };
+            $rows[] = ['การทำแผล', $care, false];
+        }
+
+        if (isset($t['pain_score'])) {
+            $rows[] = ['Pain score', $t['pain_score'].' / 10', (int) $t['pain_score'] >= 4];
+        }
+
+        if (isset($t['adl_score'])) {
+            $rows[] = ['ADL (คะแนนหลังผ่าตัด)', (string) $t['adl_score'], false];
+        }
+
+        if (! empty($t['walker'])) {
+            $walk = match ($t['walker']) {
+                'with_walker' => 'เดินด้วย Walker',
+                'without_walker' => 'เดินไม่ใช้ Walker',
+                'refuse' => 'ไม่ยอมเดิน'.(! empty($t['walker_reason']) ? ' ('.$t['walker_reason'].')' : ''),
+                default => $t['walker'],
+            };
+            $rows[] = ['การเดิน', $walk, $t['walker'] === 'refuse'];
+        }
+
+        if (! empty($t['flexion'])) {
+            $rows[] = ['การงอข้อเข่า', match ($t['flexion']) {
+                'gt90' => 'มากกว่า 90 องศา', 'eq90' => '90 องศา', 'lt90' => 'น้อยกว่า 90 องศา', default => $t['flexion'],
+            }, $t['flexion'] === 'lt90'];
+        }
+
+        if (! empty($t['fall'])) {
+            $rows[] = ['ประวัติหกล้ม', $t['fall'] === 'fell' ? 'หกล้ม '.($t['fall_count'] ?? '?').' ครั้ง' : 'ไม่เคยหกล้ม', $t['fall'] === 'fell'];
+        }
+
+        if (! empty($t['home'])) {
+            $rows[] = ['สภาพบ้าน', $t['home'] === 'risky' ? 'เสี่ยงอุบัติเหตุ'.(! empty($t['home_risk_detail']) ? ' ('.$t['home_risk_detail'].')' : '') : 'ไม่เสี่ยงอุบัติเหตุ', $t['home'] === 'risky'];
+        }
+
+        if (! empty($t['exercise'])) {
+            $rows[] = ['การบริหารร่างกาย', match ($t['exercise']) {
+                'regular' => 'บริหารสม่ำเสมอ', 'irregular' => 'บริหารไม่สม่ำเสมอ', 'none' => 'ไม่บริหาร', default => $t['exercise'],
+            }, $t['exercise'] === 'none'];
+        }
+
+        if (! empty($t['other_findings'])) {
+            $rows[] = ['อาการผิดปกติอื่นๆ', $t['other_findings'], true];
+        }
+
+        return $rows;
+    }
+
     public function plan(): BelongsTo
     {
         return $this->belongsTo(FollowUpPlan::class, 'follow_up_plan_id');

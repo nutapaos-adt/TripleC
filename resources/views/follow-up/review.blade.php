@@ -74,7 +74,7 @@
                         $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
                         $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
                         $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
-                        $record->adlTotal() !== null ? ['ADL', $record->adlTotal().' / '.$record->adlMax().($record->adlInterpretation() ? ' · '.$record->adlInterpretation()['label'] : '')] : null,
+                        ($record->adlTotal() !== null && ($record->adlMax() === \App\Support\BarthelAdl::MAX_TOTAL || $plan->referral->severity_group === \App\Models\Referral::SEVERITY_RED || $plan->referral->isPalliative())) ? ['ADL', $record->adlTotal().' / '.$record->adlMax().($record->adlInterpretation() ? ' · '.$record->adlInterpretation()['label'] : '')] : null,
                     ]));
                 @endphp
                 @if ($factFields !== [])
@@ -131,6 +131,20 @@
                 @if ($prevAdlRecord)
                     <div class="field full">
                         <div class="caption">ADL เทียบครั้งก่อน (เยี่ยม/โทรเมื่อ {{ \App\Support\ThaiDate::date($prevAdlRecord->visited_at) }}): {{ $prevAdlRecord->adlTotal() }} → {{ $record->adlTotal() }} คะแนน · <strong>{{ \App\Support\BarthelAdl::compare($record->adlTotal(), $prevAdlRecord->adlTotal()) }}</strong></div>
+                    </div>
+                @endif
+                @php $tkaRows = $record->tkaSummary(); @endphp
+                @if ($tkaRows)
+                    <div class="field full">
+                        <label>ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA)</label>
+                        <div class="field-value">
+                            @foreach ($tkaRows as [$tkaLabel, $tkaText, $tkaWatch])
+                                <div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;">
+                                    <span style="min-width:150px;color:var(--color-neutral-600);">{{ $tkaLabel }}</span>
+                                    <span><strong>{{ $tkaText }}</strong>@if ($tkaWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
                 @php
