@@ -18,6 +18,12 @@
       "runtimeExecutable": "php",
       "runtimeArgs": ["-S", "localhost:8002", "-t", "prototypes/v6-results-redesign"],
       "port": 8002
+    },
+    {
+      "name": "prototype-v7",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-S", "localhost:8003", "-t", "prototypes/v7-visit-summary"],
+      "port": 8003
     }
   ]
 }
