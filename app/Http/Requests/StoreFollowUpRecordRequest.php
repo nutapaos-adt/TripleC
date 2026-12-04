@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Support\BarthelAdl;
 use App\Support\PalliativeAssessment;
+use App\Support\PostpartumAssessment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -43,9 +44,67 @@ class StoreFollowUpRecordRequest extends FormRequest
             $palRules['pal.inh.'.$key] = ['nullable', 'integer', 'min:0', 'max:'.PalliativeAssessment::inhomesssMax($key)];
         }
 
+        // แบบติดตามเยี่ยมหญิงหลังคลอดและทารก (บันทึกเฉพาะเคสหลังคลอด — ดู FollowUpController::recordAttributes)
+        $yn = ['nullable', 'in:yes,no'];
+        $normal = ['nullable', 'in:normal,abnormal'];
+        $note = ['nullable', 'string', 'max:255'];
+        $date = ['nullable', 'date'];
+        $ppRules = [
+            'pp' => ['nullable', 'array'],
+            'pp.case.reporter' => ['nullable', 'in:'.implode(',', array_keys(PostpartumAssessment::REPORTERS))],
+            'pp.case.gravida' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'pp.case.delivery' => $normal,
+            'pp.case.delivery_note' => $note,
+            'pp.case.delivery_date' => $date,
+            'pp.case.baby_sex' => ['nullable', 'in:f,m'],
+            'pp.case.birth_weight_g' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'pp.case.appointment_date' => $date,
+            'pp.case.bcg_date' => $date,
+            'pp.case.hbv1_date' => $date,
+            'pp.case.hbig_date' => $date,
+            'pp.case.conditions' => ['nullable', 'array'],
+            'pp.case.conditions.*' => ['in:'.implode(',', array_keys(PostpartumAssessment::CONDITIONS))],
+            'pp.case.conditions_other' => $note,
+            'pp.met' => ['nullable', 'in:met,not_met'],
+            'pp.not_met_reason' => $note,
+            'pp.feeding' => ['nullable', 'in:'.implode(',', array_keys(PostpartumAssessment::FEEDING))],
+            'pp.formula_reason' => $note,
+            'pp.supplement' => $note,
+            'pp.mother.fever' => $yn,
+            'pp.mother.breast' => $normal,
+            'pp.mother.breast_note' => $note,
+            'pp.mother.milk' => ['nullable', 'in:normal,low'],
+            'pp.mother.wound' => $normal,
+            'pp.mother.wound_note' => $note,
+            'pp.mother.lochia' => $normal,
+            'pp.mother.lochia_note' => $note,
+            'pp.mother.depression' => $yn,
+            'pp.mother.vitamin' => ['nullable', 'in:'.implode(',', array_keys(PostpartumAssessment::VITAMIN))],
+            'pp.mother.vitamin_reason' => $note,
+            'pp.education' => ['nullable', 'array'],
+            'pp.education.*' => ['in:'.implode(',', array_keys(PostpartumAssessment::EDUCATION))],
+            'pp.baby.fever' => $yn,
+            'pp.baby.eyes' => $normal,
+            'pp.baby.eyes_note' => $note,
+            'pp.baby.stool' => $normal,
+            'pp.baby.stool_note' => $note,
+            'pp.baby.jaundice' => $yn,
+            'pp.baby.weight_kg' => ['nullable', 'numeric', 'min:0', 'max:30'],
+            'pp.baby.length_cm' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'pp.baby.head_cm' => ['nullable', 'numeric', 'min:0', 'max:60'],
+            'pp.pp_check' => ['nullable', 'in:done,not_done'],
+            'pp.pp_check_date' => $date,
+            'pp.pp_check_place' => $note,
+            'pp.pp_check_reason' => $note,
+            'pp.contraception' => ['nullable', 'array'],
+            'pp.contraception.*' => ['in:'.implode(',', array_keys(PostpartumAssessment::CONTRACEPTION))],
+            'pp.contraception_other' => $note,
+        ];
+
         return [
             ...$adlRules,
             ...$palRules,
+            ...$ppRules,
             'method' => ['required', 'in:home_visit,phone_call'],
             'visited_at' => ['nullable', 'date'],
             'pps_score' => ['nullable', 'integer', 'min:0', 'max:100'],

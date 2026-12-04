@@ -9,6 +9,7 @@
         $isPalliative = $referral->caseType?->slug === 'palliative-care';
         $isRedSeverity = $referral->severity_group === \App\Models\Referral::SEVERITY_RED;
         $palForm = $referral->isPalliative();
+        $ppForm = $referral->isPostpartum();
         // ADL บาร์เธล 10 ข้อ: กลุ่ม 3 บ้านสีแดง และเคส Palliative (ใช้แบบเดียวกัน)
         $adlApplies = $isRedSeverity || $palForm;
     @endphp
@@ -332,6 +333,9 @@
                         <input type="text" id="pal_expectations" name="pal[expectations]" value="{{ $pal('expectations') }}" maxlength="500">
                     </div>
                 @endif
+                @if ($ppForm)
+                    @include('follow-up._postpartum-form', ['plan' => $plan, 'ppDefaults' => $ppDefaults ?? []])
+                @endif
                 <div class="field" id="adlField" @if(!$adlApplies) hidden @endif>
                     <span class="hint-note">แสดงเฉพาะผู้ป่วยกลุ่ม 3 — บ้านสีแดง (ช่วยเหลือตนเองไม่ได้เลย) และเคส Palliative · ใช้ทั้งลงพื้นที่เยี่ยมและโทรติดตาม</span>
                     <label>แบบประเมินกิจวัตรประจำวัน ดัชนีบาร์เธล เอดีแอล (Barthel ADL) 10 ข้อ</label>
@@ -355,7 +359,7 @@
                     <span class="hint">ตอบให้ครบทั้ง 10 ข้อ ระบบจึงจะบันทึกคะแนน — ถ้ายังประเมินไม่ได้ ปล่อยว่างทั้งหมดได้ · 0–4 พึ่งพาโดยสมบูรณ์ · 5–8 พึ่งพารุนแรง · 9–11 พึ่งพาปานกลาง · 12–20 ไม่เป็นการพึ่งพา</span>
                 </div>
                 <div class="field" id="findingsField">
-                    <label for="raw_notes">บันทึกผลการติดตาม</label>
+                    <label for="raw_notes">{{ $ppForm ? 'บันทึกผลการติดตาม / ปัญหาอื่นๆ ที่พบ' : 'บันทึกผลการติดตาม' }}</label>
                     <textarea id="raw_notes" name="raw_notes" class="textarea-lg" placeholder="เช่น อาการปวดปัจจุบัน การรับประทานยา ภาวะโภชนาการ สภาพจิตใจผู้ป่วย/ผู้ดูแล และการดำเนินการที่ทำในครั้งนี้">{{ old('raw_notes') }}</textarea>
                     <p class="error-text" id="findingsError">กรุณากรอกบันทึกผลการติดตามก่อนดำเนินการต่อ — ข้อมูลนี้จำเป็นสำหรับการวิเคราะห์ความเสี่ยงโดย AI</p>
                     <span class="hint">บันทึกให้กระชับ ครอบคลุมสิ่งที่พบและสิ่งที่ทำ — ใช้เป็นข้อมูลหลักให้ AI ช่วยวิเคราะห์ความเสี่ยงในขั้นต่อไป</span>

@@ -13,6 +13,7 @@ use App\Models\Referral;
 use App\Services\FollowUpAnalysisRunner;
 use App\Services\VisitPlanService;
 use App\Support\BarthelAdl;
+use App\Support\PostpartumAssessment;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -93,7 +94,10 @@ class FollowUpController extends Controller
 
         $plan->load(['referral.patient', 'referral.caseType']);
 
-        return view('follow-up.record', compact('plan'));
+        // เคสหลังคลอด: ข้อมูลทั่วไปของมารดา/ทารก (วันคลอด น้ำหนักแรกคลอด วัคซีน ฯลฯ) เติมจากครั้งก่อนให้ — กรอกครั้งแรกครั้งเดียว
+        $ppDefaults = $plan->referral->isPostpartum() ? $this->previousPostpartumCase($plan) : [];
+
+        return view('follow-up.record', compact('plan', 'ppDefaults'));
     }
 
     public function storeRecord(StoreFollowUpRecordRequest $request, FollowUpPlan $plan, VisitPlanService $visitPlanService): RedirectResponse
@@ -110,6 +114,9 @@ class FollowUpController extends Controller
             // ไม่แตะคอลัมน์ผลประเมิน Palliative ถ้าไม่มีข้อมูล (เคสอื่น/ไม่ได้กรอก)
             if (($attributes['palliative_assessment'] ?? null) === null) {
                 unset($attributes['palliative_assessment']);
+            }
+            if (($attributes['postpartum_assessment'] ?? null) === null) {
+                unset($attributes['postpartum_assessment']);
             }
 
             $photoPaths = [];
@@ -206,8 +213,65 @@ class FollowUpController extends Controller
             $attributes['palliative_assessment'] = $palliative;
         }
 
+        // แบบติดตามหลังคลอด — เก็บเฉพาะเคสหลังคลอด (ไม่ใส่คีย์เลยถ้าไม่ใช่ เพื่อไม่แตะคอลัมน์ใหม่กับเคสอื่น)
+        if ($plan->referral->isPostpartum()) {
+            $attributes['postpartum_assessment'] = $this->postpartumAssessment($data['pp'] ?? [], $plan);
+        }
+
         return $attributes;
     }
+    /**
+     * จัดรูปแบบแบบติดตามหลังคลอดที่กรอกมา — ตัดช่องว่าง/ค่าว่างทิ้ง แปลงตัวเลข และใส่ครั้งที่เยี่ยมตามแบบฟอร์ม (1–3)
+     */
+    private function postpartumAssessment(array $pp, FollowUpPlan $plan): ?array
+    {
+        $numeric = ['gravida', 'birth_weight_g', 'weight_kg', 'length_cm', 'head_cm'];
+
+        $clean = function ($value, $key = null) use (&$clean, $numeric) {
+            if (is_array($value)) {
+                $out = [];
+                foreach ($value as $k => $v) {
+                    $v = $clean($v, $k);
+                    if ($v !== null && $v !== []) {
+                        $out[$k] = $v;
+                    }
+                }
+
+                return array_is_list($value) ? array_values($out) : $out;
+            }
+            if (! is_string($value)) {
+                return $value;
+            }
+            $value = trim($value);
+            if ($value === '') {
+                return null;
+            }
+
+            return in_array($key, $numeric, true) && is_numeric($value) ? $value + 0 : $value;
+        };
+
+        $assessment = $clean($pp);
+
+        return $assessment ? ['visit_no' => PostpartumAssessment::visitNo($plan->plan_number)] + $assessment : null;
+    }
+
+    /**
+     * ข้อมูลทั่วไปของมารดา/ทารกจากการเยี่ยมครั้งก่อนของเคสนี้ (ครั้งล่าสุดที่กรอกไว้) — ใช้เติมค่าเริ่มต้นในฟอร์มครั้งถัดไป
+     *
+     * @return array<string, mixed>
+     */
+    private function previousPostpartumCase(FollowUpPlan $plan): array
+    {
+        return $plan->referral->followUpPlans()
+            ->with('record')
+            ->where('plan_number', '<', $plan->plan_number)
+            ->orderByDesc('plan_number')
+            ->get()
+            ->map(fn ($p) => $p->record)
+            ->filter(fn ($r) => $r && ! empty($r->postpartum_assessment['case']))
+            ->first()?->postpartum_assessment['case'] ?? [];
+    }
+
     /**
      * จัดรูปแบบผลประเมิน Palliative ที่กรอกมา — ตัดช่องว่างทิ้ง, รอบเอว/DTX เก็บเฉพาะตอนลงเยี่ยมจริง (วัดทางโทรศัพท์ไม่ได้)
      */
@@ -345,6 +409,7 @@ class FollowUpController extends Controller
             'weight_kg' => $record->weight_kg,
             'height_cm' => $record->height_cm,
             'pal' => $record->palliative_assessment ?? [],
+            'pp' => $record->postpartum_assessment ?? [],
         ];
 
         foreach (($record->tka_assessment ?? []) as $key => $value) {
@@ -365,7 +430,7 @@ class FollowUpController extends Controller
      */
     private function hasChanges(FollowUpRecord $record, array $attributes): bool
     {
-        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'photo_paths'];
+        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'photo_paths'];
 
         $norm = function ($value, string $key): ?string {
             if ($key === 'photo_paths') {

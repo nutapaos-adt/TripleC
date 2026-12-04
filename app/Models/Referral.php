@@ -284,6 +284,12 @@ class Referral extends Model
         return $this->severity_group === self::SEVERITY_PALLIATIVE || $this->caseType?->slug === 'palliative-care';
     }
 
+    /** เป็นเคสหลังคลอด (แม่และทารก) หรือไม่ — ใช้แบบติดตามเยี่ยมหญิงหลังคลอดและทารกแทนช่องทั่วไป */
+    public function isPostpartum(): bool
+    {
+        return $this->caseType?->slug === 'postpartum';
+    }
+
     /** ตัดใบที่ถูกแทนที่แล้วออก — ใช้กับรายงาน/ตัวเลขที่ต้องนับผู้ป่วยหนึ่งราย (ต่อการส่งต่อหนึ่งรอบ) เพียงครั้งเดียว */
     public function scopeNotSuperseded(Builder $query): Builder
     {

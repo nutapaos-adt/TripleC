@@ -212,6 +212,35 @@
                         @endif
                     </div>
                 @endif
+                @php
+                    $pp = $record->postpartum_assessment ?? [];
+                    $ppFlags = \App\Support\PostpartumAssessment::flags($pp);
+                    $ppGroups = \App\Support\PostpartumAssessment::summary($pp);
+                @endphp
+                @if ($pp)
+                    <div class="field full">
+                        <label>แบบติดตามหลังคลอดและทารก — เยี่ยมครั้งที่ {{ $pp['visit_no'] ?? $plan->plan_number }} ({{ \App\Support\PostpartumAssessment::VISITS[$pp['visit_no'] ?? 1] ?? '' }})</label>
+                        <div style="margin:2px 0 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            @forelse ($ppFlags as $flag)
+                                <span class="chip {{ $flag['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $flag['text'] }}</span>
+                            @empty
+                                <span class="chip chip-success">ไม่พบสัญญาณอันตรายจากช่องที่กรอก</span>
+                            @endforelse
+                            <span class="caption">ตรวจจากช่องที่กรอกด้วยเกณฑ์ตายตัวของระบบ (ไม่ใช่ AI) — พิจารณาตามบริบทผู้ป่วยเสมอ</span>
+                        </div>
+                        <div class="field-value">
+                            @foreach ($ppGroups as $groupTitle => $groupRows)
+                                <div style="font-weight:700;margin:{{ $loop->first ? '0' : '10px' }} 0 2px;">{{ $groupTitle }}</div>
+                                @foreach ($groupRows as [$ppLabel, $ppText, $ppWatch])
+                                    <div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;">
+                                        <span style="min-width:200px;color:var(--color-neutral-600);">{{ $ppLabel }}</span>
+                                        <span><strong>{{ $ppText }}</strong>@if ($ppWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                                    </div>
+                                @endforeach
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 <div class="field full">
                     <label>อาการ/ปัญหาที่พบ</label>
                     <div class="field-value multiline">{{ $record->raw_notes }}</div>
