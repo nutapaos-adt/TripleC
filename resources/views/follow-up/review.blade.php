@@ -73,9 +73,6 @@
 
     <div class="rs-grid2">
     <div style="display:flex;flex-direction:column;gap:var(--space-4);min-width:0;">
-    {{-- ข้อมูลเคส (background): ให้เห็นที่มาของผู้ป่วยก่อนอ่านผลติดตามและผลวิเคราะห์ของ AI --}}
-    @include('follow-up._case-background', ['plan' => $plan])
-
     <div class="card">
         <div class="card-head">
             <div>
@@ -108,6 +105,10 @@
         </div>
         <div class="card-body">
             <div class="field-grid">
+                <div class="field full">
+                    <label>อาการ/ปัญหาที่พบ</label>
+                    <div class="rs-quote">{{ $record->raw_notes }}</div>
+                </div>
                 @php
                     // แถวข้อมูลสั้นๆ: PPS / น้ำหนัก / ส่วนสูง / BMI / ADL — ช่องขนาดเท่ากัน เรียงในแถวเดียว (แสดงเฉพาะที่มีค่า)
                     $factFields = array_values(array_filter([
@@ -120,12 +121,9 @@
                 @endphp
                 @if ($factFields !== [])
                 <div class="field full">
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3);">
+                    <div class="rs-tiles">
                         @foreach ($factFields as [$factLabel, $factValue])
-                            <div class="field" style="margin-bottom:0;">
-                                <label>{{ $factLabel }}</label>
-                                <div class="field-value">{{ $factValue }}</div>
-                            </div>
+                            <div class="rs-tile"><span class="k">{{ $factLabel }}</span><b style="font-size:17px;">{{ $factValue }}</b></div>
                         @endforeach
                     </div>
                 </div>
@@ -145,10 +143,11 @@
                 @if (! empty($vitals))
                     <div class="field full">
                         <label>สัญญาณชีพ</label>
-                        <div class="field-value">
+                        <div class="rs-tiles">
                             @foreach ($vitalLabels as $key => $label)
                                 @if (isset($vitals[$key]) && $vitals[$key] !== '')
-                                    <span style="margin-right:12px;white-space:nowrap;"><strong>{{ $label }}</strong> {{ $vitals[$key] }} <span class="caption">{{ $vitalUnits[$key] }}</span></span>
+                                    @php $vitalBad = collect($vitalFlags)->contains(fn ($f) => $f['key'] === $key); @endphp
+                                    <div class="rs-tile {{ $vitalBad ? 'bad' : '' }}"><span class="k">{{ $label }} <span style="font-weight:400;">({{ $vitalUnits[$key] }})</span></span><b>{{ $vitals[$key] }}</b></div>
                                 @endif
                             @endforeach
                         </div>
@@ -263,23 +262,24 @@
                             @endforelse
                             <span class="caption">ตรวจจากช่องที่กรอกด้วยเกณฑ์ตายตัวของระบบ (ไม่ใช่ AI) — พิจารณาตามบริบทผู้ป่วยเสมอ</span>
                         </div>
-                        <div class="field-value">
+                        <div>
                             @foreach ($ppGroups as $groupTitle => $groupRows)
-                                <div style="font-weight:700;margin:{{ $loop->first ? '0' : '10px' }} 0 2px;">{{ $groupTitle }}</div>
-                                @foreach ($groupRows as [$ppLabel, $ppText, $ppWatch])
-                                    <div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;">
-                                        <span style="min-width:200px;color:var(--color-neutral-600);">{{ $ppLabel }}</span>
-                                        <span><strong>{{ $ppText }}</strong>@if ($ppWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                                @php $groupWatch = collect($groupRows)->where(2, true)->count(); @endphp
+                                <details class="rs-fold" @if ($loop->index < 2 || $groupWatch) open @endif>
+                                    <summary><span>{{ $groupTitle }}@if ($groupWatch) <span class="chip chip-warning" style="margin:0 0 0 6px;">{{ $groupWatch }} จุดควรดู</span>@endif</span></summary>
+                                    <div class="rs-body">
+                                        @foreach ($groupRows as [$ppLabel, $ppText, $ppWatch])
+                                            <div class="rs-kv">
+                                                <span>{{ $ppLabel }}</span>
+                                                <span><strong>{{ $ppText }}</strong>@if ($ppWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                                            </div>
+                                        @endforeach
                                     </div>
-                                @endforeach
+                                </details>
                             @endforeach
                         </div>
                     </div>
                 @endif
-                <div class="field full">
-                    <label>อาการ/ปัญหาที่พบ</label>
-                    <div class="field-value multiline">{{ $record->raw_notes }}</div>
-                </div>
                 @if (! empty($record->edit_log))
                     <div class="field full">
                         @foreach ($record->edit_log as $editNo => $entry)
@@ -290,6 +290,9 @@
             </div>
         </div>
     </div>
+
+    {{-- ข้อมูลเคส (background): อยู่ถัดจากผลติดตาม เพื่อให้ผลที่พยาบาลต้องตัดสินใจขึ้นก่อน --}}
+    @include('follow-up._case-background', ['plan' => $plan])
 
     </div>
     <div class="rs-side" style="display:flex;flex-direction:column;gap:var(--space-4);min-width:0;">

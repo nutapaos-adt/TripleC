@@ -228,7 +228,7 @@ class AutoAnalysisAndFlowTest extends TestCase
             ->assertOk()
             ->assertSee('SpO2 88% ต่ำกว่า 90%')
             ->assertSee('ไม่ใช่ AI', false)
-            ->assertSee('<label>BMI</label>', false)->assertSee('19.5 (', false)
+            ->assertSee('<span class="k">BMI</span>', false)->assertSee('19.5 (', false)
             ->assertSee('ยังไม่มีผลวิเคราะห์จาก AI')
             ->assertSee('AI กำลังวิเคราะห์ผลเยี่ยมให้อัตโนมัติ');
 
@@ -366,16 +366,16 @@ class AutoAnalysisAndFlowTest extends TestCase
         // โทรติดตามที่ไม่ได้ชั่งน้ำหนัก/วัดส่วนสูง มีแค่ ADL → ขึ้นช่อง ADL ช่องเดียว
         $record = $this->visited($this->referral('นายแดง ทดสอบ', ['severity_group' => 'red']), ['adl_scores' => [1, 1, 1, 1]]);
         $html = $this->actingAs($this->team())->get(route('follow-up-plans.review', $record->plan))->assertOk()->getContent();
-        $this->assertStringContainsString('<label>ADL</label>', $html);
+        $this->assertStringContainsString('<span class="k">ADL</span>', $html);
         $this->assertStringContainsString('4 / 8', $html);
-        $this->assertStringNotContainsString('<label>น้ำหนัก</label>', $html);
-        $this->assertStringNotContainsString('<label>BMI</label>', $html);
+        $this->assertStringNotContainsString('<span class="k">น้ำหนัก</span>', $html);
+        $this->assertStringNotContainsString('<span class="k">BMI</span>', $html);
         $this->assertStringNotContainsString('· ADL', $html);
 
         // มีครบ: แต่ละค่าอยู่ช่องของตัวเอง
         $full = $this->visited($this->referral('นายครบ ชุดข้อมูล', ['severity_group' => 'red']), ['weight_kg' => 60, 'height_cm' => 160, 'adl_scores' => [2, 2, 2, 2]]);
         $html2 = $this->actingAs($this->team())->get(route('follow-up-plans.review', $full->plan))->assertOk()->getContent();
-        foreach (['<label>น้ำหนัก</label>', '<label>ส่วนสูง</label>', '<label>BMI</label>', '<label>ADL</label>', '60 กก.', '160 ซม.', '23.4 (', '8 / 8'] as $needle) {
+        foreach (['<span class="k">น้ำหนัก</span>', '<span class="k">ส่วนสูง</span>', '<span class="k">BMI</span>', '<span class="k">ADL</span>', '60 กก.', '160 ซม.', '23.4 (', '8 / 8'] as $needle) {
             $this->assertStringContainsString($needle, $html2);
         }
 
