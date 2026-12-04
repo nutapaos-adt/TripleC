@@ -108,7 +108,7 @@
                                 </td>
                                 <td style="text-align:right;">
                                     @if ($latestPlan)
-                                        <a href="{{ route('follow-up-plans.review', $latestPlan) }}" class="btn btn-secondary btn-sm">ดูรายละเอียด</a>
+                                        <a href="{{ route('follow-up-plans.review', [$latestPlan, 'from' => 'visit-results']) }}" class="btn btn-secondary btn-sm">ดูรายละเอียด</a>
                                     @endif
                                     <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary btn-sm">ข้อมูลเคส</a>
                                 </td>

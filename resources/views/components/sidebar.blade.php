@@ -61,6 +61,13 @@
         ];
     }
 
+    // เปิดหน้าผลติดตามมาจากเมนู "ติดตามผลการเยี่ยม" (?from=visit-results) — ให้เมนูนั้นยังเป็นเมนูที่เลือกอยู่ ไม่กระโดดไปเมนู "บันทึกการเยี่ยมบ้าน"
+    if (request()->routeIs('follow-up-plans.review') && request('from') === 'visit-results') {
+        foreach ($mainItems as $k => $m) {
+            $mainItems[$k]['active'] = $m['href'] === route('ward.visit-results');
+        }
+    }
+
     $adminItems = [
         $item('ประเภทเคส', 'tag', 'admin.case-types.*', route('admin.case-types.index')),
         $item('ผู้ใช้งาน', 'users', 'admin.users.*', route('admin.users.index')),

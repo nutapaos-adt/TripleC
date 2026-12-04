@@ -58,7 +58,20 @@ class CaseDetailResultsTest extends TestCase
 
         $html = $this->actingAs($viewer)->get(route('ward.visit-results'))->assertOk()->getContent();
 
-        $this->assertStringContainsString(route('follow-up-plans.review', $plan), $html);
+        $this->assertStringContainsString(e(route('follow-up-plans.review', [$plan, 'from' => 'visit-results'])), $html);
         $this->assertStringContainsString(route('referrals.show', $plan->referral), $html);
+    }
+
+    public function test_opening_a_result_from_the_visit_results_menu_keeps_that_menu_highlighted(): void
+    {
+        $plan = $this->confirmedCase('med', []);
+        $viewer = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
+        $active = fn (string $html) => preg_match('/class="[^"]*active[^"]*"[^>]*href="[^"]*"[^>]*>.*?<\/a>/s', $html, $m) ? $m[0] : '';
+
+        $fromMenu = $this->actingAs($viewer)->get(route('follow-up-plans.review', [$plan, 'from' => 'visit-results']))->assertOk()->getContent();
+        $this->assertStringContainsString('ติดตามผลการเยี่ยม', $active($fromMenu));
+
+        $normal = $this->actingAs($viewer)->get(route('follow-up-plans.review', $plan))->assertOk()->getContent();
+        $this->assertStringContainsString('บันทึกการเยี่ยมบ้าน', $active($normal));
     }
 }
