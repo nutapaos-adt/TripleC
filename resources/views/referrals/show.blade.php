@@ -94,16 +94,16 @@
         $tlEvents = collect();
     @endphp
 
-    <div class="rs-tiles top">
-        <div class="rs-tile"><span class="k">เยี่ยม/ติดตามแล้ว</span><b>{{ $recordedPlans->count() }} ครั้ง</b></div>
-        <div class="rs-tile"><span class="k">นัดถัดไป</span><b>{{ $nextPlanForTiles ? \App\Support\ThaiDate::date($nextPlanForTiles->due_date) : '—' }}</b></div>
-        <div class="rs-tile {{ $riskPointsLatest ? 'bad' : '' }}"><span class="k">ความเสี่ยง (เยี่ยมล่าสุด)</span><b>{{ $latestPlan ? ($riskPointsLatest ? count($riskPointsLatest).' รายการ' : 'ไม่พบ') : '—' }}</b></div>
-        <div class="rs-tile"><span class="k">ส่งจาก</span><b style="font-size:16px;margin-top:4px;">{{ $referral->ward?->name ?? ($referral->source_detail ?: '—') }}</b></div>
+    <div class="rs-strip">
+        <span>เยี่ยม/ติดตามแล้ว <b>{{ $recordedPlans->count() }} ครั้ง</b></span>
+        <span>นัดถัดไป <b>{{ $nextPlanForTiles ? \App\Support\ThaiDate::date($nextPlanForTiles->due_date) : '—' }}</b></span>
+        <span class="{{ $riskPointsLatest ? 'bad' : '' }}">ความเสี่ยง (ล่าสุด) <b>{{ $latestPlan ? ($riskPointsLatest ? count($riskPointsLatest).' รายการ' : 'ไม่พบ') : '—' }}</b></span>
+        <span>ส่งจาก <b>{{ $referral->ward?->name ?? ($referral->source_detail ?: '—') }}</b></span>
     </div>
 
-    <div class="card">
-        <div class="card-head"><span class="h2">Timeline</span></div>
-        <div class="card-body">
+    <div class="card rs-tlcard">
+        <div class="rs-tlhead">Timeline</div>
+        <div>
             <div class="rs-htl">
                 <div class="rs-hs"><div class="hd"></div><b>{{ \App\Support\ThaiDate::date($referral->created_at) }}</b><span>ส่งต่อจาก{{ $referral->ward?->name ?? ($referral->source_detail ?: 'แหล่งข้อมูล') }}</span></div>
                 @if ($referral->isConfirmed())
