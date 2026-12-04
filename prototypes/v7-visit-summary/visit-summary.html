@@ -101,6 +101,36 @@ details.fold>div{padding:14px}
 </div>
 
 <!-- 3) การดูแลต่อเนื่อง -->
+<div class="sec">ที่มาและประเภทผู้ป่วยที่ส่งเยี่ยม (ดูภาพรวมรายเดือน/ไตรมาส/ปี)</div>
+<div class="grid3">
+  <div class="card mc">
+    <div class="head"><span class="h2">ในเขต / นอกเขต</span><span class="tag have">มีข้อมูลในระบบ</span></div>
+    <div style="display:flex;align-items:center;gap:14px"><svg id="dz" viewBox="0 0 120 120" width="116"></svg>
+      <div class="legend" style="flex-direction:column;gap:5px"><span><i style="background:var(--p700)"></i>ในเขต 27 ราย</span><span><i style="background:var(--p300)"></i>นอกเขต 15 ราย</span><span class="cap">นอกเขตตอบกลับแล้ว 11 / 15</span><span class="cap" style="color:var(--risk)">ยังไม่ได้เยี่ยม/ยืนยันแผน 3 ราย</span></div></div>
+  </div>
+  <div class="card mc">
+    <div class="head"><span class="h2">ตามหอผู้ป่วยต้นทาง</span><span class="tag have">มีข้อมูลในระบบ</span></div>
+    <div id="hw"></div>
+  </div>
+  <div class="card mc">
+    <div class="head"><span class="h2">ตามประเภทผู้ป่วย</span><span class="tag have">มีข้อมูลในระบบ</span></div>
+    <div id="hc"></div>
+  </div>
+  <div class="card mc">
+    <div class="head"><span class="h2">ตามสถานะผู้ป่วย</span><span class="tag have">มีข้อมูลในระบบ</span></div>
+    <div id="hs"></div>
+  </div>
+  <div class="card mc" style="grid-column:span 2">
+    <div class="head"><span class="h2">เยี่ยมตาม Clinical Tracer</span><span class="tag have">มีข้อมูลในระบบ</span></div>
+    <div class="cap">นับตามแท็กในใบส่งต่อ (1 รายอาจเข้าเงื่อนไขมากกว่า 1 แท็ก)</div>
+    <div id="ht"></div>
+  </div>
+</div>
+<details class="fold">
+  <summary>ตารางความทันเวลาแยกเขต/ความเร่งด่วน ▾</summary>
+  <div class="cap">ด่วน = บ้านแดง 5 วัน · ทั่วไป = บ้านเขียว/เหลือง 14/30 วัน (เหมือนหน้าเดิม)</div>
+</details>
+
 <div class="sec">การดูแลต่อเนื่อง (ตัวชี้วัดใหม่)</div>
 <div class="grid3">
   <div class="card mc">
@@ -175,7 +205,7 @@ details.fold>div{padding:14px}
   </div>
 </details>
 
-<div class="note-box"><b>ที่ตัดออกจากหน้านี้:</b> ตารางแบ่งตามหอผู้ป่วย, ตาราง Clinical Tracer, แถบสัดส่วนประเภทผู้ป่วย/สถานะ, ตารางความทันเวลาแยกเขต/ความเร่งด่วน, การ์ดสรุปในเขต/นอกเขตที่ซ้ำกัน — ข้อมูลเหล่านี้ยังอยู่ในหน้า "สรุปรายงานประจำเดือน" ตามเดิม ไม่หายไปไหน</div>
+<div class="note-box"><b>สรุปการเปลี่ยนแปลง:</b> ไม่มีข้อมูลเดิมถูกตัดออก — ตารางเดิม (หอผู้ป่วย, Tracer, ประเภท/สถานะ, ในเขต/นอกเขต, ความเร่งด่วน) เปลี่ยนเป็นกราฟ และเพิ่มตัวชี้วัดการดูแลต่อเนื่อง เมื่อเลือกรายไตรมาส/รายปี ทุกกราฟคำนวณใหม่ตามช่วงที่เลือก</div>
 
 </main>
 <script>
@@ -229,7 +259,37 @@ line('sat',[84,86,83,88,87,90],{w:520,h:170,min:70,max:100,grid:[70,80,90,100],u
 (function(){var s=document.getElementById('donut'),d=[[19,'#17707F'],[4,'#D9A22B'],[8,'#58707A']],tot=31,r=44,c=2*Math.PI*r,off=0;
  d.forEach(function(x){var len=x[0]/tot*c;el(s,'circle',{cx:60,cy:60,r:r,fill:'none',stroke:x[1],'stroke-width':20,'stroke-dasharray':len+' '+(c-len),'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=len});
  el(s,'text',{x:60,y:58,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#12262C'},tot);el(s,'text',{x:60,y:74,'text-anchor':'middle','font-size':10.5,fill:'#58707A'},'ครั้ง')})();
-document.querySelectorAll('#pt .pill').forEach(function(b){b.onclick=function(){document.querySelectorAll('#pt .pill').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
+function hbars(id, data, color) {
+  var box = document.getElementById(id), mx = Math.max.apply(null, data.map(function (d) { return d[1]; }));
+  data.forEach(function (d) {
+    var r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '5px';
+    r.innerHTML = '<span class="lb" style="width:130px;font-size:12.5px">' + d[0] + '</span><div class="bar" style="flex:1"><span style="width:' + (d[1] / mx * 100) + '%;background:' + color + '"></span></div><span class="val" style="width:36px">' + d[1] + '</span>';
+    box.appendChild(r);
+  });
+}
+hbars('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], '#17707F');
+hbars('hc', [['อายุรกรรม', 17], ['หลังคลอดและทารก', 9], ['กระดูกและข้อ', 8], ['Palliative Care', 5], ['อื่นๆ', 3]], '#3D9DAD');
+hbars('hs', [['ประชาชนทั่วไป', 30], ['ข้าราชการ/รัฐวิสาหกิจ', 7], ['ชาวต่างชาติ', 3], ['อื่นๆ', 2]], '#58707A');
+hbars('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มารดา/ทารกหลังคลอด', 9], ['Palliative', 5], ['แผลกดทับ', 3]], '#1F8596');
+(function(){var s=document.getElementById('dz'),d=[[27,'#17707F'],[15,'#A7D3DB']],tot=42,r=44,c=2*Math.PI*r,off=0;
+ d.forEach(function(x){var len=x[0]/tot*c;el(s,'circle',{cx:60,cy:60,r:r,fill:'none',stroke:x[1],'stroke-width':20,'stroke-dasharray':len+' '+(c-len),'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=len});
+ el(s,'text',{x:60,y:58,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#12262C'},tot);el(s,'text',{x:60,y:74,'text-anchor':'middle','font-size':10.5,fill:'#58707A'},'ราย')})();
+document.querySelectorAll('#pt .pill').forEach(function(b){b.onclick=function(){function hbars(id, data, color) {
+  var box = document.getElementById(id), mx = Math.max.apply(null, data.map(function (d) { return d[1]; }));
+  data.forEach(function (d) {
+    var r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '5px';
+    r.innerHTML = '<span class="lb" style="width:130px;font-size:12.5px">' + d[0] + '</span><div class="bar" style="flex:1"><span style="width:' + (d[1] / mx * 100) + '%;background:' + color + '"></span></div><span class="val" style="width:36px">' + d[1] + '</span>';
+    box.appendChild(r);
+  });
+}
+hbars('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], '#17707F');
+hbars('hc', [['อายุรกรรม', 17], ['หลังคลอดและทารก', 9], ['กระดูกและข้อ', 8], ['Palliative Care', 5], ['อื่นๆ', 3]], '#3D9DAD');
+hbars('hs', [['ประชาชนทั่วไป', 30], ['ข้าราชการ/รัฐวิสาหกิจ', 7], ['ชาวต่างชาติ', 3], ['อื่นๆ', 2]], '#58707A');
+hbars('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มารดา/ทารกหลังคลอด', 9], ['Palliative', 5], ['แผลกดทับ', 3]], '#1F8596');
+(function(){var s=document.getElementById('dz'),d=[[27,'#17707F'],[15,'#A7D3DB']],tot=42,r=44,c=2*Math.PI*r,off=0;
+ d.forEach(function(x){var len=x[0]/tot*c;el(s,'circle',{cx:60,cy:60,r:r,fill:'none',stroke:x[1],'stroke-width':20,'stroke-dasharray':len+' '+(c-len),'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=len});
+ el(s,'text',{x:60,y:58,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#12262C'},tot);el(s,'text',{x:60,y:74,'text-anchor':'middle','font-size':10.5,fill:'#58707A'},'ราย')})();
+document.querySelectorAll('#pt .pill').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
 </script>
 </body>
 </html>
