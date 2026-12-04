@@ -28,10 +28,7 @@ class WardController extends Controller
             ->whereHas('followUpPlans.record')
             ->visibleTo($user)
             ->when($q !== '', function ($query) use ($q) {
-                $query->whereHas('patient', function ($patientQuery) use ($q) {
-                    $patientQuery->where('name', 'like', "%{$q}%")
-                        ->orWhere('hn', 'like', "%{$q}%");
-                });
+                $query->whereHas('patient', fn ($patientQuery) => $patientQuery->search($q));
             })
             ->with(['patient', 'caseType', 'followUpPlans.record'])
             ->get();

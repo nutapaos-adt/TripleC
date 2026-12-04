@@ -121,7 +121,10 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8) 0;">ไม่พบรายการที่ตรงกับเงื่อนไข</td>
+                                <td colspan="6" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8) 0;">{{ $q !== '' ? 'ไม่พบผู้ป่วยที่ตรงกับ "'.$q.'" ในรายการที่ได้รับการเยี่ยมแล้ว' : 'ไม่พบรายการที่ตรงกับเงื่อนไข' }}
+                                    @if ($q !== '')
+                                        <div class="caption" style="margin-top:6px;">หน้านี้แสดงเฉพาะเคสที่ทีมเยี่ยมบ้านลงพื้นที่/โทรติดตามแล้วอย่างน้อย 1 ครั้ง · ถ้าผู้ป่วยยังไม่เคยได้รับการเยี่ยม ให้ค้นในหน้า <a href="{{ route('referrals.index', ['q' => $q]) }}">รายการเคส</a></div>
+                                    @endif</td>
                             </tr>
                         @endforelse
                     </tbody>

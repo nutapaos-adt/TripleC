@@ -110,4 +110,40 @@ class CaseDetailResultsTest extends TestCase
 
         $this->assertMatchesRegularExpression('/class="nav-item[^"]*active[^"]*"[^>]*title="ติดตามผลการเยี่ยม"/', $html);
     }
+    public function test_patient_search_ignores_title_prefix_spaces_and_dots_on_both_pages(): void
+    {
+        $viewer = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
+        foreach (['สมศักดิ์ ใจดี', 'นาง สมศักดิ์ ใจดี', 'น.ส.สมศักดิ์ ใจดี'] as $i => $name) {
+            $plan = $this->confirmedCase('med', []);
+            $plan->referral->patient->update(['name' => $name, 'hn' => 'S'.$i, 'phone' => '081-234-567'.$i]);
+        }
+        $other = $this->confirmedCase('med', []);
+        $other->referral->patient->update(['name' => 'ผู้ป่วยอีกคน', 'hn' => 'ZZ9', 'phone' => '0999999999']);
+
+        foreach (['นางสมศักดิ์', 'สมศักดิ์', 'นาง สมศักดิ์', 'นส.สมศักดิ์ ใจดี', 'นางสาวสมศักดิ์'] as $term) {
+            $visitResults = $this->actingAs($viewer)->get(route('ward.visit-results', ['q' => $term]))->assertOk();
+            $this->assertSame(3, $visitResults->viewData('rows')->total(), 'ค้น "'.$term.'" ในหน้าติดตามผลการเยี่ยม');
+
+            $cases = $this->actingAs($viewer)->get(route('referrals.index', ['q' => $term]))->assertOk();
+            $this->assertSame(3, $cases->viewData('referrals')->total(), 'ค้น "'.$term.'" ในหน้ารายการเคส');
+        }
+
+        // HN และเบอร์โทร (มี/ไม่มีขีด)
+        $this->assertSame(1, $this->actingAs($viewer)->get(route('ward.visit-results', ['q' => 'ZZ9']))->viewData('rows')->total());
+        $this->assertSame(1, $this->actingAs($viewer)->get(route('referrals.index', ['q' => '0812345670']))->viewData('referrals')->total());
+        $this->assertSame(1, $this->actingAs($viewer)->get(route('referrals.index', ['q' => '081-234-5671']))->viewData('referrals')->total());
+    }
+
+    public function test_the_top_search_box_searches_the_visit_results_page_when_you_are_on_it_and_a_miss_explains_why(): void
+    {
+        $viewer = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
+        $this->confirmedCase('med', []);
+
+        $html = $this->actingAs($viewer)->get(route('ward.visit-results', ['q' => 'นางไม่มีชื่อนี้']))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<form method="GET" action="'.preg_quote(route('ward.visit-results'), '/').'" class="topbar-search"/', $html);
+        $this->assertStringContainsString('ไม่พบผู้ป่วยที่ตรงกับ', $html);
+        $this->assertStringContainsString('ยังไม่เคยได้รับการเยี่ยม', $html);
+        $this->assertStringContainsString(e(route('referrals.index', ['q' => 'นางไม่มีชื่อนี้'])), $html);
+    }
 }

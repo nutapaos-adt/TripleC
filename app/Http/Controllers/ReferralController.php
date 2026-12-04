@@ -32,15 +32,11 @@ class ReferralController extends Controller
         $user = Auth::user();
         // ค้นหาด้วยชื่อ / HN / เบอร์โทรผู้ป่วย (ช่องค้นหาที่แถบบนของทุกหน้า) — ตัดช่องว่างหัวท้าย จำกัดความยาวกันค่าแปลก
         $search = trim(mb_substr((string) $request->query('q', ''), 0, 60));
-        $search = str_replace(['%', '_'], ['\%', '\_'], $search);
 
         $referrals = Referral::visibleTo($user)
             ->with(['patient', 'caseType', 'creator'])
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($search !== '', fn ($query) => $query->whereHas('patient', fn ($p) => $p
-                ->where('name', 'like', '%'.$search.'%')
-                ->orWhere('hn', 'like', '%'.$search.'%')
-                ->orWhere('phone', 'like', '%'.$search.'%')))
+            ->when($search !== '', fn ($query) => $query->whereHas('patient', fn ($p) => $p->search($search)))
             ->latest()
             ->paginate(20)
             ->withQueryString();
