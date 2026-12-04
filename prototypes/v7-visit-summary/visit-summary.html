@@ -256,7 +256,7 @@ function hbars(id, data, color) {
 }
 hbars('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], '#17707F');
 hbars('hc', [['อายุรกรรม', 17], ['หลังคลอดและทารก', 9], ['กระดูกและข้อ', 8], ['Palliative Care', 5], ['อื่นๆ', 3]], '#3D9DAD');
-hbars('hs', [['ประชาชนทั่วไป', 30], ['ข้าราชการ/รัฐวิสาหกิจ', 7], ['ชาวต่างชาติ', 3], ['อื่นๆ', 2]], '#58707A');
+hbars('hs', [['ประชาชน', 30], ['กำลังพล', 7], ['ครอบครัวกำลังพล', 5]], '#58707A');
 hbars('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มารดา/ทารกหลังคลอด', 9], ['Palliative', 5], ['แผลกดทับ', 3]], '#1F8596');
 (function(){var s=document.getElementById('dz'),d=[[27,'#17707F'],[15,'#A7D3DB']],tot=42,r=44,c=2*Math.PI*r,off=0;
  d.forEach(function(x){var len=x[0]/tot*c;el(s,'circle',{cx:60,cy:60,r:r,fill:'none',stroke:x[1],'stroke-width':20,'stroke-dasharray':len+' '+(c-len),'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=len});
