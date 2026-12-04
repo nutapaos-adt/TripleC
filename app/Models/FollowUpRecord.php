@@ -153,12 +153,12 @@ class FollowUpRecord extends Model
 
         if (! empty($t['wound'])) {
             $names = ['dry' => 'แห้งดี', 'swollen' => 'บวม', 'red' => 'แดง'];
-            $rows[] = ['แผลผ่าตัด', collect($t['wound'])->map(fn ($v) => $names[$v] ?? $v)->implode(', '), (bool) array_intersect(['swollen', 'red'], $t['wound'])];
+            $rows[] = ['แผลผ่าตัด', collect($t['wound'])->map(fn ($v) => $names[$v] ?? $v)->implode(', ').($this->method === 'phone_call' ? ' (ผู้ป่วย/ญาติแจ้งทางโทรศัพท์)' : ''), (bool) array_intersect(['swollen', 'red'], $t['wound'])];
         }
 
         if (! empty($t['wound_care'])) {
             $care = match ($t['wound_care']) {
-                'clinic' => 'ทำแผลที่สถานพยาบาล',
+                'clinic' => 'ทำแผลที่สถานพยาบาล'.(! empty($t['wound_care_place']) ? ' ('.$t['wound_care_place'].')' : ''),
                 'self' => 'ทำแผลเอง',
                 'closed' => 'ปิดแผลไว้'.(isset($t['wound_care_days']) ? ' '.$t['wound_care_days'].' วัน' : ''),
                 default => $t['wound_care'],

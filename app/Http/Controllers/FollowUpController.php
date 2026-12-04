@@ -170,6 +170,7 @@ class FollowUpController extends Controller
             'wound' => $data['tka_wound'] ?? null,
             'wound_care' => $data['tka_wound_care'] ?? null,
             'wound_care_days' => $data['tka_wound_care_days'] ?? null,
+            'wound_care_place' => $data['tka_wound_care_place'] ?? null,
             'pain_score' => $data['tka_pain_score'] ?? null,
             'adl_score' => $data['tka_adl_score'] ?? null,
             'walker' => $data['tka_walker'] ?? null,

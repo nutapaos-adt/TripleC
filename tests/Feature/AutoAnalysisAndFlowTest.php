@@ -402,6 +402,24 @@ class AutoAnalysisAndFlowTest extends TestCase
         $this->actingAs($this->team())->get(route('follow-up-plans.review', $plain->plan))->assertOk()->assertDontSee('ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า');
     }
 
+    public function test_knee_wound_care_place_is_shown_and_a_phone_call_wound_report_is_labelled(): void
+    {
+        $clinic = $this->visited($this->referral('นายทำแผล ที่คลินิก'), ['tka_assessment' => ['wound_care' => 'clinic', 'wound_care_place' => 'รพ.สต.บ้านทดสอบ']]);
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $clinic->plan))->assertOk()
+            ->assertSee('ทำแผลที่สถานพยาบาล (รพ.สต.บ้านทดสอบ)');
+
+        // โทรเยี่ยม: ระบุแผลจากที่ผู้ป่วย/ญาติบอกได้ และแสดงว่ามาจากการแจ้งทางโทรศัพท์
+        $call = $this->visited($this->referral('นายโทรติดตาม แผลเข่า'), ['method' => 'phone_call', 'tka_assessment' => ['wound' => ['dry']]]);
+        $this->actingAs($this->team())->get(route('follow-up-plans.review', $call->plan))->assertOk()
+            ->assertSee('แห้งดี (ผู้ป่วย/ญาติแจ้งทางโทรศัพท์)');
+
+        // ฟอร์มบันทึกมีช่องระบุสถานพยาบาล
+        $referral = $this->referral('นายฟอร์ม เข่า', ['diagnosis' => 'TKA เข่าซ้าย']);
+        $plan = FollowUpPlan::create(['referral_id' => $referral->id, 'plan_number' => 1, 'method' => 'phone_call', 'due_date' => '2026-11-25', 'status' => 'scheduled']);
+        $this->actingAs($this->team())->get(route('follow-up-plans.record.create', $plan))->assertOk()
+            ->assertSee('name="tka_wound_care_place"', false);
+    }
+
     public function test_result_card_tags_show_visit_or_call_who_recorded_and_flags_late_entry_or_changed_method(): void
     {
         $nurse = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM, 'name' => 'พว.ผู้บันทึก ทดสอบแท็ก']);

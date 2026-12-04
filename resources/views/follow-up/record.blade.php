@@ -150,13 +150,13 @@
 
                 @if ($hadTkaUka)
                     <div class="field" id="tkaField">
-                        <span class="hint-note">แสดงเฉพาะเคสศัลยกรรมกระดูกที่ได้รับการผ่าตัด TKR/UKA — ติดตามอาการภายใน 14 วันหลังจำหน่าย (หัวข้อที่ต้องเห็นแผล/วัดองศาเข่าจะประเมินไม่ได้ทางโทรศัพท์ — มีข้อความกำกับไว้)</span>
+                        <span class="hint-note">แสดงเฉพาะเคสศัลยกรรมกระดูกที่ได้รับการผ่าตัด TKR/UKA — ติดตามอาการภายใน 14 วันหลังจำหน่าย (แผลผ่าตัดระบุได้ทางโทรศัพท์จากที่ผู้ป่วย/ญาติบอก ส่วนการงอข้อเข่าต้องวัดจริงจึงประเมินทางโทรศัพท์ไม่ได้)</span>
                         <label>การประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA)</label>
                         <p class="hint" style="margin:0 0 12px;">ผ่าตัด: TKR / UKA</p>
 
                         <div class="choice-group" id="tkaWoundGroup">
                             <span class="glabel">แผลผ่าตัด</span>
-                            <span class="phone-note" id="tkaWoundPhoneNote">โทรเยี่ยม — ต้องเห็นแผลจึงประเมินไม่ได้</span>
+                            <span class="hint" id="tkaWoundPhoneNote" style="display:none;margin:0 0 8px;">โทรเยี่ยม — ระบุจากที่ผู้ป่วย/ญาติบอก (ไม่ได้เห็นแผลเอง)</span>
                             <div class="choice-row">
                                 @foreach (['dry' => 'แห้งดี', 'swollen' => 'บวม', 'red' => 'แดง'] as $value => $label)
                                     <label class="choice-opt">
@@ -169,7 +169,10 @@
                         <div class="choice-group">
                             <span class="glabel">ทำแผลโดย</span>
                             <div class="choice-row">
-                                <label class="choice-opt"><input type="radio" name="tka_wound_care" value="clinic" @checked(old('tka_wound_care') === 'clinic')> ทำแผลสถานพยาบาล</label>
+                                <label class="choice-opt">
+                                    <input type="radio" name="tka_wound_care" value="clinic" @checked(old('tka_wound_care') === 'clinic')> ทำแผลสถานพยาบาล
+                                    <input type="text" name="tka_wound_care_place" value="{{ old('tka_wound_care_place') }}" class="inline-input-wide" placeholder="ระบุสถานพยาบาล" maxlength="255">
+                                </label>
                                 <label class="choice-opt"><input type="radio" name="tka_wound_care" value="self" @checked(old('tka_wound_care') === 'self')> ทำแผลเอง</label>
                                 <label class="choice-opt">
                                     <input type="radio" name="tka_wound_care" value="closed" @checked(old('tka_wound_care') === 'closed')> ปิดแผลไว้
@@ -399,12 +402,14 @@
                 });
 
                 // ประเมิน TKR/UKA ส่วนใหญ่ถามทางโทรศัพท์ได้ — ล็อกเฉพาะแผล/องศาเข่าที่ต้องเห็น/วัดจริง
-                ['tkaWoundGroup', 'tkaFlexionGroup'].forEach(function (groupId) {
-                    var group = document.getElementById(groupId);
-                    if (! group) return;
-                    group.classList.toggle('phone-locked', ! isVisit);
-                    group.querySelectorAll('input').forEach(function (input) { input.disabled = ! isVisit; });
-                });
+                // แผลผ่าตัดระบุได้ทางโทรศัพท์ (ผู้ป่วย/ญาติบอก) — ล็อกเฉพาะการงอข้อเข่าที่ต้องวัดองศาจริง
+                var woundNote = document.getElementById('tkaWoundPhoneNote');
+                if (woundNote) woundNote.style.display = isVisit ? 'none' : '';
+                var flexion = document.getElementById('tkaFlexionGroup');
+                if (flexion) {
+                    flexion.classList.toggle('phone-locked', ! isVisit);
+                    flexion.querySelectorAll('input').forEach(function (input) { input.disabled = ! isVisit; });
+                }
             }
             document.getElementById('methodVisit').addEventListener('change', syncMethod);
             document.getElementById('methodCall').addEventListener('change', syncMethod);

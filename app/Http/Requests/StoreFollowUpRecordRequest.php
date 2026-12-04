@@ -67,6 +67,7 @@ class StoreFollowUpRecordRequest extends FormRequest
             'tka_wound.*' => ['string', 'max:50'],
             'tka_wound_care' => ['nullable', 'string', 'max:50'],
             'tka_wound_care_days' => ['nullable', 'integer', 'min:0'],
+            'tka_wound_care_place' => ['nullable', 'string', 'max:255'],
             'tka_pain_score' => ['nullable', 'integer', 'min:0', 'max:10'],
             'tka_adl_score' => ['nullable', 'integer', 'min:0'],
             'tka_walker' => ['nullable', 'string', 'max:50'],
