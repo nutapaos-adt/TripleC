@@ -62,6 +62,7 @@ details.fold>div{padding:14px}
 .dt th{text-align:left;color:var(--n500);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--n300);white-space:nowrap}
 .dt td{padding:4px 6px;border-bottom:1px solid var(--n100)}
 .dt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fyw{overflow-x:auto}.dt.fy{font-size:12.5px;margin-top:6px}.dt.fy th{background:var(--n100);padding:9px 6px;white-space:nowrap}.dt.fy td{padding:10px 6px;vertical-align:top}.dt.fy .c{text-align:center;white-space:nowrap}.dt.fy .nm{min-width:300px;max-width:380px}.dt.fy .nm small{display:block;margin-top:2px;font-size:11px}.dt.fy td.dim{color:var(--n300)}.dt.fy td.low{color:var(--risk);font-weight:700}.dt.fy th:first-child{text-align:left}
 .dt tr.need td{background:var(--warn-t);color:var(--warn)}
 .dt tr.tot td{font-weight:700;border-top:1px solid var(--n300)}
 .dt tr.bad td.res{color:var(--risk);font-weight:700}.dt tr.good td.res{color:var(--ok);font-weight:700}
@@ -191,8 +192,8 @@ details.fold>div{padding:14px}
   </div>
 </details>
 
-<div class="sec">ตารางสรุปตัวชี้วัด (รวมตัวที่ต้องเก็บข้อมูลเพิ่ม)</div>
-<div class="card"><div class="cap">แถวสีเหลือง = ยังคำนวณไม่ได้ ต้องเพิ่มช่องบันทึกหรือยืนยันนิยามกับทีมก่อน</div><div id="mt"></div></div>
+<div class="sec">ตารางสรุปตัวชี้วัด ปีงบประมาณ 2570 (ต.ค.69 – ก.ย.70)</div>
+<div class="card"><div class="cap">ตัวเลขสีแดง = ต่ำกว่าเป้า · แถวสีเหลือง = ยังคำนวณไม่ได้ (เหตุผลอยู่ใต้ชื่อตัวชี้วัด) · เดือนที่ยังไม่ถึงแสดง "–"</div><div id="mt"></div></div>
 
 <div class="note-box"><b>สรุปการเปลี่ยนแปลง:</b> ไม่มีข้อมูลเดิมถูกตัดออก — ตารางเดิม (หอผู้ป่วย, Tracer, ประเภท/สถานะ, ในเขต/นอกเขต, ความเร่งด่วน) เปลี่ยนเป็นกราฟ และเพิ่มตัวชี้วัดการดูแลต่อเนื่อง เมื่อเลือกรายไตรมาส/รายปี ทุกกราฟคำนวณใหม่ตามช่วงที่เลือก</div>
 
@@ -277,45 +278,57 @@ function pct(n, tot) { return Math.round(n / tot * 100) + '%'; }
 var A = [18,20,23,21,24,27], B = [10,11,12,12,13,15];
 tbl('trend', ['เดือน', 'ในเขต', 'นอกเขต', 'รวม'], months.map(function (m, i) { return [m, A[i], B[i], A[i] + B[i]]; }));
 tbl('timely', ['ช่วงเวลาเยี่ยมครั้งแรก', 'ราย', 'สัดส่วน'], [['ใน 5 วัน (ด่วน)', 24, pct(24, 42)], ['ใน 14 วัน', 12, pct(12, 42)], ['ใน 30 วัน', 4, pct(4, 42)], ['เกิน 30 วัน', 1, pct(1, 42)], ['ยังไม่ได้เยี่ยม', 1, pct(1, 42)], {cls: 'tot', c: ['รวม', 42, '100%']}]);
-tbl('timely', ['ตัวชี้วัด', 'ค่า', 'เป้า', 'ผล'], [
-  {cls: 'bad', c: [N.K045, '86%', '≥ 100%', '<span style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']},
-  {cls: 'bad', c: [N.K044, '73%', '> 80%', '<span style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']}], {text: 1});
 tbl('dz', ['เขต', 'ราย', 'สัดส่วน'], [['ในเขต', 27, pct(27, 42)], ['นอกเขต', 15, pct(15, 42)], ['— นอกเขตตอบกลับแล้ว', 11, pct(11, 15)], ['— ยังไม่ได้เยี่ยม/ยืนยันแผน', 3, pct(3, 42)], {cls: 'tot', c: ['รวมส่งเยี่ยม', 42, '100%']}]);
 function simple(id, data, total, totLabel) { tbl(id, ['รายการ', 'ราย', 'สัดส่วน'], data.map(function (d) { return [d[0], d[1], pct(d[1], total)]; }).concat([{cls: 'tot', c: [totLabel || 'รวม', total, '100%']}])); }
 simple('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], 42);
 simple('hc', [['อายุรกรรม', 17], ['หลังคลอดและทารก', 9], ['กระดูกและข้อ', 8], ['Palliative Care', 5], ['อื่นๆ', 3]], 42);
 simple('hs', [['ประชาชนทั่วไป', 30], ['ข้าราชการ/รัฐวิสาหกิจ', 7], ['ชาวต่างชาติ', 3], ['อื่นๆ', 2]], 42);
 simple('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มารดา/ทารกหลังคลอด', 9], ['Palliative', 5], ['แผลกดทับ', 3]], 42, 'จำนวนผู้ป่วยทั้งหมด (1 ราย อาจมีหลายแท็ก)');
-var ON = [90, 92, 89, 93, 93, 91], TOT = [58, 63, 66, 70, 72, 76];
-tbl('l1', ['เดือน', 'นัดทั้งหมด', 'ตรงนัด', 'ร้อยละ'], months.map(function (m, i) { return [m, TOT[i], Math.round(ON[i] * TOT[i] / 100), ON[i] + '%']; }));
 tbl('donut', ['ผลการตัดสินใจ', 'ครั้ง', 'สัดส่วน'], [['ติดตามซ้ำ', 19, pct(19, 31)], ['ส่งต่อ', 4, pct(4, 31)], ['ปิดเคส', 8, pct(8, 31)], {cls: 'tot', c: ['รวม', 31, '100%']}]);
-tbl('rd', ['ตัวชี้วัด', 'ค่า', 'ข้อมูล'], [{cls: 'need', c: ['เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย', '—', 'ต้องเพิ่มช่องบันทึก']}], {left: true});
-var RV = [36, 41, 45, 50, 52, 58], RP = [11, 13, 12, 18, 14, 16];
-tbl('risk', ['เดือน', 'การเยี่ยมทั้งหมด', 'พบความเสี่ยง', 'ร้อยละ'], months.map(function (m, i) { return [m, RV[i], Math.round(RP[i] * RV[i] / 100), RP[i] + '%']; }));
-var SP = [84, 86, 83, 88, 87, 90], SN = [10, 11, 9, 13, 12, 12];
-tbl('sat', ['เดือน', 'ตอบแบบประเมิน', 'ความพึงพอใจ', 'เป้า', 'ผล'], months.map(function (m, i) { return {cls: SP[i] > 80 ? 'good' : 'bad', c: [m, SN[i], SP[i] + '%', '> 80%', '<span class="res" style="color:' + (SP[i] > 80 ? 'var(--ok)' : 'var(--risk)') + ';font-weight:700">' + (SP[i] > 80 ? 'ถึงเป้า' : 'ไม่ถึงเป้า') + '</span>']}; }));
-var HAVE = 'มีในระบบ', ADD = 'ต้องเพิ่มช่องบันทึก', DEF = 'รอยืนยันนิยามกับทีม';
-function R(code, val, tgt, st) { var need = st !== HAVE; return {cls: need ? 'need' : '', c: [N[code], val, tgt, st]}; }
-var pal = document.querySelector('details.fold:last-of-type > div');
-var pd = document.createElement('div'); pd.id = 'palt'; pal.appendChild(pd);
-tbl('palt', ['ตัวชี้วัด', 'ค่าเดือนนี้', 'เป้า', 'ข้อมูล'], [
-  R('K051', 9, '- (ติดตามค่า)', HAVE), R('K052', 3, '- (ติดตามค่า)', HAVE), R('K053', '—', '≥ 100%', DEF),
-  R('K054', 11, '- (ติดตามค่า)', HAVE), R('K055', 4, '- (ติดตามค่า)', HAVE), R('K056', 5, '- (ติดตามค่า)', HAVE), R('K057', 2, '- (ติดตามค่า)', HAVE),
-  R('K058', '—', '- (ติดตามค่า)', ADD + ' (เหตุผลปิดเคส)'), R('K059', '—', '≥ 100%', ADD + ' (เหตุผลปิดเคส)')], {host: true, left: true});
-tbl('mt', ['ตัวชี้วัด', 'ค่าเดือนนี้', 'เป้า', 'ข้อมูล'], [
-  R('K040', '—', '≤ 15%', DEF), R('K041', '—', '≤ 8%', DEF),
-  R('K042', '—', '≥ 100%', ADD + ' (วันจำหน่าย)'), R('K043', '—', '0 ราย', ADD),
-  R('K044', '73%', '> 80%', HAVE), R('K045', '86%', '≥ 100%', HAVE),
-  R('K046', '—', '0 ครั้ง', ADD + ' (ตอนนี้มีเฉพาะสัดส่วนการเยี่ยมที่พบความเสี่ยง)'),
-  R('K047', '—', '0 ครั้ง', 'บางส่วน (DM มีในรายงานประจำเดือน) — ต้องยืนยันนิยาม'),
-  R('K048', '—', '0 ครั้ง', 'บางส่วน (COPD มีในรายงานประจำเดือน) — ต้องยืนยันนิยาม'),
-  R('K049', '90%', '> 80%', HAVE), R('K050', '—', '> 80%', ADD + ' (แบบประเมินเฉพาะ Palliative)'),
-  R('K051', 9, '- (ติดตามค่า)', HAVE), R('K052', 3, '- (ติดตามค่า)', HAVE), R('K053', '—', '≥ 100%', DEF),
-  R('K054', 11, '- (ติดตามค่า)', HAVE), R('K055', 4, '- (ติดตามค่า)', HAVE), R('K056', 5, '- (ติดตามค่า)', HAVE), R('K057', 2, '- (ติดตามค่า)', HAVE),
-  R('K058', '—', '- (ติดตามค่า)', ADD + ' (เหตุผลปิดเคส)'), R('K059', '—', '≥ 100%', ADD + ' (เหตุผลปิดเคส)'),
-  {cls: '', c: ['เยี่ยมครั้งแรกทันกำหนด (5/14/30 วันตามกลุ่มความเร่งด่วน) — ตัวชี้วัดของหน่วยงาน', '88%', '—', HAVE]},
-  {cls: '', c: ['ติดตามตรงนัด — ตัวชี้วัดของหน่วยงาน', '91%', '—', HAVE]},
-  {cls: 'need', c: ['เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย — ตัวชี้วัดของหน่วยงาน', '—', '—', ADD]}], {left: true});
+var FY = ['ต.ค.69','พ.ย.69','ธ.ค.69','ม.ค.70','ก.พ.70','มี.ค.70','เม.ย.70','พ.ค.70','มิ.ย.70','ก.ค.70','ส.ค.70','ก.ย.70'];
+var ADD = 'ต้องเพิ่มช่องบันทึก', DEF = 'รอยืนยันนิยามกับทีม';
+// [name, target text, compare, number, monthly values (Oct, Nov), is percent, missing-data note]
+function row(n, t, cmp, num, v, pc, note) { return {n: n, t: t, cmp: cmp, num: num, v: v || [], pc: pc, note: note}; }
+var MT = [
+  row(N.K040, '≤ 15%', 'le', 15, null, true, DEF),
+  row(N.K041, '≤ 8%', 'le', 8, null, true, DEF),
+  row(N.K042, '≥ 100%', 'ge', 100, null, true, ADD + ' (วันจำหน่าย)'),
+  row(N.K043, '0 ราย', 'eq', 0, null, false, ADD),
+  row(N.K044, '> 80%', 'gt', 80, [75, 73], true),
+  row(N.K045, '≥ 100%', 'ge', 100, [90, 86], true),
+  row(N.K046, '0 ครั้ง', 'eq', 0, null, false, ADD + ' (ตอนนี้มีเฉพาะสัดส่วนการเยี่ยมที่พบความเสี่ยง)'),
+  row(N.K047, '0 ครั้ง', 'eq', 0, null, false, 'บางส่วน (มีในรายงานประจำเดือน) — ต้องยืนยันนิยาม'),
+  row(N.K048, '0 ครั้ง', 'eq', 0, null, false, 'บางส่วน (มีในรายงานประจำเดือน) — ต้องยืนยันนิยาม'),
+  row(N.K049, '> 80%', 'gt', 80, [87, 90], true),
+  row(N.K050, '> 80%', 'gt', 80, null, true, ADD + ' (แบบประเมินเฉพาะ Palliative)'),
+  row(N.K051, '- (ติดตามค่า)', null, 0, [8, 9], false),
+  row(N.K052, '- (ติดตามค่า)', null, 0, [2, 3], false),
+  row(N.K053, '≥ 100%', 'ge', 100, null, true, DEF),
+  row(N.K054, '- (ติดตามค่า)', null, 0, [10, 11], false),
+  row(N.K055, '- (ติดตามค่า)', null, 0, [4, 4], false),
+  row(N.K056, '- (ติดตามค่า)', null, 0, [4, 5], false),
+  row(N.K057, '- (ติดตามค่า)', null, 0, [2, 2], false),
+  row(N.K058, '- (ติดตามค่า)', null, 0, null, false, ADD + ' (เหตุผลปิดเคส)'),
+  row(N.K059, '≥ 100%', 'ge', 100, null, true, ADD + ' (เหตุผลปิดเคส)'),
+  row('เยี่ยมครั้งแรกทันกำหนด (5/14/30 วันตามกลุ่มความเร่งด่วน) — ตัวชี้วัดของหน่วยงาน', '—', null, 0, [82, 88], true),
+  row('ติดตามตรงนัด — ตัวชี้วัดของหน่วยงาน', '—', null, 0, [93, 91], true),
+  row('เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย — ตัวชี้วัดของหน่วยงาน', '—', null, 0, null, true, ADD)
+];
+function good(r, x) { return r.cmp == 'ge' ? x >= r.num : r.cmp == 'gt' ? x > r.num : r.cmp == 'le' ? x <= r.num : r.cmp == 'eq' ? x == r.num : true; }
+(function () {
+  var h = '<thead><tr><th>ตัวชี้วัด</th><th class="c">เป้าหมาย</th>' + FY.map(function (m) { return '<th class="c">' + m + '</th>'; }).join('') + '<th class="c">ค่าเฉลี่ย</th></tr></thead><tbody>';
+  MT.forEach(function (r) {
+    var has = r.v.length > 0, need = !has;
+    var avg = has && r.pc ? Math.round(r.v.reduce(function (a, b) { return a + b; }, 0) / r.v.length) : null;
+    h += '<tr class="' + (need ? 'need' : '') + '"><td class="nm">' + r.n + (r.note ? '<small>' + r.note + '</small>' : '') + '</td><td class="c">' + r.t + '</td>';
+    FY.forEach(function (m, i) {
+      var x = r.v[i];
+      h += x === undefined ? '<td class="c dim">–</td>' : '<td class="c' + (r.cmp && !good(r, x) ? ' low' : '') + '">' + x + (r.pc ? '%' : '') + '</td>';
+    });
+    h += '<td class="c"><b>' + (avg === null ? '–' : avg + '%') + '</b></td></tr>';
+  });
+  document.getElementById('mt').innerHTML = '<div class="fyw"><table class="dt fy">' + h + '</tbody></table></div>';
+})();
 document.querySelectorAll('#pt .pill').forEach(function(b){b.onclick=function(){document.querySelectorAll('#pt .pill').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
 </script>
 </body>
