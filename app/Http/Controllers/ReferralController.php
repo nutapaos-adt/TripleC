@@ -467,6 +467,7 @@ class ReferralController extends Controller
                     'ward' => $r->ward?->name,
                     'status' => $r->statusLabel(),
                     'visited' => $r->hasRecordedVisit(),
+                    'next_due' => ($plan = $r->nextPendingPlan()) ? \App\Support\ThaiDate::date($plan->due_date) : null,
                 ])->values()->all()
             : [];
 

@@ -46,6 +46,13 @@
                             · วินิจฉัยใบนี้: <strong>{{ $referral->diagnosis ?: '—' }}</strong>
                             @if ($referral->admit_date) · Admit {{ \App\Support\ThaiDate::date($referral->admit_date) }}@endif
                         </div>
+                        @php $pendingPlan = $sibling->followUpPlans->where('status', 'scheduled')->sortBy('due_date')->first(); @endphp
+                        @if ($pendingPlan)
+                            <div class="banner" style="margin:0 0 var(--space-3);background:var(--color-warning-tint);border-color:var(--color-warning);">
+                                <div class="banner-text"><p style="margin:0;color:var(--color-warning);font-weight:700;">มีนัดติดตามค้างอยู่ ใช้การติดตามจากนัดเดิม</p>
+                                    <p class="caption" style="margin:2px 0 0;">ใบเดิมมีนัด{{ $pendingPlan->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}ครั้งที่ {{ $pendingPlan->plan_number }} วันที่ {{ \App\Support\ThaiDate::date($pendingPlan->due_date) }} — ถ้าเป็นเรื่องเดิม ไม่ต้องสร้างนัดซ้ำจากใบนี้ <a href="{{ route('referrals.show', $sibling) }}" target="_blank" rel="noopener">เปิดดูใบเดิม ↗</a></p></div>
+                            </div>
+                        @endif
                         @if ($visited)
                             <p class="caption" style="margin:0;">ใบเดิมเคยเยี่ยมไปแล้ว จึงไม่รวมให้ — ถือเป็นอีกเคสหนึ่งของผู้ป่วยรายนี้ ดำเนินการต่อตามปกติ</p>
                         @else

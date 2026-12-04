@@ -28,6 +28,12 @@
         @endif
     </div>
 
+    @if (($pending = $referral->pendingFollowUpElsewhere()))
+        <div class="banner" style="margin-bottom:var(--space-4);background:var(--color-warning-tint);border-color:var(--color-warning);">
+            <div class="banner-text"><p style="color:var(--color-warning);margin:0;"><strong>มีนัดติดตามค้างอยู่ ใช้การติดตามจากนัดเดิม</strong> — ผู้ป่วยรายนี้มีใบส่งต่อเดิม (ส่งเมื่อ {{ \App\Support\ThaiDate::date($pending[0]->created_at) }}@if ($pending[0]->ward) · {{ $pending[0]->ward->name }}@endif) ที่มีนัด{{ $pending[1]->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}วันที่ {{ \App\Support\ThaiDate::date($pending[1]->due_date) }} ถ้าเป็นเรื่องเดิม ไม่ต้องนัดซ้ำจากใบนี้
+                <a href="{{ route('referrals.show', $pending[0]) }}">เปิดดูใบเดิม</a></p></div>
+        </div>
+    @endif
     @if (\App\Models\Referral::supersedeSupported() && $referral->supersededBy)
         <div class="banner" style="margin-bottom:var(--space-4);background:var(--color-warning-tint);border-color:var(--color-warning);">
             <div class="banner-text"><p style="color:var(--color-warning);margin:0;">ใบส่งต่อนี้ถูกปิดและแทนที่ด้วยใบที่ส่งเมื่อ {{ \App\Support\ThaiDate::date($referral->supersededBy->created_at) }} (ผู้ป่วย Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — ไม่นับในรายงานประจำเดือน
