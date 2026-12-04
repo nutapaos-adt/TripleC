@@ -232,16 +232,9 @@
                             .then(function (data) {
                                 if (! data.items.length) { box.hidden = true; return; }
                                 var lines = data.items.map(function (i) {
-                                    return 'ส่งเมื่อ ' + i.date + (i.ward ? ' (' + i.ward + ')' : '') + ' · ' + i.status + ' · ' + (i.visited ? 'เยี่ยมแล้ว' : 'ยังไม่ได้เยี่ยมครั้งแรก') + (i.next_due ? ' · นัดถัดไป ' + i.next_due : '');
+                                    return 'ส่งเมื่อ ' + i.date + (i.ward ? ' (' + i.ward + ')' : '') + ' · ' + i.status + ' · ' + (i.visited ? 'เยี่ยมแล้ว' : 'ยังไม่ได้เยี่ยมครั้งแรก');
                                 });
-                                var pending = data.items.filter(function (i) { return i.next_due; });
-                                var head = pending.length
-                                    ? '⚠ มีนัดติดตามค้างอยู่ (นัดถัดไป ' + pending[0].next_due + ') — ใช้การติดตามจากนัดเดิม ไม่ต้องส่งซ้ำ\n'
-                                    : '';
-                                text.textContent = head + 'HN นี้มีใบส่งต่อเดิมที่ยังไม่ปิด ' + data.items.length + ' ใบ\n' + lines.join('\n')
-                                    + (pending.length
-                                        ? '\nถ้าเป็นเรื่องเดิม ไม่จำเป็นต้องส่งใบใหม่ (ถ้าส่ง พยาบาลจะเลือกว่ารวมกับใบเดิมหรือแยกเป็นคนละเคส)'
-                                        : '\nส่งใบใหม่ได้ตามปกติ — พยาบาลจะเลือกว่ารวมกับใบเดิมหรือแยกเป็นคนละเคส');
+                                text.textContent = 'HN นี้มีใบส่งต่อเดิมที่ยังไม่ปิด ' + data.items.length + ' ใบ\n' + lines.join('\n') + '\nส่งใบใหม่ได้ตามปกติ — พยาบาลจะเลือกว่ารวมกับใบเดิมหรือแยกเป็นคนละเคส';
                                 box.hidden = false;
                             })
                             .catch(function () { box.hidden = true; });

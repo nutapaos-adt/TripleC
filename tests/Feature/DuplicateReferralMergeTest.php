@@ -190,18 +190,7 @@ class DuplicateReferralMergeTest extends TestCase
         return $old;
     }
 
-    public function test_duplicate_check_reports_the_next_pending_appointment_of_the_old_referral(): void
-    {
-        $patient = $this->patient();
-        $this->visitedOldReferralWithPendingPlan($patient);
-
-        $items = $this->actingAs(User::factory()->create(['role' => User::ROLE_WARD_STAFF]))
-            ->getJson(route('referrals.duplicate-check', ['hn' => '5909999']))->assertOk()->json('items');
-
-        $this->assertSame('20/12/2569', $items[0]['next_due']);
-    }
-
-    public function test_the_care_plan_and_referral_pages_warn_that_a_pending_appointment_exists_and_to_use_the_old_one(): void
+    public function test_the_care_plan_page_warns_to_use_the_old_pending_appointment_but_other_pages_stay_quiet(): void
     {
         $patient = $this->patient();
         $old = $this->visitedOldReferralWithPendingPlan($patient);
@@ -209,15 +198,18 @@ class DuplicateReferralMergeTest extends TestCase
 
         $this->actingAs($this->nurse())->get(route('referrals.care-plan', $new))
             ->assertOk()->assertSee('มีนัดติดตามค้างอยู่ ใช้การติดตามจากนัดเดิม')->assertSee('20/12/2569');
-        $this->actingAs($this->nurse())->get(route('referrals.show', $new))
-            ->assertOk()->assertSee('มีนัดติดตามค้างอยู่ ใช้การติดตามจากนัดเดิม')->assertSee('20/12/2569');
 
-        // ใบเดิมเอง (ส่งก่อน) ไม่ขึ้นคำเตือนนี้ และผู้ป่วยที่ไม่มีใบซ้ำก็ไม่ขึ้น
-        $this->actingAs($this->nurse())->get(route('referrals.show', $old))->assertOk()->assertDontSee('ใช้การติดตามจากนัดเดิม');
+        // หอส่งได้ตามปกติ: ข้อมูลเช็ค HN ตอนส่งไม่มีวันนัด และหน้าใบส่งต่อไม่มีแถบเตือนนี้
+        $ward = User::factory()->create(['role' => User::ROLE_WARD_STAFF]);
+        $this->actingAs($ward)->getJson(route('referrals.duplicate-check', ['hn' => '5909999']))->assertOk()
+            ->assertJsonMissingPath('items.0.next_due');
+        $this->actingAs($this->nurse())->get(route('referrals.show', $new))->assertOk()->assertDontSee('ใช้การติดตามจากนัดเดิม');
+
+        // ผู้ป่วยที่ไม่มีใบซ้ำไม่ขึ้นคำเตือน
         $other = $this->referral($this->patientOther());
-        $this->actingAs($this->nurse())->get(route('referrals.show', $other))->assertOk()->assertDontSee('ใช้การติดตามจากนัดเดิม');
+        $this->actingAs($this->nurse())->get(route('referrals.care-plan', $other))->assertOk()->assertDontSee('ใช้การติดตามจากนัดเดิม');
+        $this->assertNotNull($old);
     }
-
     public function test_a_superseded_referral_is_not_counted_twice_in_the_monthly_report(): void
     {
         $patient = $this->patient();

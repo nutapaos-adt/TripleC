@@ -335,40 +335,6 @@ class Referral extends Model
             ->notSuperseded();
     }
 
-    /** วันนัดติดตามที่ค้างอยู่ (นัดที่ยังไม่ถึง/ยังไม่ได้บันทึกผล) ใกล้สุดของใบนี้ — null ถ้าไม่มี (ต้องโหลด followUpPlans มาก่อน) */
-    public function nextPendingPlan(): ?FollowUpPlan
-    {
-        return $this->followUpPlans->where('status', FollowUpPlan::STATUS_SCHEDULED)->sortBy('due_date')->first();
-    }
-
-    /**
-     * ผู้ป่วยคนเดียวกันมีนัดติดตามค้างอยู่ในใบส่งต่อ "เดิม" (ส่งก่อนใบนี้ ยังไม่ปิด) หรือไม่ — ใช้เตือนว่าให้ใช้การติดตามจากนัดเดิม ไม่ต้องสร้างนัดซ้ำ
-     * คืน [ใบเดิม, นัดค้างที่ใกล้สุด] หรือ null (เตือนอย่างเดียว ไม่ขวางการทำงาน)
-     *
-     * @return array{0: self, 1: FollowUpPlan}|null
-     */
-    public function pendingFollowUpElsewhere(): ?array
-    {
-        if ($this->status === self::STATUS_CLOSED) {
-            return null;
-        }
-
-        $siblings = self::openForPatient($this->patient_id, $this->id)
-            ->where('created_at', '<', $this->created_at)
-            ->whereHas('followUpPlans', fn (Builder $q) => $q->where('status', FollowUpPlan::STATUS_SCHEDULED))
-            ->with(['ward', 'followUpPlans'])
-            ->oldest()
-            ->get();
-
-        foreach ($siblings as $sibling) {
-            if ($plan = $sibling->nextPendingPlan()) {
-                return [$sibling, $plan];
-            }
-        }
-
-        return null;
-    }
-
     /** เคยมีผลเยี่ยม/โทรที่บันทึกแล้วอย่างน้อยหนึ่งครั้งหรือไม่ (ต้องโหลด followUpPlans.record มาก่อน) */
     public function hasRecordedVisit(): bool
     {
