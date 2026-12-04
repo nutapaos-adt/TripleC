@@ -15,7 +15,7 @@
 
     <div class="page-head">
         <h1 class="h1">{{ $editing ? 'แก้ไขผลติดตาม' : 'บันทึกผลติดตาม' }}</h1>
-        <p class="sub">{{ $editing ? 'เติมหรือแก้ข้อมูลที่ผู้บันทึกส่งมาไม่ครบ — ระบบเก็บประวัติว่าใครแก้อะไรไว้ในหน้าตัดสินใจ' : 'กรอกผลการเยี่ยมบ้าน/โทรติดตามครั้งนี้ให้ครบก่อนส่งให้ระบบวิเคราะห์ความเสี่ยง' }}</p>
+        <p class="sub">{{ $editing ? 'เติมหรือแก้ข้อมูลที่ผู้บันทึกส่งมาไม่ครบ — แก้ในช่องนั้นได้เลย ระบบเก็บเพียงว่าแก้ครั้งที่เท่าไร เมื่อไร โดยใคร' : 'กรอกผลการเยี่ยมบ้าน/โทรติดตามครั้งนี้ให้ครบก่อนส่งให้ระบบวิเคราะห์ความเสี่ยง' }}</p>
     </div>
 
     @if ($errors->any())
@@ -371,11 +371,6 @@
                     <div class="field">
                         <label for="edit_reason">เหตุผลที่แก้ไข</label>
                         <input type="text" id="edit_reason" name="edit_reason" value="{{ old('edit_reason') }}" maxlength="500" required placeholder="เช่น ผู้บันทึกส่งน้ำหนักทารกมาภายหลัง">
-                    </div>
-                @elseif ($editing)
-                    <div class="field">
-                        <label for="edit_reason">เหตุผลที่แก้ไข (ไม่บังคับ)</label>
-                        <input type="text" id="edit_reason" name="edit_reason" value="{{ old('edit_reason') }}" maxlength="500" placeholder="เช่น เติมข้อมูลที่ผู้บันทึกส่งมาไม่ครบ">
                     </div>
                 @endif
 

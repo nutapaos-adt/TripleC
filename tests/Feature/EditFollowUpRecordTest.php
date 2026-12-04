@@ -73,7 +73,7 @@ class EditFollowUpRecordTest extends TestCase
         $editor = $this->user();
 
         $this->actingAs($editor)->put(route('follow-up-plans.record.update', $record->plan), $this->payload([
-            'raw_notes' => 'บันทึกเดิม ตัวเหลือง ไม่ได้ไปตามนัด', 'weight_kg' => '3.4', 'edit_reason' => 'ผู้บันทึกส่งน้ำหนักมาทีหลัง',
+            'raw_notes' => 'บันทึกเดิม ตัวเหลือง ไม่ได้ไปตามนัด', 'weight_kg' => '3.4',
         ]))->assertSessionHasNoErrors()->assertRedirect(route('follow-up-plans.review', $record->plan));
 
         $record->refresh();
@@ -84,12 +84,16 @@ class EditFollowUpRecordTest extends TestCase
         $this->assertCount(1, $record->edit_log);
         $entry = $record->edit_log[0];
         $this->assertSame($editor->name, $entry['by_name']);
-        $this->assertSame('ผู้บันทึกส่งน้ำหนักมาทีหลัง', $entry['reason']);
+        $this->assertNull($entry['reason']);
         $this->assertFalse($entry['after_confirm']);
-        $this->assertEqualsCanonicalizing(['อาการ/ปัญหาที่พบ', 'น้ำหนัก (กก.)'], collect($entry['changes'])->pluck('label')->all());
+        $this->assertArrayNotHasKey('changes', $entry);
 
         $this->actingAs($editor)->get(route('follow-up-plans.review', $record->plan))->assertOk()
-            ->assertSee('ประวัติการแก้ไขผลติดตาม (1 ครั้ง)')->assertSee('3.1 → 3.4')->assertSee('ผู้บันทึกส่งน้ำหนักมาทีหลัง')->assertSee('แก้ไขผลติดตาม');
+            ->assertSee('แก้ไขครั้งที่ 1')->assertSee('โดย '.$editor->name)->assertSee('แก้ไขผลติดตาม')->assertDontSee('3.1 → 3.4');
+
+        // แก้ซ้ำ = ครั้งที่ 2
+        $this->actingAs($editor)->put(route('follow-up-plans.record.update', $record->plan), $this->payload(['raw_notes' => 'แก้อีกครั้ง', 'weight_kg' => '3.4']))->assertSessionHasNoErrors();
+        $this->actingAs($editor)->get(route('follow-up-plans.review', $record->plan))->assertOk()->assertSee('แก้ไขครั้งที่ 2');
     }
 
     public function test_saving_without_any_change_writes_no_history(): void
@@ -149,13 +153,7 @@ class EditFollowUpRecordTest extends TestCase
         $saved = $pal->fresh()->palliative_assessment;
         $this->assertSame(75, $saved['qol']);
         $this->assertSame(['pain' => 3, 'fatigue' => 5], $saved['esas']);
-        $changes = collect($pal->fresh()->edit_log[0]['changes']);
-        // แสดงเฉพาะส่วนที่เปลี่ยน ไม่ใช่ทั้งกลุ่ม
-        $this->assertEqualsCanonicalizing(
-            ['ประเมิน Palliative Care › คุณภาพชีวิต', 'ประเมิน Palliative Care › ESAS อาการปวด', 'ประเมิน Palliative Care › ESAS เหนื่อย/อ่อนเพลีย'],
-            $changes->pluck('label')->all()
-        );
-        $this->assertSame(['62', '75'], [$changes->firstWhere('label', 'ประเมิน Palliative Care › คุณภาพชีวิต')['from'], $changes->firstWhere('label', 'ประเมิน Palliative Care › คุณภาพชีวิต')['to']]);
+        $this->assertCount(1, $pal->fresh()->edit_log);
     }
 
     public function test_a_validation_error_on_edit_keeps_what_the_user_typed(): void

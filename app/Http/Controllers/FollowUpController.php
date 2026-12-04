@@ -247,7 +247,7 @@ class FollowUpController extends Controller
     }
 
     /**
-     * บันทึกการแก้ไขผลติดตาม: เก็บประวัติ (ใคร/เมื่อไร/แก้อะไรจากอะไรเป็นอะไร/เหตุผล)
+     * บันทึกการแก้ไขผลติดตาม: เก็บเพียงว่าแก้ครั้งที่เท่าไร เมื่อไร โดยใคร (เนื้อหาที่แก้อยู่ในช่องที่แก้เลย)
      * - ยังไม่ยืนยันการตัดสินใจ: ล้างผลวิเคราะห์ AI เดิมแล้วให้ AI วิเคราะห์ใหม่จากข้อมูลที่แก้ (ร่างให้พยาบาลยืนยันเหมือนเดิม)
      * - ยืนยันไปแล้ว (แอดมิน): ไม่เปลี่ยนการตัดสินใจ/นัดที่สร้างไปแล้วโดยอัตโนมัติ — ถ้าต้องเปลี่ยนให้ใช้ "แก้ไขการตัดสินใจ"
      */
@@ -278,9 +278,7 @@ class FollowUpController extends Controller
             $attributes['photo_paths'] = array_merge($record->photo_paths ?? [], $newPhotos);
         }
 
-        $changes = $this->describeChanges($record, $attributes);
-
-        if ($changes === []) {
+        if (! $this->hasChanges($record, $attributes)) {
             return redirect()->route('follow-up-plans.review', $plan)->with('status', 'ไม่มีข้อมูลที่เปลี่ยน — ไม่ได้บันทึกอะไรเพิ่ม');
         }
 
@@ -291,7 +289,6 @@ class FollowUpController extends Controller
             'at' => now()->toDateTimeString(),
             'reason' => $data['edit_reason'] ?? null,
             'after_confirm' => $wasConfirmed,
-            'changes' => $changes,
         ];
 
         DB::transaction(function () use ($record, $attributes, $log, $wasConfirmed) {
@@ -308,7 +305,7 @@ class FollowUpController extends Controller
             dispatch(fn () => app(FollowUpAnalysisRunner::class)->run(FollowUpRecord::find($recordId)))->afterResponse();
         }
 
-        $message = 'แก้ไขผลติดตามเรียบร้อยแล้ว ('.count($changes).' รายการ) — บันทึกประวัติการแก้ไขไว้ในหน้านี้';
+        $message = 'แก้ไขผลติดตามเรียบร้อยแล้ว (แก้ไขครั้งที่ '.count($log).')';
         $message .= $wasConfirmed
             ? ' · การตัดสินใจที่ยืนยันไปแล้วและนัดที่สร้างไว้ไม่เปลี่ยนโดยอัตโนมัติ หากต้องเปลี่ยนให้ใช้ "แก้ไขการตัดสินใจ"'
             : ' · ระบบกำลังให้ AI วิเคราะห์ความเสี่ยงใหม่จากข้อมูลที่แก้';
@@ -363,77 +360,15 @@ class FollowUpController extends Controller
     }
 
     /**
-     * แยกค่าที่เป็นกลุ่ม (สัญญาณชีพ/ผลประเมินเข่า/ADL/Palliative) เป็นส่วนย่อยที่อ่านง่าย [ชื่อส่วน => ข้อความ]
-     * ใช้เทียบทีละส่วนในประวัติการแก้ไข เพื่อแสดงเฉพาะส่วนที่เปลี่ยนจริง ไม่แสดง JSON ดิบ
-     *
-     * @return array<string, string>
+     * ข้อมูลที่จะบันทึกต่างจากที่เก็บไว้หรือไม่ (ใช้ตัดสินว่ามีการแก้ไขจริง — ถ้าไม่เปลี่ยนอะไรก็ไม่นับเป็นการแก้ไข)
      */
-    private function readableParts(mixed $value, string $key): array
+    private function hasChanges(FollowUpRecord $record, array $attributes): bool
     {
-        if (! is_array($value) || $value === []) {
-            return [];
-        }
-
-        $parts = [];
-
-        if ($key === 'vital_signs') {
-            foreach (['bp' => 'BP', 'pr' => 'PR', 'rr' => 'RR', 'temp' => 'Temp', 'spo2' => 'SpO2'] as $k => $label) {
-                if (isset($value[$k]) && $value[$k] !== '') {
-                    $parts[$label] = (string) $value[$k];
-                }
-            }
-        } elseif ($key === 'tka_assessment') {
-            foreach ((new FollowUpRecord(['tka_assessment' => $value]))->tkaSummary() as [$label, $text]) {
-                $parts[$label] = $text;
-            }
-        } elseif ($key === 'adl_scores') {
-            $max = count($value) === BarthelAdl::ITEM_COUNT ? BarthelAdl::MAX_TOTAL : count($value) * 2;
-            $parts['คะแนนรวม'] = array_sum($value).' / '.$max;
-        } elseif ($key === 'palliative_assessment') {
-            if (isset($value['qol'])) {
-                $parts['คุณภาพชีวิต'] = (string) $value['qol'];
-            }
-            foreach (\App\Support\PalliativeAssessment::ESAS as $k => $label) {
-                if (isset($value['esas'][$k])) {
-                    $parts['ESAS '.$label] = (string) $value['esas'][$k];
-                }
-            }
-            foreach (\App\Support\PalliativeAssessment::DEPRESSION_QUESTIONS as $k => $text) {
-                if (isset($value['dep'][$k])) {
-                    $parts['ซึมเศร้า 2Q ข้อ '.substr($k, 1)] = $value['dep'][$k] ? 'มี' : 'ไม่มี';
-                }
-            }
-            foreach (\App\Support\PalliativeAssessment::INHOMESSS as $k => [$letter, $title, $max]) {
-                if (isset($value['inh'][$k])) {
-                    $parts['INHOMESSS '.$title] = $value['inh'][$k].'/'.$max;
-                }
-            }
-            foreach (['waist_cm' => 'รอบเอว', 'dtx' => 'DTX', 'complications' => 'โรคแทรกซ้อน', 'spiritual' => 'Spiritual', 'expectations' => 'ความคาดหวังผู้ป่วย/ญาติ'] as $k => $label) {
-                if (isset($value[$k]) && $value[$k] !== '') {
-                    $parts[$label] = (string) $value[$k];
-                }
-            }
-        }
-
-        return $parts;
-    }
-    /**
-     * เทียบค่าเดิมกับค่าที่จะบันทึก เก็บเฉพาะช่องที่เปลี่ยนจริง
-     *
-     * @return array<int, array{label: string, from: ?string, to: ?string}>
-     */
-    private function describeChanges(FollowUpRecord $record, array $attributes): array
-    {
-        $labels = [
-            'method' => 'วิธีติดตาม', 'visited_at' => 'วันเวลาที่เยี่ยม/โทร', 'pps_score' => 'PPS Score', 'raw_notes' => 'อาการ/ปัญหาที่พบ',
-            'general_appearance' => 'ลักษณะทั่วไป', 'vital_signs' => 'สัญญาณชีพ', 'weight_kg' => 'น้ำหนัก (กก.)', 'height_cm' => 'ส่วนสูง (ซม.)',
-            'tka_assessment' => 'ประเมินหลังผ่าตัดเข่า', 'adl_scores' => 'ADL', 'palliative_assessment' => 'ประเมิน Palliative Care',
-            'photo_paths' => 'ภาพประกอบ',
-        ];
+        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'photo_paths'];
 
         $norm = function ($value, string $key): ?string {
             if ($key === 'photo_paths') {
-                return is_array($value) && $value ? count($value).' ภาพ' : null;
+                return is_array($value) && $value ? (string) count($value) : null;
             }
             if ($value instanceof \DateTimeInterface) {
                 return $value->format('Y-m-d H:i');
@@ -441,65 +376,35 @@ class FollowUpController extends Controller
             if ($key === 'visited_at' && is_string($value) && trim($value) !== '') {
                 return \Illuminate\Support\Carbon::parse($value)->format('Y-m-d H:i');
             }
-            if ($key === 'method') {
-                return $value === 'home_visit' ? 'เยี่ยมบ้าน' : ($value === 'phone_call' ? 'โทรติดตาม' : null);
-            }
             if (is_array($value)) {
                 // เทียบเป็นข้อความทุกค่า (80 กับ "80" ถือว่าเท่ากัน) และไม่สนลำดับคีย์
                 $flat = function (array $items) use (&$flat) {
                     foreach ($items as $k => $v) {
                         $items[$k] = is_array($v) ? $flat($v) : (is_numeric($v) ? (string) (float) $v : (string) $v);
                     }
-                    if (array_keys($items) !== range(0, count($items) - 1)) {
+                    if ($items !== [] && array_keys($items) !== range(0, count($items) - 1)) {
                         ksort($items);
                     }
 
                     return $items;
                 };
 
-                return $value === [] ? null : mb_strimwidth(json_encode($flat($value), JSON_UNESCAPED_UNICODE), 0, 300, '…');
+                return $value === [] ? null : json_encode($flat($value), JSON_UNESCAPED_UNICODE);
             }
             if ($value === null || $value === '') {
                 return null;
             }
-            if (is_numeric($value)) {
-                return (string) (float) $value;
-            }
 
-            return trim((string) $value);
+            return is_numeric($value) ? (string) (float) $value : trim((string) $value);
         };
 
-        $changes = [];
-        foreach ($labels as $key => $label) {
-            if (! array_key_exists($key, $attributes)) {
-                continue;
+        foreach ($tracked as $key) {
+            if (array_key_exists($key, $attributes) && $norm($record->getAttribute($key), $key) !== $norm($attributes[$key], $key)) {
+                return true;
             }
-            $from = $norm($record->getAttribute($key), $key);
-            $to = $norm($attributes[$key], $key);
-            if ($from === $to) {
-                continue;
-            }
-
-            // ค่าที่เป็นกลุ่ม: เทียบทีละส่วน แสดงเฉพาะส่วนที่เปลี่ยน (เช่น "ประเมินหลังผ่าตัดเข่า › Pain score: 3 / 10 → 5 / 10")
-            $oldParts = $this->readableParts($record->getAttribute($key), $key);
-            $newParts = $this->readableParts($attributes[$key], $key);
-            if ($oldParts !== [] || $newParts !== []) {
-                $added = false;
-                foreach (array_unique(array_merge(array_keys($oldParts), array_keys($newParts))) as $part) {
-                    if (($oldParts[$part] ?? null) !== ($newParts[$part] ?? null)) {
-                        $changes[] = ['label' => $label.' › '.$part, 'from' => $oldParts[$part] ?? null, 'to' => $newParts[$part] ?? null];
-                        $added = true;
-                    }
-                }
-                if ($added) {
-                    continue;
-                }
-            }
-
-            $changes[] = ['label' => $label, 'from' => $from, 'to' => $to];
         }
 
-        return $changes;
+        return false;
     }
     public function review(FollowUpPlan $plan, VisitPlanService $visitPlanService): View
     {

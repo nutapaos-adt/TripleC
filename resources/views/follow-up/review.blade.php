@@ -218,17 +218,8 @@
                 </div>
                 @if (! empty($record->edit_log))
                     <div class="field full">
-                        <label>ประวัติการแก้ไขผลติดตาม ({{ count($record->edit_log) }} ครั้ง)</label>
-                        @foreach (array_reverse($record->edit_log) as $entry)
-                            <details style="margin-bottom:6px;">
-                                <summary class="caption" style="cursor:pointer;">{{ \App\Support\ThaiDate::dateTime(\Illuminate\Support\Carbon::parse($entry['at'])) }} · {{ $entry['by_name'] ?? '—' }} · แก้ {{ count($entry['changes'] ?? []) }} รายการ@if (! empty($entry['after_confirm'])) · หลังยืนยันการตัดสินใจ@endif</summary>
-                                <div class="field-value" style="margin-top:4px;">
-                                    @if (! empty($entry['reason']))<div style="margin-bottom:4px;"><strong>เหตุผล</strong> {{ $entry['reason'] }}</div>@endif
-                                    @foreach ($entry['changes'] ?? [] as $change)
-                                        <div><strong>{{ $change['label'] }}</strong>: {{ $change['from'] ?? '(ว่าง)' }} → {{ $change['to'] ?? '(ว่าง)' }}</div>
-                                    @endforeach
-                                </div>
-                            </details>
+                        @foreach ($record->edit_log as $editNo => $entry)
+                            <div class="caption">แก้ไขครั้งที่ {{ $editNo + 1 }} · {{ \App\Support\ThaiDate::dateTime(\Illuminate\Support\Carbon::parse($entry['at'])) }} · โดย {{ $entry['by_name'] ?? '—' }}@if (! empty($entry['reason'])) · เหตุผล: {{ $entry['reason'] }}@endif</div>
                         @endforeach
                     </div>
                 @endif
