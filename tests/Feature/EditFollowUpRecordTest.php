@@ -104,6 +104,15 @@ class EditFollowUpRecordTest extends TestCase
         $this->assertNotNull($record->ai_analysis);
     }
 
+    public function test_the_form_date_format_and_numeric_strings_are_not_counted_as_changes(): void
+    {
+        $record = $this->record();
+
+        $this->actingAs($this->user())->put(route('follow-up-plans.record.update', $record->plan), $this->payload(['visited_at' => '2026-11-25T10:00', 'weight_kg' => '3.10']))->assertSessionHasNoErrors();
+
+        $this->assertNull($record->fresh()->edit_log);
+    }
+
     public function test_after_confirmation_only_an_admin_can_edit_and_must_give_a_reason_and_the_decision_stays(): void
     {
         $record = $this->record(['nurse_decision' => 'repeat', 'confirmed_at' => now(), 'confirmed_by' => $this->user()->id]);
@@ -140,7 +149,13 @@ class EditFollowUpRecordTest extends TestCase
         $saved = $pal->fresh()->palliative_assessment;
         $this->assertSame(75, $saved['qol']);
         $this->assertSame(['pain' => 3, 'fatigue' => 5], $saved['esas']);
-        $this->assertContains('ประเมิน Palliative Care', collect($pal->fresh()->edit_log[0]['changes'])->pluck('label')->all());
+        $changes = collect($pal->fresh()->edit_log[0]['changes']);
+        // แสดงเฉพาะส่วนที่เปลี่ยน ไม่ใช่ทั้งกลุ่ม
+        $this->assertEqualsCanonicalizing(
+            ['ประเมิน Palliative Care › คุณภาพชีวิต', 'ประเมิน Palliative Care › ESAS อาการปวด', 'ประเมิน Palliative Care › ESAS เหนื่อย/อ่อนเพลีย'],
+            $changes->pluck('label')->all()
+        );
+        $this->assertSame(['62', '75'], [$changes->firstWhere('label', 'ประเมิน Palliative Care › คุณภาพชีวิต')['from'], $changes->firstWhere('label', 'ประเมิน Palliative Care › คุณภาพชีวิต')['to']]);
     }
 
     public function test_a_validation_error_on_edit_keeps_what_the_user_typed(): void

@@ -363,6 +363,61 @@ class FollowUpController extends Controller
     }
 
     /**
+     * แยกค่าที่เป็นกลุ่ม (สัญญาณชีพ/ผลประเมินเข่า/ADL/Palliative) เป็นส่วนย่อยที่อ่านง่าย [ชื่อส่วน => ข้อความ]
+     * ใช้เทียบทีละส่วนในประวัติการแก้ไข เพื่อแสดงเฉพาะส่วนที่เปลี่ยนจริง ไม่แสดง JSON ดิบ
+     *
+     * @return array<string, string>
+     */
+    private function readableParts(mixed $value, string $key): array
+    {
+        if (! is_array($value) || $value === []) {
+            return [];
+        }
+
+        $parts = [];
+
+        if ($key === 'vital_signs') {
+            foreach (['bp' => 'BP', 'pr' => 'PR', 'rr' => 'RR', 'temp' => 'Temp', 'spo2' => 'SpO2'] as $k => $label) {
+                if (isset($value[$k]) && $value[$k] !== '') {
+                    $parts[$label] = (string) $value[$k];
+                }
+            }
+        } elseif ($key === 'tka_assessment') {
+            foreach ((new FollowUpRecord(['tka_assessment' => $value]))->tkaSummary() as [$label, $text]) {
+                $parts[$label] = $text;
+            }
+        } elseif ($key === 'adl_scores') {
+            $max = count($value) === BarthelAdl::ITEM_COUNT ? BarthelAdl::MAX_TOTAL : count($value) * 2;
+            $parts['คะแนนรวม'] = array_sum($value).' / '.$max;
+        } elseif ($key === 'palliative_assessment') {
+            if (isset($value['qol'])) {
+                $parts['คุณภาพชีวิต'] = (string) $value['qol'];
+            }
+            foreach (\App\Support\PalliativeAssessment::ESAS as $k => $label) {
+                if (isset($value['esas'][$k])) {
+                    $parts['ESAS '.$label] = (string) $value['esas'][$k];
+                }
+            }
+            foreach (\App\Support\PalliativeAssessment::DEPRESSION_QUESTIONS as $k => $text) {
+                if (isset($value['dep'][$k])) {
+                    $parts['ซึมเศร้า 2Q ข้อ '.substr($k, 1)] = $value['dep'][$k] ? 'มี' : 'ไม่มี';
+                }
+            }
+            foreach (\App\Support\PalliativeAssessment::INHOMESSS as $k => [$letter, $title, $max]) {
+                if (isset($value['inh'][$k])) {
+                    $parts['INHOMESSS '.$title] = $value['inh'][$k].'/'.$max;
+                }
+            }
+            foreach (['waist_cm' => 'รอบเอว', 'dtx' => 'DTX', 'complications' => 'โรคแทรกซ้อน', 'spiritual' => 'Spiritual', 'expectations' => 'ความคาดหวังผู้ป่วย/ญาติ'] as $k => $label) {
+                if (isset($value[$k]) && $value[$k] !== '') {
+                    $parts[$label] = (string) $value[$k];
+                }
+            }
+        }
+
+        return $parts;
+    }
+    /**
      * เทียบค่าเดิมกับค่าที่จะบันทึก เก็บเฉพาะช่องที่เปลี่ยนจริง
      *
      * @return array<int, array{label: string, from: ?string, to: ?string}>
@@ -382,6 +437,9 @@ class FollowUpController extends Controller
             }
             if ($value instanceof \DateTimeInterface) {
                 return $value->format('Y-m-d H:i');
+            }
+            if ($key === 'visited_at' && is_string($value) && trim($value) !== '') {
+                return \Illuminate\Support\Carbon::parse($value)->format('Y-m-d H:i');
             }
             if ($key === 'method') {
                 return $value === 'home_visit' ? 'เยี่ยมบ้าน' : ($value === 'phone_call' ? 'โทรติดตาม' : null);
@@ -418,9 +476,27 @@ class FollowUpController extends Controller
             }
             $from = $norm($record->getAttribute($key), $key);
             $to = $norm($attributes[$key], $key);
-            if ($from !== $to) {
-                $changes[] = ['label' => $label, 'from' => $from, 'to' => $to];
+            if ($from === $to) {
+                continue;
             }
+
+            // ค่าที่เป็นกลุ่ม: เทียบทีละส่วน แสดงเฉพาะส่วนที่เปลี่ยน (เช่น "ประเมินหลังผ่าตัดเข่า › Pain score: 3 / 10 → 5 / 10")
+            $oldParts = $this->readableParts($record->getAttribute($key), $key);
+            $newParts = $this->readableParts($attributes[$key], $key);
+            if ($oldParts !== [] || $newParts !== []) {
+                $added = false;
+                foreach (array_unique(array_merge(array_keys($oldParts), array_keys($newParts))) as $part) {
+                    if (($oldParts[$part] ?? null) !== ($newParts[$part] ?? null)) {
+                        $changes[] = ['label' => $label.' › '.$part, 'from' => $oldParts[$part] ?? null, 'to' => $newParts[$part] ?? null];
+                        $added = true;
+                    }
+                }
+                if ($added) {
+                    continue;
+                }
+            }
+
+            $changes[] = ['label' => $label, 'from' => $from, 'to' => $to];
         }
 
         return $changes;
