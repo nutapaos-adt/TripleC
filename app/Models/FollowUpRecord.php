@@ -43,6 +43,8 @@ class FollowUpRecord extends Model
         'decision_edited_by',
         'decision_edited_at',
         'decision_edit_reason',
+        'edit_log',
+        'edited_at',
         'deleted_by',
         'deletion_reason',
     ];
@@ -63,6 +65,8 @@ class FollowUpRecord extends Model
             'risk_flag' => 'boolean',
             'confirmed_at' => 'datetime',
             'decision_edited_at' => 'datetime',
+            'edit_log' => 'array',
+            'edited_at' => 'datetime',
         ];
     }
 
@@ -265,6 +269,20 @@ class FollowUpRecord extends Model
             ->where('plan_number', '>', $plan->plan_number)
             ->whereHas('record')
             ->exists();
+    }
+
+    /**
+     * แก้ไขผลติดตามที่บันทึกแล้วได้เมื่อ: แอดมินแก้ได้ทุกรายการ (ต้องระบุเหตุผลถ้าพยาบาลยืนยันการตัดสินใจไปแล้ว) /
+     * ทีมเยี่ยมบ้านแก้ได้เฉพาะรายการที่ยังไม่ผ่านการยืนยัน — ส่วนใหญ่คือกรณีผู้บันทึกส่งข้อมูลมาไม่ครบและพยาบาลเพิ่งมาเห็นตอนตรวจสอบ
+     */
+    public function canBeEditedBy(User $user): bool
+    {
+        if ($this->trashed()) {
+            return false;
+        }
+
+        return $user->role === User::ROLE_ADMIN
+            || ($user->role === User::ROLE_HOME_VISIT_TEAM && ! $this->isConfirmed());
     }
 
     public function wasDecisionAmended(): bool

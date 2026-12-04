@@ -62,8 +62,14 @@
                     @if ($methodChanged)
                         <span class="chip chip-warning" title="วิธีที่ทำจริงต่างจากที่วางแผนไว้">วางแผนไว้: {{ $plan->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }} · ทำจริง: {{ $isHomeVisit ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}</span>
                     @endif
+                    @if ($record->edited_at)
+                        <span class="chip chip-warning" title="ผลติดตามนี้ถูกแก้ไขหลังบันทึก — ดูประวัติด้านล่าง">แก้ไขแล้ว {{ \App\Support\ThaiDate::dateTime($record->edited_at) }}</span>
+                    @endif
                 </div>
             </div>
+            @if ($record->canBeEditedBy(auth()->user()))
+                <a href="{{ route('follow-up-plans.record.edit', $plan) }}" class="btn btn-secondary">แก้ไขผลติดตาม</a>
+            @endif
         </div>
         <div class="card-body">
             <div class="field-grid">
@@ -210,6 +216,22 @@
                     <label>อาการ/ปัญหาที่พบ</label>
                     <div class="field-value multiline">{{ $record->raw_notes }}</div>
                 </div>
+                @if (! empty($record->edit_log))
+                    <div class="field full">
+                        <label>ประวัติการแก้ไขผลติดตาม ({{ count($record->edit_log) }} ครั้ง)</label>
+                        @foreach (array_reverse($record->edit_log) as $entry)
+                            <details style="margin-bottom:6px;">
+                                <summary class="caption" style="cursor:pointer;">{{ \App\Support\ThaiDate::dateTime(\Illuminate\Support\Carbon::parse($entry['at'])) }} · {{ $entry['by_name'] ?? '—' }} · แก้ {{ count($entry['changes'] ?? []) }} รายการ@if (! empty($entry['after_confirm'])) · หลังยืนยันการตัดสินใจ@endif</summary>
+                                <div class="field-value" style="margin-top:4px;">
+                                    @if (! empty($entry['reason']))<div style="margin-bottom:4px;"><strong>เหตุผล</strong> {{ $entry['reason'] }}</div>@endif
+                                    @foreach ($entry['changes'] ?? [] as $change)
+                                        <div><strong>{{ $change['label'] }}</strong>: {{ $change['from'] ?? '(ว่าง)' }} → {{ $change['to'] ?? '(ว่าง)' }}</div>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
     </div>

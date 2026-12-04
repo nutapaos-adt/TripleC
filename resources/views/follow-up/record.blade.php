@@ -1,8 +1,9 @@
 <x-app-layout>
-    <x-slot name="header">บันทึกผลติดตาม — {{ $plan->referral->patient->name }}</x-slot>
+    <x-slot name="header">{{ isset($record) ? 'แก้ไขผลติดตาม' : 'บันทึกผลติดตาม' }} — {{ $plan->referral->patient->name }}</x-slot>
 
     @php
         $referral = $plan->referral;
+        $editing = isset($record);
         $totalPlans = $referral->caseType?->activeVisitRule()?->fixed_visit_count;
         $hadTkaUka = $referral->isTkaUkaCase();
         $isPalliative = $referral->caseType?->slug === 'palliative-care';
@@ -13,8 +14,8 @@
     @endphp
 
     <div class="page-head">
-        <h1 class="h1">บันทึกผลติดตาม</h1>
-        <p class="sub">กรอกผลการเยี่ยมบ้าน/โทรติดตามครั้งนี้ให้ครบก่อนส่งให้ระบบวิเคราะห์ความเสี่ยง</p>
+        <h1 class="h1">{{ $editing ? 'แก้ไขผลติดตาม' : 'บันทึกผลติดตาม' }}</h1>
+        <p class="sub">{{ $editing ? 'เติมหรือแก้ข้อมูลที่ผู้บันทึกส่งมาไม่ครบ — ระบบเก็บประวัติว่าใครแก้อะไรไว้ในหน้าตัดสินใจ' : 'กรอกผลการเยี่ยมบ้าน/โทรติดตามครั้งนี้ให้ครบก่อนส่งให้ระบบวิเคราะห์ความเสี่ยง' }}</p>
     </div>
 
     @if ($errors->any())
@@ -49,8 +50,21 @@
 
     <div class="card">
         <div class="card-body" style="padding-top:var(--space-5);">
-            <form method="POST" action="{{ route('follow-up-plans.record.store', $plan) }}" enctype="multipart/form-data" id="followupForm">
+            <form method="POST" action="{{ $editing ? route('follow-up-plans.record.update', $plan) : route('follow-up-plans.record.store', $plan) }}" enctype="multipart/form-data" id="followupForm">
                 @csrf
+                @if ($editing) @method('PUT') @endif
+
+                @if ($editing)
+                    <div class="banner" style="margin-bottom:var(--space-4);">
+                        <div class="banner-text">
+                            @if ($record->isConfirmed())
+                                พยาบาลยืนยันการตัดสินใจของครั้งนี้ไปแล้ว — การแก้ไขจะไม่เปลี่ยนการตัดสินใจและนัดที่สร้างไว้แล้วโดยอัตโนมัติ (ต้องระบุเหตุผลการแก้ไข)
+                            @else
+                                เมื่อบันทึกการแก้ไข ผลวิเคราะห์ของ AI เดิมจะถูกล้างและวิเคราะห์ใหม่จากข้อมูลที่แก้ — พยาบาลต้องตรวจและยืนยันอีกครั้งเสมอ
+                            @endif
+                        </div>
+                    </div>
+                @endif
 
                 <div class="field">
                     <label>วิธีการติดตามครั้งนี้</label>
@@ -349,13 +363,25 @@
                     <label for="visit_photos">ภาพประกอบการเยี่ยม</label>
                     <div class="file-drop">
                         <input type="file" id="visit_photos" name="visit_photos[]" accept="image/*" multiple>
-                        <p class="hint">เช่น ภาพแผล ภาพสภาพแวดล้อมที่บ้าน — รองรับ JPG/PNG หลายไฟล์ ไม่เกิน 10MB ต่อไฟล์</p>
+                        <p class="hint">เช่น ภาพแผล ภาพสภาพแวดล้อมที่บ้าน — รองรับ JPG/PNG หลายไฟล์ ไม่เกิน 10MB ต่อไฟล์@if ($editing && ! empty($record->photo_paths)) · มีภาพเดิม {{ count($record->photo_paths) }} ภาพ (ภาพที่เลือกใหม่จะเพิ่มต่อจากของเดิม)@endif</p>
                     </div>
                 </div>
 
+                @if ($editing && $record->isConfirmed())
+                    <div class="field">
+                        <label for="edit_reason">เหตุผลที่แก้ไข</label>
+                        <input type="text" id="edit_reason" name="edit_reason" value="{{ old('edit_reason') }}" maxlength="500" required placeholder="เช่น ผู้บันทึกส่งน้ำหนักทารกมาภายหลัง">
+                    </div>
+                @elseif ($editing)
+                    <div class="field">
+                        <label for="edit_reason">เหตุผลที่แก้ไข (ไม่บังคับ)</label>
+                        <input type="text" id="edit_reason" name="edit_reason" value="{{ old('edit_reason') }}" maxlength="500" placeholder="เช่น เติมข้อมูลที่ผู้บันทึกส่งมาไม่ครบ">
+                    </div>
+                @endif
+
                 <div class="btn-row">
-                    <button type="submit" class="btn btn-primary">บันทึกผลและวิเคราะห์ความเสี่ยง →</button>
-                    <a href="{{ route('follow-up-plans.index') }}" class="btn btn-secondary">กลับไปหน้าบันทึกการเยี่ยมบ้าน</a>
+                    <button type="submit" class="btn btn-primary">{{ $editing ? 'บันทึกการแก้ไข' : 'บันทึกผลและวิเคราะห์ความเสี่ยง →' }}</button>
+                    <a href="{{ $editing ? route('follow-up-plans.review', $plan) : route('follow-up-plans.index') }}" class="btn btn-secondary">{{ $editing ? 'ยกเลิก กลับหน้าผลติดตาม' : 'กลับไปหน้าบันทึกการเยี่ยมบ้าน' }}</a>
                 </div>
             </form>
         </div>

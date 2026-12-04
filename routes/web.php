@@ -58,6 +58,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/follow-up-plans/{plan}/record', [FollowUpController::class, 'storeRecord'])
         ->name('follow-up-plans.record.store');
 
+    Route::get('/follow-up-plans/{plan}/record/edit', [FollowUpController::class, 'editRecord'])
+        ->middleware('role:home_visit_team,admin')->name('follow-up-plans.record.edit');
+    Route::put('/follow-up-plans/{plan}/record', [FollowUpController::class, 'updateRecord'])
+        ->middleware('role:home_visit_team,admin')->name('follow-up-plans.record.update');
     Route::get('/follow-up-plans/{plan}/review', [FollowUpController::class, 'review'])
         ->name('follow-up-plans.review');
     Route::post('/follow-up-plans/{plan}/analyze', [FollowUpController::class, 'analyzeRecord'])

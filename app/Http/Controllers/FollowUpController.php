@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AmendFollowUpDecisionRequest;
 use App\Http\Requests\ConfirmFollowUpDecisionRequest;
 use App\Http\Requests\StoreFollowUpRecordRequest;
+use App\Http\Requests\UpdateFollowUpRecordRequest;
 use App\Http\Requests\VoidFollowUpRecordRequest;
 use App\Models\FollowUpPlan;
 use App\Models\FollowUpRecord;
@@ -105,39 +106,11 @@ class FollowUpController extends Controller
         $recordId = null;
 
         DB::transaction(function () use ($request, $data, $isVisit, $plan, $visitPlanService, &$milestonePlan, &$recordId) {
-            $vitalSigns = $isVisit ? array_filter([
-                'bp' => $data['vs_bp'] ?? null,
-                'pr' => $data['vs_pr'] ?? null,
-                'rr' => $data['vs_rr'] ?? null,
-                'temp' => $data['vs_temp'] ?? null,
-                'spo2' => $data['vs_spo2'] ?? null,
-            ], fn ($v) => $v !== null) : null;
-
-            $tkaAssessment = array_filter([
-                'wound' => $data['tka_wound'] ?? null,
-                'wound_care' => $data['tka_wound_care'] ?? null,
-                'wound_care_days' => $data['tka_wound_care_days'] ?? null,
-                'pain_score' => $data['tka_pain_score'] ?? null,
-                'adl_score' => $data['tka_adl_score'] ?? null,
-                'walker' => $data['tka_walker'] ?? null,
-                'walker_reason' => $data['tka_walker_reason'] ?? null,
-                'flexion' => $data['tka_flexion'] ?? null,
-                'fall' => $data['tka_fall'] ?? null,
-                'fall_count' => $data['tka_fall_count'] ?? null,
-                'home' => $data['tka_home'] ?? null,
-                'home_risk_detail' => $data['tka_home_risk_detail'] ?? null,
-                'exercise' => $data['tka_exercise'] ?? null,
-                'other_findings' => $data['tka_other_findings'] ?? null,
-            ], fn ($v) => $v !== null && $v !== []);
-
-            // ADL บาร์เธล 10 ข้อ: เก็บเป็นรายการคะแนนตามลำดับข้อ 1–10 เมื่อตอบครบเท่านั้น (ตรวจครบแล้วใน StoreFollowUpRecordRequest)
-            $adlInput = collect($data['adl'] ?? [])->filter(fn ($value) => $value !== null && $value !== '');
-            $adlScores = $adlInput->count() === BarthelAdl::ITEM_COUNT
-                ? collect(range(1, BarthelAdl::ITEM_COUNT))->map(fn ($n) => (int) $adlInput[$n])->all()
-                : null;
-
-            // แบบประเมิน Palliative Care — เก็บเฉพาะเคส Palliative (ไม่ใส่คีย์เลยถ้าไม่ใช่ เพื่อไม่แตะคอลัมน์ใหม่กับเคสอื่น)
-            $palliative = $plan->referral->isPalliative() ? $this->palliativeAssessment($data['pal'] ?? [], $isVisit) : null;
+            $attributes = $this->recordAttributes($data, $plan, $isVisit);
+            // ไม่แตะคอลัมน์ผลประเมิน Palliative ถ้าไม่มีข้อมูล (เคสอื่น/ไม่ได้กรอก)
+            if (($attributes['palliative_assessment'] ?? null) === null) {
+                unset($attributes['palliative_assessment']);
+            }
 
             $photoPaths = [];
             foreach ($request->file('visit_photos', []) as $photo) {
@@ -151,13 +124,7 @@ class FollowUpController extends Controller
                 'visited_at' => $data['visited_at'] ?? now(),
                 'pps_score' => $data['pps_score'] ?? null,
                 'raw_notes' => $data['raw_notes'],
-                'general_appearance' => $isVisit ? ($data['general_appearance'] ?? null) : null,
-                'vital_signs' => $vitalSigns ?: null,
-                'weight_kg' => $isVisit ? ($data['weight_kg'] ?? null) : null,
-                'height_cm' => $isVisit ? ($data['height_cm'] ?? null) : null,
-                'tka_assessment' => $tkaAssessment ?: null,
-                'adl_scores' => $adlScores,
-                ...($palliative ? ['palliative_assessment' => $palliative] : []),
+                ...$attributes,
                 'photo_paths' => $photoPaths ?: null,
             ]);
 
@@ -185,6 +152,62 @@ class FollowUpController extends Controller
     }
 
     /**
+     * แปลงข้อมูลจากฟอร์มบันทึกผล (ใช้ร่วมกันทั้งบันทึกใหม่และแก้ไข) เป็นค่าที่เก็บในตาราง follow_up_records
+     * — ส่วนตรวจร่างกาย (สัญญาณชีพ น้ำหนัก ส่วนสูง ลักษณะทั่วไป) เก็บเฉพาะเมื่อลงพื้นที่เยี่ยมจริง
+     *
+     * @return array<string, mixed>
+     */
+    private function recordAttributes(array $data, FollowUpPlan $plan, bool $isVisit): array
+    {        $vitalSigns = $isVisit ? array_filter([
+            'bp' => $data['vs_bp'] ?? null,
+            'pr' => $data['vs_pr'] ?? null,
+            'rr' => $data['vs_rr'] ?? null,
+            'temp' => $data['vs_temp'] ?? null,
+            'spo2' => $data['vs_spo2'] ?? null,
+        ], fn ($v) => $v !== null) : null;
+
+        $tkaAssessment = array_filter([
+            'wound' => $data['tka_wound'] ?? null,
+            'wound_care' => $data['tka_wound_care'] ?? null,
+            'wound_care_days' => $data['tka_wound_care_days'] ?? null,
+            'pain_score' => $data['tka_pain_score'] ?? null,
+            'adl_score' => $data['tka_adl_score'] ?? null,
+            'walker' => $data['tka_walker'] ?? null,
+            'walker_reason' => $data['tka_walker_reason'] ?? null,
+            'flexion' => $data['tka_flexion'] ?? null,
+            'fall' => $data['tka_fall'] ?? null,
+            'fall_count' => $data['tka_fall_count'] ?? null,
+            'home' => $data['tka_home'] ?? null,
+            'home_risk_detail' => $data['tka_home_risk_detail'] ?? null,
+            'exercise' => $data['tka_exercise'] ?? null,
+            'other_findings' => $data['tka_other_findings'] ?? null,
+        ], fn ($v) => $v !== null && $v !== []);
+
+        // ADL บาร์เธล 10 ข้อ: เก็บเป็นรายการคะแนนตามลำดับข้อ 1–10 เมื่อตอบครบเท่านั้น (ตรวจครบแล้วใน StoreFollowUpRecordRequest)
+        $adlInput = collect($data['adl'] ?? [])->filter(fn ($value) => $value !== null && $value !== '');
+        $adlScores = $adlInput->count() === BarthelAdl::ITEM_COUNT
+            ? collect(range(1, BarthelAdl::ITEM_COUNT))->map(fn ($n) => (int) $adlInput[$n])->all()
+            : null;
+
+        // แบบประเมิน Palliative Care — เก็บเฉพาะเคส Palliative (ไม่ใส่คีย์เลยถ้าไม่ใช่ เพื่อไม่แตะคอลัมน์ใหม่กับเคสอื่น)
+        $palliative = $plan->referral->isPalliative() ? $this->palliativeAssessment($data['pal'] ?? [], $isVisit) : null;
+
+        $attributes = [
+            'general_appearance' => $isVisit ? ($data['general_appearance'] ?? null) : null,
+            'vital_signs' => $vitalSigns ?: null,
+            'weight_kg' => $isVisit ? ($data['weight_kg'] ?? null) : null,
+            'height_cm' => $isVisit ? ($data['height_cm'] ?? null) : null,
+            'tka_assessment' => $tkaAssessment ?: null,
+            'adl_scores' => $adlScores,
+        ];
+
+        if ($plan->referral->isPalliative()) {
+            $attributes['palliative_assessment'] = $palliative;
+        }
+
+        return $attributes;
+    }
+    /**
      * จัดรูปแบบผลประเมิน Palliative ที่กรอกมา — ตัดช่องว่างทิ้ง, รอบเอว/DTX เก็บเฉพาะตอนลงเยี่ยมจริง (วัดทางโทรศัพท์ไม่ได้)
      */
     private function palliativeAssessment(array $pal, bool $isVisit): ?array
@@ -207,6 +230,201 @@ class FollowUpController extends Controller
         return $assessment ?: null;
     }
 
+    /**
+     * หน้าแก้ไขผลติดตามที่บันทึกแล้ว — ใช้ฟอร์มเดียวกับตอนบันทึก โดยเติมค่าเดิมให้ (ผ่าน old input ของ session)
+     */
+    public function editRecord(Request $request, FollowUpPlan $plan): View
+    {
+        $record = $this->editableRecord($plan);
+        $plan->load(['referral.patient', 'referral.caseType']);
+
+        // ถ้ากลับมาจาก validation ไม่ผ่าน ให้ใช้ค่าที่ผู้ใช้เพิ่งแก้ ไม่ทับด้วยค่าเดิมในฐานข้อมูล
+        if (! $request->session()->hasOldInput()) {
+            $request->session()->flashInput($this->formInputFromRecord($record));
+        }
+
+        return view('follow-up.record', ['plan' => $plan, 'record' => $record]);
+    }
+
+    /**
+     * บันทึกการแก้ไขผลติดตาม: เก็บประวัติ (ใคร/เมื่อไร/แก้อะไรจากอะไรเป็นอะไร/เหตุผล)
+     * - ยังไม่ยืนยันการตัดสินใจ: ล้างผลวิเคราะห์ AI เดิมแล้วให้ AI วิเคราะห์ใหม่จากข้อมูลที่แก้ (ร่างให้พยาบาลยืนยันเหมือนเดิม)
+     * - ยืนยันไปแล้ว (แอดมิน): ไม่เปลี่ยนการตัดสินใจ/นัดที่สร้างไปแล้วโดยอัตโนมัติ — ถ้าต้องเปลี่ยนให้ใช้ "แก้ไขการตัดสินใจ"
+     */
+    public function updateRecord(UpdateFollowUpRecordRequest $request, FollowUpPlan $plan): RedirectResponse
+    {
+        $record = $this->editableRecord($plan);
+        $data = $request->validated();
+        $isVisit = $data['method'] === 'home_visit';
+        $wasConfirmed = $record->isConfirmed();
+
+        $attributes = $this->recordAttributes($data, $plan, $isVisit) + [
+            'method' => $data['method'],
+            'visited_at' => $data['visited_at'] ?? $record->visited_at,
+            'pps_score' => $data['pps_score'] ?? null,
+            'raw_notes' => $data['raw_notes'],
+        ];
+
+        // ข้อมูล ADL แบบ 4 ข้อรุ่นเก่า ฟอร์มใหม่กรอกไม่ได้ — ไม่ลบทิ้งตอนแก้ไขเรื่องอื่น
+        if ($attributes['adl_scores'] === null && $record->adlMax() !== null && $record->adlMax() !== BarthelAdl::MAX_TOTAL) {
+            unset($attributes['adl_scores']);
+        }
+
+        $newPhotos = [];
+        foreach ($request->file('visit_photos', []) as $photo) {
+            $newPhotos[] = $photo->store('follow-up-photos', 'local');
+        }
+        if ($newPhotos) {
+            $attributes['photo_paths'] = array_merge($record->photo_paths ?? [], $newPhotos);
+        }
+
+        $changes = $this->describeChanges($record, $attributes);
+
+        if ($changes === []) {
+            return redirect()->route('follow-up-plans.review', $plan)->with('status', 'ไม่มีข้อมูลที่เปลี่ยน — ไม่ได้บันทึกอะไรเพิ่ม');
+        }
+
+        $log = $record->edit_log ?? [];
+        $log[] = [
+            'by_id' => Auth::id(),
+            'by_name' => Auth::user()->name,
+            'at' => now()->toDateTimeString(),
+            'reason' => $data['edit_reason'] ?? null,
+            'after_confirm' => $wasConfirmed,
+            'changes' => $changes,
+        ];
+
+        DB::transaction(function () use ($record, $attributes, $log, $wasConfirmed) {
+            $payload = $attributes + ['edit_log' => $log, 'edited_at' => now()];
+            if (! $wasConfirmed) {
+                $payload['ai_analysis'] = null;
+                $payload['ai_analysis_generated_at'] = null;
+            }
+            $record->update($payload);
+        });
+
+        if (! $wasConfirmed && config('ai.auto_analyze')) {
+            $recordId = $record->id;
+            dispatch(fn () => app(FollowUpAnalysisRunner::class)->run(FollowUpRecord::find($recordId)))->afterResponse();
+        }
+
+        $message = 'แก้ไขผลติดตามเรียบร้อยแล้ว ('.count($changes).' รายการ) — บันทึกประวัติการแก้ไขไว้ในหน้านี้';
+        $message .= $wasConfirmed
+            ? ' · การตัดสินใจที่ยืนยันไปแล้วและนัดที่สร้างไว้ไม่เปลี่ยนโดยอัตโนมัติ หากต้องเปลี่ยนให้ใช้ "แก้ไขการตัดสินใจ"'
+            : ' · ระบบกำลังให้ AI วิเคราะห์ความเสี่ยงใหม่จากข้อมูลที่แก้';
+
+        return redirect()->route('follow-up-plans.review', $plan)->with('status', $message);
+    }
+
+    private function editableRecord(FollowUpPlan $plan): FollowUpRecord
+    {
+        abort_unless($plan->record, 404);
+        abort_unless($plan->referral->isVisibleTo(Auth::user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
+        abort_unless($plan->record->canBeEditedBy(Auth::user()), 403, 'แก้ไขผลติดตามนี้ไม่ได้ — ถ้าพยาบาลยืนยันการตัดสินใจแล้วต้องให้แอดมินแก้');
+
+        return $plan->record;
+    }
+
+    /**
+     * แปลงข้อมูลที่เก็บไว้กลับเป็นชื่อช่องของฟอร์มบันทึกผล เพื่อเติมค่าเดิมในหน้าแก้ไข
+     *
+     * @return array<string, mixed>
+     */
+    private function formInputFromRecord(FollowUpRecord $record): array
+    {
+        $vitals = $record->vital_signs ?? [];
+        $input = [
+            'method' => $record->method,
+            'visited_at' => $record->visited_at?->format('Y-m-d H:i:s'),
+            'pps_score' => $record->pps_score,
+            'raw_notes' => $record->raw_notes,
+            'general_appearance' => $record->general_appearance,
+            'vs_bp' => $vitals['bp'] ?? null,
+            'vs_pr' => $vitals['pr'] ?? null,
+            'vs_rr' => $vitals['rr'] ?? null,
+            'vs_temp' => $vitals['temp'] ?? null,
+            'vs_spo2' => $vitals['spo2'] ?? null,
+            'weight_kg' => $record->weight_kg,
+            'height_cm' => $record->height_cm,
+            'pal' => $record->palliative_assessment ?? [],
+        ];
+
+        foreach (($record->tka_assessment ?? []) as $key => $value) {
+            $input['tka_'.$key] = $value;
+        }
+
+        if ($record->adlMax() === BarthelAdl::MAX_TOTAL) {
+            foreach (array_values($record->adl_scores) as $i => $score) {
+                $input['adl'][$i + 1] = $score;
+            }
+        }
+
+        return $input;
+    }
+
+    /**
+     * เทียบค่าเดิมกับค่าที่จะบันทึก เก็บเฉพาะช่องที่เปลี่ยนจริง
+     *
+     * @return array<int, array{label: string, from: ?string, to: ?string}>
+     */
+    private function describeChanges(FollowUpRecord $record, array $attributes): array
+    {
+        $labels = [
+            'method' => 'วิธีติดตาม', 'visited_at' => 'วันเวลาที่เยี่ยม/โทร', 'pps_score' => 'PPS Score', 'raw_notes' => 'อาการ/ปัญหาที่พบ',
+            'general_appearance' => 'ลักษณะทั่วไป', 'vital_signs' => 'สัญญาณชีพ', 'weight_kg' => 'น้ำหนัก (กก.)', 'height_cm' => 'ส่วนสูง (ซม.)',
+            'tka_assessment' => 'ประเมินหลังผ่าตัดเข่า', 'adl_scores' => 'ADL', 'palliative_assessment' => 'ประเมิน Palliative Care',
+            'photo_paths' => 'ภาพประกอบ',
+        ];
+
+        $norm = function ($value, string $key): ?string {
+            if ($key === 'photo_paths') {
+                return is_array($value) && $value ? count($value).' ภาพ' : null;
+            }
+            if ($value instanceof \DateTimeInterface) {
+                return $value->format('Y-m-d H:i');
+            }
+            if ($key === 'method') {
+                return $value === 'home_visit' ? 'เยี่ยมบ้าน' : ($value === 'phone_call' ? 'โทรติดตาม' : null);
+            }
+            if (is_array($value)) {
+                // เทียบเป็นข้อความทุกค่า (80 กับ "80" ถือว่าเท่ากัน) และไม่สนลำดับคีย์
+                $flat = function (array $items) use (&$flat) {
+                    foreach ($items as $k => $v) {
+                        $items[$k] = is_array($v) ? $flat($v) : (is_numeric($v) ? (string) (float) $v : (string) $v);
+                    }
+                    if (array_keys($items) !== range(0, count($items) - 1)) {
+                        ksort($items);
+                    }
+
+                    return $items;
+                };
+
+                return $value === [] ? null : mb_strimwidth(json_encode($flat($value), JSON_UNESCAPED_UNICODE), 0, 300, '…');
+            }
+            if ($value === null || $value === '') {
+                return null;
+            }
+            if (is_numeric($value)) {
+                return (string) (float) $value;
+            }
+
+            return trim((string) $value);
+        };
+
+        $changes = [];
+        foreach ($labels as $key => $label) {
+            if (! array_key_exists($key, $attributes)) {
+                continue;
+            }
+            $from = $norm($record->getAttribute($key), $key);
+            $to = $norm($attributes[$key], $key);
+            if ($from !== $to) {
+                $changes[] = ['label' => $label, 'from' => $from, 'to' => $to];
+            }
+        }
+
+        return $changes;
+    }
     public function review(FollowUpPlan $plan, VisitPlanService $visitPlanService): View
     {
         abort_unless($plan->referral->isVisibleTo(Auth::user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
