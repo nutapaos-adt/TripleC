@@ -146,4 +146,31 @@ class CaseDetailResultsTest extends TestCase
         $this->assertStringContainsString('ยังไม่เคยได้รับการเยี่ยม', $html);
         $this->assertStringContainsString(e(route('referrals.index', ['q' => 'นางไม่มีชื่อนี้'])), $html);
     }
+    public function test_a_ward_sees_visit_results_of_its_patient_even_when_the_visit_was_recorded_on_another_sources_referral(): void
+    {
+        $opdWard = Ward::factory()->create();
+        $myWard = Ward::factory()->create();
+        $otherWard = Ward::factory()->create();
+
+        // ผู้ป่วยคนเดียวกัน: หอเราเคยส่ง (ยังไม่มีผลเยี่ยม) แต่ผลเยี่ยมบันทึกที่ใบของห้องตรวจ OPD
+        $visitedPlan = $this->confirmedCase('med', ['raw_notes' => 'เยี่ยมแล้ว ผู้ป่วยอาการดี']);
+        $visited = $visitedPlan->referral;
+        $visited->update(['ward_id' => $opdWard->id]);
+        Referral::create([
+            'patient_id' => $visited->patient_id, 'case_type_id' => $visited->case_type_id, 'source_type' => 'ward', 'ward_id' => $myWard->id,
+            'created_by' => $visited->created_by, 'raw_notes' => 'x', 'diagnosis' => 'x', 'patient_status' => 'civilian', 'zone' => 'in_area',
+            'status' => Referral::STATUS_PLAN_CONFIRMED, 'severity_group' => 'green',
+        ]);
+
+        $mine = User::factory()->create(['role' => User::ROLE_WARD_STAFF, 'ward_id' => $myWard->id]);
+        $other = User::factory()->create(['role' => User::ROLE_WARD_STAFF, 'ward_id' => $otherWard->id]);
+
+        $list = $this->actingAs($mine)->get(route('ward.visit-results', ['q' => 'ผู้ป่วยทดสอบหน้าเคส']))->assertOk();
+        $this->assertSame(1, $list->viewData('rows')->total());
+        $this->actingAs($mine)->get(route('ward.visit-results.show', $visited))->assertOk()->assertSee('เยี่ยมแล้ว ผู้ป่วยอาการดี');
+        // ข้อมูลเคสของใบแหล่งอื่นยังเปิดไม่ได้ และหอที่ไม่เคยส่งผู้ป่วยคนนี้เห็นอะไรไม่ได้
+        $this->actingAs($mine)->get(route('referrals.show', $visited))->assertForbidden();
+        $this->assertSame(0, $this->actingAs($other)->get(route('ward.visit-results'))->viewData('rows')->total());
+        $this->actingAs($other)->get(route('ward.visit-results.show', $visited))->assertForbidden();
+    }
 }

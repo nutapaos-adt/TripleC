@@ -240,6 +240,31 @@ class Referral extends Model
             : $query->whereRaw('1 = 0');
     }
 
+    /**
+     * ผลการเยี่ยม (หน้า "ติดตามผลการเยี่ยม" อ่านอย่างเดียว) — หอผู้ป่วยเห็นผลของผู้ป่วยที่หอตัวเองเคยส่งทุกใบ
+     * แม้การเยี่ยมจริงบันทึกไว้ที่ใบส่งต่อของแหล่งอื่น (เช่น ห้องตรวจโรคผู้ป่วยนอก) เพราะผู้ป่วยคนเดียวกันอาจมีหลายใบ
+     * ส่วนข้อมูลเคสอื่นๆ ยังจำกัดตามหอเหมือนเดิม (ดู scopeVisibleTo)
+     */
+    public function scopeResultsVisibleTo(Builder $query, User $user): Builder
+    {
+        if (! $user->isWardStaff()) {
+            return $query;
+        }
+        if (! $user->ward_id) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('ward_id', $user->ward_id)
+                ->orWhereHas('patient.referrals', fn (Builder $r) => $r->where('ward_id', $user->ward_id));
+        });
+    }
+
+    public function resultsVisibleTo(User $user): bool
+    {
+        return self::query()->whereKey($this->getKey())->resultsVisibleTo($user)->exists();
+    }
+
     public function isVisibleTo(User $user): bool
     {
         return ! $user->isWardStaff() || ($user->ward_id !== null && $user->ward_id === $this->ward_id);

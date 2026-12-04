@@ -26,7 +26,7 @@ class WardController extends Controller
 
         $referrals = Referral::query()
             ->whereHas('followUpPlans.record')
-            ->visibleTo($user)
+            ->resultsVisibleTo($user)
             ->when($q !== '', function ($query) use ($q) {
                 $query->whereHas('patient', fn ($patientQuery) => $patientQuery->search($q));
             })
@@ -94,7 +94,7 @@ class WardController extends Controller
      */
     public function showResults(Referral $referral): View
     {
-        abort_unless($referral->isVisibleTo(auth()->user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
+        abort_unless($referral->resultsVisibleTo(auth()->user()), 403, 'ไม่มีสิทธิ์เข้าถึงผลการเยี่ยมของผู้ป่วยหน่วยงานอื่น');
 
         $referral->load(['patient', 'caseType', 'ward', 'followUpPlans.record.performer', 'followUpPlans.record.confirmer']);
 

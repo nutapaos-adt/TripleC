@@ -16,7 +16,7 @@
         <div>
             <div class="patient-name">{{ $referral->patient->name }}</div>
             <div class="caption">
-                HN {{ $referral->patient->hn }} · {{ $referral->caseType?->name }}@if ($referral->ward) · หอ {{ $referral->ward->name }}@endif
+                HN {{ $referral->patient->hn }} · {{ $referral->caseType?->name }}@if ($referral->ward) · ส่งจาก {{ $referral->ward->name }}@endif
                 · เยี่ยม/ติดตามแล้ว {{ $visits->count() }} ครั้ง
             </div>
         </div>
@@ -28,7 +28,9 @@
             @else
                 <span class="chip chip-method">ยังไม่มีนัดถัดไป</span>
             @endif
-            <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary btn-sm">ข้อมูลเคส (ประวัติ/การส่งต่อ)</a>
+            @if ($referral->isVisibleTo(auth()->user()))
+                <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary btn-sm">ข้อมูลเคส (ประวัติ/การส่งต่อ)</a>
+            @endif
         </div>
     </section>
 
