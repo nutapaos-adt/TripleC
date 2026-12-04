@@ -47,6 +47,7 @@ class WardController extends Controller
                     'referral' => $referral,
                     'latest_record' => $latestRecord,
                     'latest_plan' => $latestRecord?->plan,
+                    'next_plan' => $referral->followUpPlans->where('status', 'scheduled')->sortBy('due_date')->first(),
                     'latest_visited_at' => $latestRecord?->visited_at,
                     'is_risk' => $isRisk,
                     'is_closed' => $isClosed,
@@ -88,6 +89,28 @@ class WardController extends Controller
             'month' => $month,
             'q' => $q,
         ]);
+    }
+
+    /**
+     * ผลการเยี่ยม/โทรติดตามทุกครั้งของเคสหนึ่ง เรียงจากล่าสุด — หน้าอ่านอย่างเดียวไว้สื่อสารอาการผู้ป่วยหลังได้รับการเยี่ยมระหว่างหอผู้ป่วยกับทีมเยี่ยมบ้าน
+     * ไม่แสดงร่างวิเคราะห์ของ AI และไม่มีปุ่มตัดสินใจ (การตัดสินใจเป็นของพยาบาลทีมเยี่ยมบ้านที่หน้าผลติดตาม)
+     */
+    public function showResults(Referral $referral): View
+    {
+        abort_unless($referral->isVisibleTo(auth()->user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
+
+        $referral->load(['patient', 'caseType', 'ward', 'followUpPlans.record.performer', 'followUpPlans.record.confirmer']);
+
+        $visits = $referral->followUpPlans
+            ->filter(fn ($plan) => $plan->record)
+            ->sortByDesc(fn ($plan) => $plan->record->visited_at)
+            ->values();
+
+        abort_if($visits->isEmpty(), 404, 'เคสนี้ยังไม่มีผลการเยี่ยม');
+
+        $nextPlan = $referral->followUpPlans->where('status', 'scheduled')->sortBy('due_date')->first();
+
+        return view('ward.visit-result-detail', compact('referral', 'visits', 'nextPlan'));
     }
 
     private function latestRecord(Referral $referral): ?FollowUpRecord

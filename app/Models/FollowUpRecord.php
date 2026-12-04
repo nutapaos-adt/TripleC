@@ -139,6 +139,34 @@ class FollowUpRecord extends Model
     }
 
     /**
+     * จุดที่ควรดูของผลติดตามครั้งนี้ เป็นข้อความสั้นๆ จากเกณฑ์ตายตัว (สัญญาณชีพ, แบบติดตามหลังคลอด, ผลประเมินเข่า) — ไม่ใช่ผลของ AI
+     * ใช้ในหน้า "ติดตามผลการเยี่ยม" ให้หอผู้ป่วยเห็นอาการที่น่าห่วงทันที ไม่ต้องเปิดอ่านทั้งบันทึก
+     *
+     * @return array<int, array{text: string, level: string}>  level = critical | warning
+     */
+    public function attentionPoints(): array
+    {
+        $points = [];
+
+        foreach (\App\Services\VitalSignFlags::flags($this->vital_signs) as $f) {
+            $points[] = ['text' => $f['text'], 'level' => $f['level']];
+        }
+        foreach (\App\Support\PostpartumAssessment::flags($this->postpartum_assessment) as $f) {
+            $points[] = ['text' => $f['text'], 'level' => $f['level']];
+        }
+        foreach ($this->tkaSummary() as [$label, $text, $watch]) {
+            if ($watch) {
+                $points[] = ['text' => $label.': '.$text, 'level' => 'warning'];
+            }
+        }
+
+        // ร้ายแรงก่อน
+        usort($points, fn ($a, $b) => ($a['level'] === 'critical' ? 0 : 1) <=> ($b['level'] === 'critical' ? 0 : 1));
+
+        return $points;
+    }
+
+    /**
      * ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA) ที่พยาบาลกรอก แปลงเป็นรายการ [ชื่อหัวข้อ, ข้อความ, เป็นสัญญาณที่ควรดูหรือไม่]
      * — เดิมเก็บไว้แต่ไม่แสดงที่ไหนเลย คืนรายการว่างถ้าไม่ได้กรอก
      *

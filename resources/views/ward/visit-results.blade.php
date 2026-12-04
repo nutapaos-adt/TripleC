@@ -22,7 +22,7 @@
 
     <div class="page-head">
         <h1 class="h1">ติดตามผลการเยี่ยม{{ auth()->user()->isWardStaff() ? ' — หอ '.(auth()->user()->ward?->name ?? '—') : '' }}</h1>
-        <div class="sub">เคสที่หอผู้ป่วยส่งเยี่ยมบ้าน และทีมเยี่ยมบ้านลงพื้นที่/ติดตามแล้วอย่างน้อย 1 ครั้ง — แสดงทุกเคสรวมทั้งเคสที่ปกติดีไม่พบความเสี่ยง ไม่ใช่แค่เคสที่มีสัญญาณผิดปกติ</div>
+        <div class="sub">สื่อสารอาการของผู้ป่วยหลังได้รับการเยี่ยม — เคสที่ทีมเยี่ยมบ้านลงพื้นที่/โทรติดตามแล้วอย่างน้อย 1 ครั้ง แสดงทุกเคสรวมทั้งเคสที่ปกติดี กด "ดูผลการเยี่ยม" เพื่ออ่านอาการ ผลประเมิน และการตัดสินใจของพยาบาลทุกครั้งที่เยี่ยม</div>
     </div>
 
     <div class="btn-row">
@@ -77,8 +77,9 @@
                         <tr>
                             <th>ผู้ป่วย</th>
                             <th>ประเภทเคส</th>
-                            <th>วันที่เยี่ยมล่าสุด</th>
-                            <th>สถานะ/ผล</th>
+                            <th>เยี่ยมล่าสุด</th>
+                            <th>อาการหลังเยี่ยมล่าสุด</th>
+                            <th>นัดถัดไป</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -96,8 +97,11 @@
                                 <td>
                                     <span class="chip chip-casetype">{{ $referral->caseType?->name ?? '—' }}</span>
                                 </td>
-                                <td class="due-date">{{ \App\Support\ThaiDate::date($row['latest_visited_at']) ?? '—' }}</td>
                                 <td>
+                                    <div class="due-date">{{ \App\Support\ThaiDate::date($row['latest_visited_at']) ?? '—' }}</div>
+                                    <div class="caption">{{ $row['latest_record']->method === 'home_visit' ? 'ลงพื้นที่เยี่ยมบ้าน' : 'โทรติดตาม' }}</div>
+                                </td>
+                                <td style="max-width:380px;">
                                     @if ($row['is_risk'])
                                         <span class="chip chip-risk">พบความเสี่ยง</span>
                                     @elseif ($row['is_closed'])
@@ -105,17 +109,19 @@
                                     @else
                                         <span class="chip chip-success">ปกติ ไม่พบความเสี่ยง</span>
                                     @endif
+                                    @foreach (array_slice($row['latest_record']->attentionPoints(), 0, 3) as $point)
+                                        <span class="chip {{ $point['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $point['text'] }}</span>
+                                    @endforeach
+                                    <div class="caption" style="margin-top:4px;">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', (string) $row['latest_record']->raw_notes), 110) }}</div>
                                 </td>
+                                <td class="due-date">{{ $row['next_plan'] ? \App\Support\ThaiDate::date($row['next_plan']->due_date) : '—' }}</td>
                                 <td style="text-align:right;">
-                                    @if ($latestPlan)
-                                        <a href="{{ route('follow-up-plans.review', [$latestPlan, 'from' => 'visit-results']) }}" class="btn btn-secondary btn-sm">ดูรายละเอียด</a>
-                                    @endif
-                                    <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary btn-sm">ข้อมูลเคส</a>
+                                    <a href="{{ route('ward.visit-results.show', $referral) }}" class="btn btn-secondary btn-sm">ดูผลการเยี่ยม</a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8) 0;">ไม่พบรายการที่ตรงกับเงื่อนไข</td>
+                                <td colspan="6" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8) 0;">ไม่พบรายการที่ตรงกับเงื่อนไข</td>
                             </tr>
                         @endforelse
                     </tbody>

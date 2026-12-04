@@ -8,6 +8,7 @@ use App\Models\FollowUpRecord;
 use App\Models\Patient;
 use App\Models\Referral;
 use App\Models\User;
+use App\Models\Ward;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -51,27 +52,62 @@ class CaseDetailResultsTest extends TestCase
             ->assertSee('ทารกตัวเหลือง')->assertSee('น้ำหนัก 3.2 กก.')->assertSee('เปิดหน้าผลติดตามฉบับเต็ม');
     }
 
-    public function test_the_visit_results_page_details_button_opens_the_latest_follow_up_result_even_when_no_risk(): void
+    public function test_the_visit_results_list_shows_the_latest_condition_and_one_button_to_the_visit_results(): void
     {
-        $plan = $this->confirmedCase('med', ['risk_flag' => false]);
+        $plan = $this->confirmedCase('postpartum', [
+            'raw_notes' => 'ทารกตัวเหลืองที่หน้าและอก ดูดนมได้ดี',
+            'vital_signs' => ['temp' => 38.5],
+            'postpartum_assessment' => ['visit_no' => 1, 'baby' => ['jaundice' => 'yes']],
+        ]);
+        FollowUpPlan::create(['referral_id' => $plan->referral_id, 'plan_number' => 2, 'method' => 'phone_call', 'due_date' => '2026-12-20', 'status' => 'scheduled']);
         $viewer = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
 
         $html = $this->actingAs($viewer)->get(route('ward.visit-results'))->assertOk()->getContent();
 
-        $this->assertStringContainsString(e(route('follow-up-plans.review', [$plan, 'from' => 'visit-results'])), $html);
-        $this->assertStringContainsString(route('referrals.show', $plan->referral), $html);
+        $this->assertStringContainsString(route('ward.visit-results.show', $plan->referral), $html);
+        $this->assertStringContainsString('ทารกตัวเหลือง', $html);
+        $this->assertStringContainsString('ดูดนมได้ดี', $html);
+        $this->assertStringContainsString('20/12/2569', $html);
+        $this->assertStringNotContainsString(route('follow-up-plans.review', $plan), $html);
     }
 
-    public function test_opening_a_result_from_the_visit_results_menu_keeps_that_menu_highlighted(): void
+    public function test_ward_staff_can_read_their_wards_visit_results_but_not_another_wards(): void
+    {
+        $ward = Ward::factory()->create();
+        $plan = $this->confirmedCase('med', ['ai_analysis' => ['risk_detected' => true, 'risk_summary' => 'ข้อความร่างจาก AI ห้ามโชว์', 'recommendation' => 'x']]);
+        $plan->referral->update(['ward_id' => $ward->id]);
+        $mine = User::factory()->create(['role' => User::ROLE_WARD_STAFF, 'ward_id' => $ward->id]);
+        $other = User::factory()->create(['role' => User::ROLE_WARD_STAFF, 'ward_id' => Ward::factory()->create()->id]);
+
+        $this->actingAs($mine)->get(route('ward.visit-results'))->assertOk()->assertSee('ผู้ป่วยทดสอบหน้าเคส');
+        $this->actingAs($mine)->get(route('ward.visit-results.show', $plan->referral))->assertOk()
+            ->assertSee('บันทึกข้อความ')->assertSee('การตัดสินใจของพยาบาล')->assertDontSee('ข้อความร่างจาก AI ห้ามโชว์');
+        $this->actingAs($other)->get(route('ward.visit-results.show', $plan->referral))->assertForbidden();
+    }
+
+    public function test_the_detail_page_lists_every_visit_newest_first_and_404s_when_there_is_none(): void
+    {
+        $first = $this->confirmedCase('med', ['raw_notes' => 'ครั้งแรก ไข้ต่ำ']);
+        $second = FollowUpPlan::create(['referral_id' => $first->referral_id, 'plan_number' => 2, 'method' => 'phone_call', 'due_date' => '2026-12-08', 'status' => 'done']);
+        FollowUpRecord::create(['follow_up_plan_id' => $second->id, 'method' => 'phone_call', 'performed_by' => $first->record->performed_by, 'visited_at' => '2026-12-08 09:00', 'raw_notes' => 'ครั้งหลัง อาการดีขึ้น']);
+        $viewer = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
+
+        $html = $this->actingAs($viewer)->get(route('ward.visit-results.show', $first->referral))->assertOk()->getContent();
+        $this->assertLessThan(strpos($html, 'ครั้งแรก ไข้ต่ำ'), strpos($html, 'ครั้งหลัง อาการดีขึ้น'));
+        $this->assertStringContainsString('รอพยาบาลทีมเยี่ยมบ้านยืนยันการตัดสินใจ', $html);
+
+        $patient = Patient::create(['hn' => 'H-none', 'name' => 'ยังไม่เคยเยี่ยม', 'zone' => 'in_area']);
+        $empty = Referral::create(['patient_id' => $patient->id, 'case_type_id' => $first->referral->case_type_id, 'source_type' => 'ward', 'created_by' => $viewer->id, 'raw_notes' => 'x', 'diagnosis' => 'x', 'patient_status' => 'civilian', 'zone' => 'in_area', 'status' => Referral::STATUS_IN_PROGRESS, 'severity_group' => 'green']);
+        $this->actingAs($viewer)->get(route('ward.visit-results.show', $empty))->assertNotFound();
+    }
+
+    public function test_the_visit_results_menu_stays_highlighted_on_the_detail_page(): void
     {
         $plan = $this->confirmedCase('med', []);
         $viewer = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
-        $active = fn (string $html) => preg_match('/class="[^"]*active[^"]*"[^>]*href="[^"]*"[^>]*>.*?<\/a>/s', $html, $m) ? $m[0] : '';
 
-        $fromMenu = $this->actingAs($viewer)->get(route('follow-up-plans.review', [$plan, 'from' => 'visit-results']))->assertOk()->getContent();
-        $this->assertStringContainsString('ติดตามผลการเยี่ยม', $active($fromMenu));
+        $html = $this->actingAs($viewer)->get(route('ward.visit-results.show', $plan->referral))->assertOk()->getContent();
 
-        $normal = $this->actingAs($viewer)->get(route('follow-up-plans.review', $plan))->assertOk()->getContent();
-        $this->assertStringContainsString('บันทึกการเยี่ยมบ้าน', $active($normal));
+        $this->assertMatchesRegularExpression('/class="nav-item[^"]*active[^"]*"[^>]*title="ติดตามผลการเยี่ยม"/', $html);
     }
 }

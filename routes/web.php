@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:home_visit_team,admin')->name('follow-up-plans.reschedule');
 
     Route::get('/ward/visit-results', [WardController::class, 'visitResults'])->name('ward.visit-results');
+    Route::get('/ward/visit-results/{referral}', [WardController::class, 'showResults'])->name('ward.visit-results.show');
 
     Route::get('/reports/visit-summary', [VisitSummaryController::class, 'show'])->name('reports.visit-summary');
     Route::get('/reports/monthly', [MonthlyReportController::class, 'show'])->name('reports.monthly');

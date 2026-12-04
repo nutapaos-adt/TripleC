@@ -15,6 +15,10 @@
     $pp = $record->postpartum_assessment ?? [];
     $ppFlags = \App\Support\PostpartumAssessment::flags($pp);
     $ppGroups = \App\Support\PostpartumAssessment::summary($pp);
+    // หน้าผลการเยี่ยมของหอผู้ป่วยแสดงข้อมูลทั่วไป (วันคลอด น้ำหนักแรกคลอด วัคซีน) เฉพาะครั้งล่าสุด ไม่ซ้ำทุกครั้ง
+    if (! empty($hideGeneralInfo)) {
+        unset($ppGroups['ข้อมูลทั่วไปของมารดาและทารก']);
+    }
 @endphp
 
 @if ($facts)
