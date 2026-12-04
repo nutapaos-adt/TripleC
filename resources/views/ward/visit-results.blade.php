@@ -107,11 +107,10 @@
                                     @endif
                                 </td>
                                 <td style="text-align:right;">
-                                    @if ($row['is_risk'] && $latestPlan)
+                                    @if ($latestPlan)
                                         <a href="{{ route('follow-up-plans.review', $latestPlan) }}" class="btn btn-secondary btn-sm">ดูรายละเอียด</a>
-                                    @else
-                                        <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary btn-sm">ดูรายละเอียด</a>
                                     @endif
+                                    <a href="{{ route('referrals.show', $referral) }}" class="btn btn-secondary btn-sm">ข้อมูลเคส</a>
                                 </td>
                             </tr>
                         @empty

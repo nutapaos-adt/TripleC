@@ -421,6 +421,7 @@
                             — {{ \App\Support\ThaiDate::dateTime($record->visited_at) }} น.
                         </div>
                         <div class="field-grid">
+                            @include('referrals._record-details', ['record' => $record, 'plan' => $plan])
                             <div class="field full">
                                 <label>อาการ/ปัญหาที่พบ</label>
                                 <div class="field-value multiline">{{ $record->raw_notes }}</div>
@@ -439,6 +440,7 @@
                         @if ($record->decision_notes)
                             <p style="margin:6px 0 0;font-size:14px;color:var(--color-neutral-700);">{{ $record->decision_notes }}</p>
                         @endif
+                        <p style="margin:8px 0 0;"><a href="{{ route('follow-up-plans.review', $plan) }}" style="color:var(--color-primary-700);font-size:13px;">เปิดหน้าผลติดตามฉบับเต็ม →</a></p>
                     </div>
                 @endforeach
             </div>
