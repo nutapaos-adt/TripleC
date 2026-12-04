@@ -256,7 +256,10 @@
         </div>
     </div>
 
-    @if ($analysis && ! ($analysis['parse_error'] ?? false))
+    {{-- ร่างวิเคราะห์ของ AI แสดงเฉพาะระหว่างรอพยาบาลตัดสินใจ — ยืนยันแล้วหน้านี้แสดงผลการติดตามและการตัดสินใจของพยาบาลเท่านั้น (ไม่ต้องแสดงร่าง AI ซ้ำ) --}}
+    @if ($isConfirmed)
+        {{-- ไม่แสดงร่าง AI --}}
+    @elseif ($analysis && ! ($analysis['parse_error'] ?? false))
         <div class="ai-box">
             <span class="box-label"><span class="dot"></span>ร่างจาก AI — ยังไม่ยืนยัน · ผลวิเคราะห์ความเสี่ยง</span>
 

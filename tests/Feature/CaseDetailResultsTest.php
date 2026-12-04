@@ -173,4 +173,18 @@ class CaseDetailResultsTest extends TestCase
         $this->assertSame(0, $this->actingAs($other)->get(route('ward.visit-results'))->viewData('rows')->total());
         $this->actingAs($other)->get(route('ward.visit-results.show', $visited))->assertForbidden();
     }
+
+    public function test_the_review_page_hides_the_ai_draft_once_the_nurse_has_confirmed_but_shows_it_while_waiting(): void
+    {
+        $ai = ['risk_detected' => false, 'recommendation' => 'คำแนะนำร่างจาก AI ข้อความทดสอบ'];
+        $plan = $this->confirmedCase('med', ['ai_analysis' => $ai]);
+        $nurse = User::factory()->create(['role' => User::ROLE_HOME_VISIT_TEAM]);
+
+        $this->actingAs($nurse)->get(route('follow-up-plans.review', $plan))->assertOk()
+            ->assertSee('การตัดสินใจของพยาบาล')->assertDontSee('ร่างจาก AI — ยังไม่ยืนยัน')->assertDontSee('คำแนะนำร่างจาก AI ข้อความทดสอบ');
+
+        $plan->record->update(['nurse_decision' => null, 'confirmed_at' => null, 'confirmed_by' => null]);
+        $this->actingAs($nurse)->get(route('follow-up-plans.review', $plan))->assertOk()
+            ->assertSee('ร่างจาก AI — ยังไม่ยืนยัน')->assertSee('คำแนะนำร่างจาก AI ข้อความทดสอบ');
+    }
 }
