@@ -71,8 +71,11 @@
         </div>
     @endif
 
-    <div class="rs-grid2">
+    <div class="rs-stack">
     <div style="display:flex;flex-direction:column;gap:var(--space-4);min-width:0;">
+    {{-- ข้อมูลเคส (background): ให้เห็นที่มาของผู้ป่วยก่อนอ่านผลติดตามและผลวิเคราะห์ของ AI --}}
+    @include('follow-up._case-background', ['plan' => $plan])
+
     <div class="card">
         <div class="card-head">
             <div>
@@ -290,9 +293,6 @@
             </div>
         </div>
     </div>
-
-    {{-- ข้อมูลเคส (background): อยู่ถัดจากผลติดตาม เพื่อให้ผลที่พยาบาลต้องตัดสินใจขึ้นก่อน --}}
-    @include('follow-up._case-background', ['plan' => $plan])
 
     </div>
     <div class="rs-side" style="display:flex;flex-direction:column;gap:var(--space-4);min-width:0;">

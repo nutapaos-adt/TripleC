@@ -94,7 +94,7 @@
         $tlEvents = collect();
     @endphp
 
-    <div class="rs-tiles">
+    <div class="rs-tiles top">
         <div class="rs-tile"><span class="k">เยี่ยม/ติดตามแล้ว</span><b>{{ $recordedPlans->count() }} ครั้ง</b></div>
         <div class="rs-tile"><span class="k">นัดถัดไป</span><b>{{ $nextPlanForTiles ? \App\Support\ThaiDate::date($nextPlanForTiles->due_date) : '—' }}</b></div>
         <div class="rs-tile {{ $riskPointsLatest ? 'bad' : '' }}"><span class="k">ความเสี่ยง (เยี่ยมล่าสุด)</span><b>{{ $latestPlan ? ($riskPointsLatest ? count($riskPointsLatest).' รายการ' : 'ไม่พบ') : '—' }}</b></div>
