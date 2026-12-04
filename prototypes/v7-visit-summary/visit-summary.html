@@ -61,7 +61,7 @@ details.fold>div{padding:14px}
 .dt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
 .dt th{text-align:left;color:var(--n500);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--n300);white-space:nowrap}
 .dt td{padding:4px 6px;border-bottom:1px solid var(--n100)}
-.dt .n{text-align:right;font-variant-numeric:tabular-nums}
+.dt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dt tr.need td{background:var(--warn-t);color:var(--warn)}
 .dt tr.tot td{font-weight:700;border-top:1px solid var(--n300)}
 .dt tr.bad td.res{color:var(--risk);font-weight:700}.dt tr.good td.res{color:var(--ok);font-weight:700}
@@ -102,8 +102,8 @@ details.fold>div{padding:14px}
     <div class="stack" id="timely"></div>
     <div class="legend"><span><i style="background:var(--ok)"></i>ใน 5 วัน (ด่วน)</span><span><i style="background:var(--p600)"></i>ใน 14 วัน</span><span><i style="background:var(--amber)"></i>ใน 30 วัน</span><span><i style="background:var(--risk)"></i>เกิน 30 วัน</span><span><i style="background:var(--n300)"></i>ยังไม่เยี่ยม</span></div>
     <div class="sec" style="margin-top:2px">เทียบเป้าหมายตัวชี้วัด</div>
-    <div class="row"><span class="lb">เยี่ยมด่วนในเขตใน 3 วัน<br><span class="cap">K045 · เป้า ≥ 100%</span></span><div class="bar" style="flex:1"><span style="width:86%;background:var(--amber)"></span><i class="goal" style="left:calc(100% - 2px)"></i></div><span class="val">86%</span></div>
-    <div class="row"><span class="lb">นอกเขตตอบกลับใน 14 วัน<br><span class="cap">K044 · เป้า &gt; 80%</span></span><div class="bar" style="flex:1"><span style="width:73%;background:var(--amber)"></span><i class="goal" style="left:80%"></i></div><span class="val">73%</span></div>
+    <div class="row"><span class="lb" style="width:230px">อัตราการเยี่ยมด่วนในเขตได้รับการเยี่ยมใน 3 วัน (ประสิทธิภาพการดูแลไร้รอยต่อ)<br><span class="cap">K045 · เป้า ≥ 100%</span></span><div class="bar" style="flex:1"><span style="width:86%;background:var(--amber)"></span><i class="goal" style="left:calc(100% - 2px)"></i></div><span class="val">86%</span></div>
+    <div class="row"><span class="lb" style="width:230px">ร้อยละการตอบกลับการเยี่ยมบ้านภายใน 14 วัน จากการส่งเยี่ยมบ้านทั้งหมด (ประสิทธิภาพการดูแลไร้รอยต่อ)<br><span class="cap">K044 · เป้า &gt; 80%</span></span><div class="bar" style="flex:1"><span style="width:73%;background:var(--amber)"></span><i class="goal" style="left:80%"></i></div><span class="val">73%</span></div>
   </div>
 </div>
 
@@ -170,7 +170,7 @@ details.fold>div{padding:14px}
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between"><span class="h2">ความพึงพอใจ</span><span class="tag have">มีข้อมูลในระบบ</span></div>
-    <div class="cap" style="margin-bottom:6px">ผู้รับบริการเยี่ยมบ้าน (K049) เป้า &gt; 80% — ปีงบประมาณ 2570</div>
+    <div class="cap" style="margin-bottom:6px">อัตราความพึงพอใจของผู้รับบริการเยี่ยมบ้าน (K049) เป้า &gt; 80% — ปีงบประมาณ 2570</div>
     <svg id="sat" viewBox="0 0 520 170" width="100%"></svg>
     <div class="cap">ตอบแบบประเมินแล้ว 12 ฉบับเดือนนี้</div>
   </div>
@@ -181,12 +181,12 @@ details.fold>div{padding:14px}
   <summary>การดูแลแบบประคับประคอง (Palliative Care) — ตัวชี้วัด K051–K059 ▾</summary>
   <div>
     <div class="grid3">
-      <div class="card mc"><div class="head"><span class="h2">ผู้ป่วย Palliative ทั้งหมด</span><span class="tag have">มีข้อมูลในระบบ</span></div><div class="big">11<small>ราย · รายใหม่เดือนนี้ 3</small></div></div>
-      <div class="card mc"><div class="head"><span class="h2">แยกตาม PPS</span><span class="tag have">มีข้อมูลในระบบ</span></div>
-        <div class="row"><span class="lb" style="width:90px">70–100%</span><div class="bar" style="flex:1"><span style="width:36%;background:var(--ok)"></span></div><span class="val">4</span></div>
-        <div class="row"><span class="lb" style="width:90px">40–60%</span><div class="bar" style="flex:1"><span style="width:45%;background:var(--amber)"></span></div><span class="val">5</span></div>
-        <div class="row"><span class="lb" style="width:90px">10–30%</span><div class="bar" style="flex:1"><span style="width:18%;background:var(--risk)"></span></div><span class="val">2</span></div></div>
-      <div class="card mc"><div class="head"><span class="h2">เสียชีวิตอย่างสงบ</span><span class="tag need">ต้องเพิ่มช่องบันทึก</span></div><div class="cap">ตอนปิดเคสยังไม่มีช่อง "เหตุผลปิดเคส" (จำหน่าย/เสียชีวิต/ย้าย) — ถ้าเพิ่ม จะคำนวณ K058–K059 ได้</div><div class="big" style="color:var(--n300)">—</div></div>
+      <div class="card mc"><div class="head"><span class="h2">จำนวนผู้ป่วย Palliative Care ทั้งหมด (K054)</span><span class="tag have">มีข้อมูลในระบบ</span></div><div class="big">11<small>ราย · รายใหม่เดือนนี้ 3 (K052)</small></div></div>
+      <div class="card mc"><div class="head"><span class="h2">PPS V2 (K055–K057)</span><span class="tag have">มีข้อมูลในระบบ</span></div>
+        <div class="row"><span class="lb" style="width:120px">K055 · 70–100%</span><div class="bar" style="flex:1"><span style="width:36%;background:var(--ok)"></span></div><span class="val">4</span></div>
+        <div class="row"><span class="lb" style="width:120px">K056 · 40–60%</span><div class="bar" style="flex:1"><span style="width:45%;background:var(--amber)"></span></div><span class="val">5</span></div>
+        <div class="row"><span class="lb" style="width:120px">K057 · 10–30%</span><div class="bar" style="flex:1"><span style="width:18%;background:var(--risk)"></span></div><span class="val">2</span></div></div>
+      <div class="card mc"><div class="head"><span class="h2">ร้อยละของผู้ป่วยระยะสุดท้ายเสียชีวิตอย่างสงบ (K059)</span><span class="tag need">ต้องเพิ่มช่องบันทึก</span></div><div class="cap">ตอนปิดเคสยังไม่มีช่อง "เหตุผลปิดเคส" (จำหน่าย/เสียชีวิต/ย้าย) — ถ้าเพิ่ม จะคำนวณ K058 และ K059 ได้</div><div class="big" style="color:var(--n300)">—</div></div>
     </div>
   </div>
 </details>
@@ -261,22 +261,25 @@ hbars('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มาร�
  el(s,'text',{x:60,y:58,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#12262C'},tot);el(s,'text',{x:60,y:74,'text-anchor':'middle','font-size':10.5,fill:'#58707A'},'ราย')})();
 function tbl(anchorId, head, rows, opt) {
   opt = opt || {};
+  var first = opt.text || 1, last = head.length - 1;
+  function al(i) { return (i >= first && !(opt.left && i == last)) ? 'n' : ''; }
   var host = opt.host ? document.getElementById(anchorId) : document.getElementById(anchorId).closest('.card');
   var t = document.createElement('table'); t.className = 'dt';
-  var h = '<thead><tr>' + head.map(function (x, i) { return '<th class="' + (i > 0 && !opt.text && !(opt.left && i == head.length - 1) ? 'n' : '') + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
+  var h = '<thead><tr>' + head.map(function (x, i) { return '<th class="' + al(i) + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
   rows.forEach(function (r) {
     var cls = r.cls || '', cells = r.c || r;
-    h += '<tr class="' + cls + '">' + cells.map(function (x, i) { return '<td class="' + ((i > 0 && !(opt.text && i < opt.text) && !(opt.left && i == cells.length - 1)) ? 'n' : '') + (cls.indexOf('res') > -1 ? '' : '') + '">' + x + '</td>'; }).join('') + '</tr>';
+    h += '<tr class="' + cls + '">' + cells.map(function (x, i) { return '<td class="' + al(i) + '">' + x + '</td>'; }).join('') + '</tr>';
   });
   t.innerHTML = h + '</tbody>'; host.appendChild(t);
 }
+var N = {"K040":"ร้อยละของมารดาคลอดบุตรอายุน้อยกว่า 20 ปี(ในเขต)","K041":"ร้อยละทารกแรกเกิดน้ำหนักน้อยกว่า 2,500 กรัม(ในเขต)","K042":"ร้อยละการส่งเยี่ยมผ่าน Thai COC ภายใน 5 วันหลังจำหน่าย (ประสิทธิภาพการดูแลไร้รอยต่อ)","K043":"อุบัติการณ์การเกิดภาวะแทรกซ้อนที่บ้าน (คุณภาพการวางแผนจำหน่าย:ทั้งหมด \/ คุณภาพการเยี่ยมบ้าน:ในเขต)","K044":"ร้อยละการตอบกลับการเยี่ยมบ้านภายใน 14 วัน จากการส่งเยี่ยมบ้านทั้งหมด (ประสิทธิภาพการดูแลไร้รอยต่อ)","K045":"อัตราการเยี่ยมด่วนในเขตได้รับการเยี่ยมใน 3 วัน (ประสิทธิภาพการดูแลไร้รอยต่อ)","K046":"อุบัติการณ์ความเสี่ยงที่พบจากจำนวนการเยี่ยมบ้าน (คุณภาพการดูแลต่อเนื่อง)","K047":"อุบัติการณ์เยี่ยมบ้านที่พบผู้ป่วย DM ดูแลตนเองไม่ถูกต้อง (คุณภาพการดูแลต่อเนื่อง)","K048":"อุบัติการณ์เยี่ยมบ้านที่พบผู้ป่วย COPD ดูแลตนเองไม่ถูกต้อง (คุณภาพการดูแลต่อเนื่อง)","K049":"อัตราความพึงพอใจของผู้รับบริการเยี่ยมบ้าน","K050":"อัตราความพึงพอใจของผู้ป่วยและญาติต่อการดูแลผู้ป่วยแบบประคับประคอง","K051":"จำนวนผู้ป่วยที่ได้รับการดูแลแบบประคับประคองที่บ้าน","K052":"จำนวนผู้ป่วยที่ได้รับการดูแลแบบประคับประคองที่บ้าน (รายใหม่)","K053":"ร้อยละของผู้ป่วยได้รับบริการดูแลแบบประคับประคองตามแนวทางการดูแล","K054":"จำนวนผู้ป่วย Palliative Care ทั้งหมด","K055":"PPS V2 70-100%","K056":"PPS V2 40-60%","K057":"PPS V2 10-30%","K058":"จำนวนผู้ป่วยที่ได้รับการดูแลแบบประคับประคองเสียชีวิตในเดือน\/ปีนั้น (Cop Palliative)","K059":"ร้อยละของผู้ป่วยระยะสุดท้ายเสียชีวิตอย่างสงบ"};
 function pct(n, tot) { return Math.round(n / tot * 100) + '%'; }
 var A = [18,20,23,21,24,27], B = [10,11,12,12,13,15];
 tbl('trend', ['เดือน', 'ในเขต', 'นอกเขต', 'รวม'], months.map(function (m, i) { return [m, A[i], B[i], A[i] + B[i]]; }));
 tbl('timely', ['ช่วงเวลาเยี่ยมครั้งแรก', 'ราย', 'สัดส่วน'], [['ใน 5 วัน (ด่วน)', 24, pct(24, 42)], ['ใน 14 วัน', 12, pct(12, 42)], ['ใน 30 วัน', 4, pct(4, 42)], ['เกิน 30 วัน', 1, pct(1, 42)], ['ยังไม่ได้เยี่ยม', 1, pct(1, 42)], {cls: 'tot', c: ['รวม', 42, '100%']}]);
-tbl('timely', ['ตัวชี้วัด', 'ค่า', 'เป้า', 'ผล'], [
-  {cls: 'bad', c: ['K045 เยี่ยมด่วนในเขตใน 3 วัน', '86%', '≥ 100%', '<span class="res" style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']},
-  {cls: 'bad', c: ['K044 นอกเขตตอบกลับใน 14 วัน', '73%', '> 80%', '<span class="res" style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']}]);
+tbl('timely', ['รหัส', 'ตัวชี้วัด', 'ค่า', 'เป้า', 'ผล'], [
+  {cls: 'bad', c: ['K045', N.K045, '86%', '≥ 100%', '<span style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']},
+  {cls: 'bad', c: ['K044', N.K044, '73%', '> 80%', '<span style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']}], {text: 2});
 tbl('dz', ['เขต', 'ราย', 'สัดส่วน'], [['ในเขต', 27, pct(27, 42)], ['นอกเขต', 15, pct(15, 42)], ['— นอกเขตตอบกลับแล้ว', 11, pct(11, 15)], ['— ยังไม่ได้เยี่ยม/ยืนยันแผน', 3, pct(3, 42)], {cls: 'tot', c: ['รวมส่งเยี่ยม', 42, '100%']}]);
 function simple(id, data, total, totLabel) { tbl(id, ['รายการ', 'ราย', 'สัดส่วน'], data.map(function (d) { return [d[0], d[1], pct(d[1], total)]; }).concat([{cls: 'tot', c: [totLabel || 'รวม', total, '100%']}])); }
 simple('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], 42);
@@ -291,100 +294,29 @@ var RV = [36, 41, 45, 50, 52, 58], RP = [11, 13, 12, 18, 14, 16];
 tbl('risk', ['เดือน', 'การเยี่ยมทั้งหมด', 'พบความเสี่ยง', 'ร้อยละ'], months.map(function (m, i) { return [m, RV[i], Math.round(RP[i] * RV[i] / 100), RP[i] + '%']; }));
 var SP = [84, 86, 83, 88, 87, 90], SN = [10, 11, 9, 13, 12, 12];
 tbl('sat', ['เดือน', 'ตอบแบบประเมิน', 'ความพึงพอใจ', 'เป้า', 'ผล'], months.map(function (m, i) { return {cls: SP[i] > 80 ? 'good' : 'bad', c: [m, SN[i], SP[i] + '%', '> 80%', '<span class="res" style="color:' + (SP[i] > 80 ? 'var(--ok)' : 'var(--risk)') + ';font-weight:700">' + (SP[i] > 80 ? 'ถึงเป้า' : 'ไม่ถึงเป้า') + '</span>']}; }));
+var HAVE = 'มีในระบบ', ADD = 'ต้องเพิ่มช่องบันทึก', DEF = 'รอยืนยันนิยามกับทีม';
+function R(code, val, tgt, st) { var need = st !== HAVE; return {cls: need ? 'need' : '', c: [code, N[code], val, tgt, st]}; }
 var pal = document.querySelector('details.fold:last-of-type > div');
 var pd = document.createElement('div'); pd.id = 'palt'; pal.appendChild(pd);
-tbl('palt', ['รหัส · ตัวชี้วัด', 'ค่า', 'เป้า', 'ข้อมูล'], [
-  ['K054 ผู้ป่วย Palliative Care ทั้งหมด', 11, '—', 'มีในระบบ'], ['K052 รายใหม่ที่ได้รับการดูแลที่บ้าน', 3, '—', 'มีในระบบ'],
-  ['K055 PPS 70–100%', 4, '—', 'มีในระบบ'], ['K056 PPS 40–60%', 5, '—', 'มีในระบบ'], ['K057 PPS 10–30%', 2, '—', 'มีในระบบ'],
-  {cls: 'need', c: ['K058 เสียชีวิตในเดือนนี้ (Cop Palliative)', '—', '—', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K059 ร้อยละเสียชีวิตอย่างสงบ', '—', '≥ 100%', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K053 ร้อยละได้รับการดูแลตามแนวทาง', '—', '≥ 100%', 'รอยืนยันนิยามกับทีม']}], {host: true, left: true});
-tbl('mt', ['รหัส · ตัวชี้วัด', 'ค่าเดือนนี้', 'เป้า', 'ข้อมูล'], [
-  ['K044 นอกเขตตอบกลับเยี่ยมบ้านใน 14 วัน', '73%', '> 80%', 'มีในระบบ'],
-  ['K045 เยี่ยมด่วนในเขตใน 3 วัน', '86%', '≥ 100%', 'มีในระบบ'],
-  ['K049 ความพึงพอใจผู้รับบริการเยี่ยมบ้าน', '90%', '> 80%', 'มีในระบบ'],
-  ['เยี่ยมครั้งแรกทันกำหนด (5/14/30 วันตามกลุ่ม)', '88%', '—', 'มีในระบบ'],
-  ['ติดตามตรงนัด', '91%', '—', 'มีในระบบ'],
-  {cls: 'need', c: ['เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย', '—', '—', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K040 ร้อยละมารดาคลอดบุตรอายุน้อยกว่า 20 ปี (ในเขต)', '—', '≤ 15%', 'รอยืนยันนิยามกับทีม']},
-  {cls: 'need', c: ['K041 ร้อยละทารกแรกเกิดน้ำหนักน้อยกว่า 2,500 กรัม (ในเขต)', '—', '≤ 8%', 'รอยืนยันนิยามกับทีม']},
-  {cls: 'need', c: ['K042 ส่งเยี่ยมผ่านระบบภายใน 5 วันหลังจำหน่าย', '—', '≥ 100%', 'ต้องเพิ่มช่องบันทึก (วันจำหน่าย)']},
-  {cls: 'need', c: ['K043 อุบัติการณ์ภาวะแทรกซ้อนที่บ้าน', '—', '0 ราย', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K046–K048 อุบัติการณ์ความเสี่ยง / DM-COPD ดูแลตนเองไม่ถูกต้อง', '—', '0 ครั้ง', 'ต้องเพิ่มช่องบันทึก (DM/COPD มีบางส่วนในรายงานประจำเดือน)']},
-  {cls: 'need', c: ['K050 ความพึงพอใจผู้ป่วย/ญาติต่อการดูแลประคับประคอง', '—', '> 80%', 'ต้องเพิ่มแบบประเมินเฉพาะ Palliative']},
-  ['K054–K057 จำนวนผู้ป่วย Palliative และ PPS', '11 / 4·5·2', '—', 'มีในระบบ'],
-  {cls: 'need', c: ['K058–K059 เสียชีวิต/เสียชีวิตอย่างสงบ', '—', '≥ 100%', 'ต้องเพิ่มช่องบันทึก (เหตุผลปิดเคส)']}], {left: true});
-document.querySelectorAll('#pt .pill').forEach(function(b){b.onclick=function(){function hbars(id, data, color) {
-  var box = document.getElementById(id), mx = Math.max.apply(null, data.map(function (d) { return d[1]; }));
-  data.forEach(function (d) {
-    var r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '5px';
-    r.innerHTML = '<span class="lb" style="width:130px;font-size:12.5px">' + d[0] + '</span><div class="bar" style="flex:1"><span style="width:' + (d[1] / mx * 100) + '%;background:' + color + '"></span></div><span class="val" style="width:36px">' + d[1] + '</span>';
-    box.appendChild(r);
-  });
-}
-hbars('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], '#17707F');
-hbars('hc', [['อายุรกรรม', 17], ['หลังคลอดและทารก', 9], ['กระดูกและข้อ', 8], ['Palliative Care', 5], ['อื่นๆ', 3]], '#3D9DAD');
-hbars('hs', [['ประชาชนทั่วไป', 30], ['ข้าราชการ/รัฐวิสาหกิจ', 7], ['ชาวต่างชาติ', 3], ['อื่นๆ', 2]], '#58707A');
-hbars('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มารดา/ทารกหลังคลอด', 9], ['Palliative', 5], ['แผลกดทับ', 3]], '#1F8596');
-(function(){var s=document.getElementById('dz'),d=[[27,'#17707F'],[15,'#A7D3DB']],tot=42,r=44,c=2*Math.PI*r,off=0;
- d.forEach(function(x){var len=x[0]/tot*c;el(s,'circle',{cx:60,cy:60,r:r,fill:'none',stroke:x[1],'stroke-width':20,'stroke-dasharray':len+' '+(c-len),'stroke-dashoffset':-off,transform:'rotate(-90 60 60)'});off+=len});
- el(s,'text',{x:60,y:58,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#12262C'},tot);el(s,'text',{x:60,y:74,'text-anchor':'middle','font-size':10.5,fill:'#58707A'},'ราย')})();
-function tbl(anchorId, head, rows, opt) {
-  opt = opt || {};
-  var host = opt.host ? document.getElementById(anchorId) : document.getElementById(anchorId).closest('.card');
-  var t = document.createElement('table'); t.className = 'dt';
-  var h = '<thead><tr>' + head.map(function (x, i) { return '<th class="' + (i > 0 && !opt.text && !(opt.left && i == head.length - 1) ? 'n' : '') + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
-  rows.forEach(function (r) {
-    var cls = r.cls || '', cells = r.c || r;
-    h += '<tr class="' + cls + '">' + cells.map(function (x, i) { return '<td class="' + ((i > 0 && !(opt.text && i < opt.text) && !(opt.left && i == cells.length - 1)) ? 'n' : '') + (cls.indexOf('res') > -1 ? '' : '') + '">' + x + '</td>'; }).join('') + '</tr>';
-  });
-  t.innerHTML = h + '</tbody>'; host.appendChild(t);
-}
-function pct(n, tot) { return Math.round(n / tot * 100) + '%'; }
-var A = [18,20,23,21,24,27], B = [10,11,12,12,13,15];
-tbl('trend', ['เดือน', 'ในเขต', 'นอกเขต', 'รวม'], months.map(function (m, i) { return [m, A[i], B[i], A[i] + B[i]]; }));
-tbl('timely', ['ช่วงเวลาเยี่ยมครั้งแรก', 'ราย', 'สัดส่วน'], [['ใน 5 วัน (ด่วน)', 24, pct(24, 42)], ['ใน 14 วัน', 12, pct(12, 42)], ['ใน 30 วัน', 4, pct(4, 42)], ['เกิน 30 วัน', 1, pct(1, 42)], ['ยังไม่ได้เยี่ยม', 1, pct(1, 42)], {cls: 'tot', c: ['รวม', 42, '100%']}]);
-tbl('timely', ['ตัวชี้วัด', 'ค่า', 'เป้า', 'ผล'], [
-  {cls: 'bad', c: ['K045 เยี่ยมด่วนในเขตใน 3 วัน', '86%', '≥ 100%', '<span class="res" style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']},
-  {cls: 'bad', c: ['K044 นอกเขตตอบกลับใน 14 วัน', '73%', '> 80%', '<span class="res" style="color:var(--risk);font-weight:700">ไม่ถึงเป้า</span>']}]);
-tbl('dz', ['เขต', 'ราย', 'สัดส่วน'], [['ในเขต', 27, pct(27, 42)], ['นอกเขต', 15, pct(15, 42)], ['— นอกเขตตอบกลับแล้ว', 11, pct(11, 15)], ['— ยังไม่ได้เยี่ยม/ยืนยันแผน', 3, pct(3, 42)], {cls: 'tot', c: ['รวมส่งเยี่ยม', 42, '100%']}]);
-function simple(id, data, total, totLabel) { tbl(id, ['รายการ', 'ราย', 'สัดส่วน'], data.map(function (d) { return [d[0], d[1], pct(d[1], total)]; }).concat([{cls: 'tot', c: [totLabel || 'รวม', total, '100%']}])); }
-simple('hw', [['หอผู้ป่วยสามัญ 1', 12], ['หอผู้ป่วยสามัญ 2', 9], ['หอสูติกรรม', 8], ['หออายุรกรรม', 7], ['หอศัลยกรรมกระดูก', 4], ['อื่นๆ', 2]], 42);
-simple('hc', [['อายุรกรรม', 17], ['หลังคลอดและทารก', 9], ['กระดูกและข้อ', 8], ['Palliative Care', 5], ['อื่นๆ', 3]], 42);
-simple('hs', [['ประชาชนทั่วไป', 30], ['ข้าราชการ/รัฐวิสาหกิจ', 7], ['ชาวต่างชาติ', 3], ['อื่นๆ', 2]], 42);
-simple('ht', [['DM', 9], ['COPD', 7], ['Stroke', 6], ['TKA/UKA', 8], ['มารดา/ทารกหลังคลอด', 9], ['Palliative', 5], ['แผลกดทับ', 3]], 42, 'จำนวนผู้ป่วยทั้งหมด (1 ราย อาจมีหลายแท็ก)');
-var ON = [90, 92, 89, 93, 93, 91], TOT = [58, 63, 66, 70, 72, 76];
-tbl('l1', ['เดือน', 'นัดทั้งหมด', 'ตรงนัด', 'ร้อยละ'], months.map(function (m, i) { return [m, TOT[i], Math.round(ON[i] * TOT[i] / 100), ON[i] + '%']; }));
-tbl('donut', ['ผลการตัดสินใจ', 'ครั้ง', 'สัดส่วน'], [['ติดตามซ้ำ', 19, pct(19, 31)], ['ส่งต่อ', 4, pct(4, 31)], ['ปิดเคส', 8, pct(8, 31)], {cls: 'tot', c: ['รวม', 31, '100%']}]);
-tbl('rd', ['ตัวชี้วัด', 'ค่า', 'ข้อมูล'], [{cls: 'need', c: ['เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย', '—', 'ต้องเพิ่มช่องบันทึก']}], {left: true});
-var RV = [36, 41, 45, 50, 52, 58], RP = [11, 13, 12, 18, 14, 16];
-tbl('risk', ['เดือน', 'การเยี่ยมทั้งหมด', 'พบความเสี่ยง', 'ร้อยละ'], months.map(function (m, i) { return [m, RV[i], Math.round(RP[i] * RV[i] / 100), RP[i] + '%']; }));
-var SP = [84, 86, 83, 88, 87, 90], SN = [10, 11, 9, 13, 12, 12];
-tbl('sat', ['เดือน', 'ตอบแบบประเมิน', 'ความพึงพอใจ', 'เป้า', 'ผล'], months.map(function (m, i) { return {cls: SP[i] > 80 ? 'good' : 'bad', c: [m, SN[i], SP[i] + '%', '> 80%', '<span class="res" style="color:' + (SP[i] > 80 ? 'var(--ok)' : 'var(--risk)') + ';font-weight:700">' + (SP[i] > 80 ? 'ถึงเป้า' : 'ไม่ถึงเป้า') + '</span>']}; }));
-var pal = document.querySelector('details.fold:last-of-type > div');
-var pd = document.createElement('div'); pd.id = 'palt'; pal.appendChild(pd);
-tbl('palt', ['รหัส · ตัวชี้วัด', 'ค่า', 'เป้า', 'ข้อมูล'], [
-  ['K054 ผู้ป่วย Palliative Care ทั้งหมด', 11, '—', 'มีในระบบ'], ['K052 รายใหม่ที่ได้รับการดูแลที่บ้าน', 3, '—', 'มีในระบบ'],
-  ['K055 PPS 70–100%', 4, '—', 'มีในระบบ'], ['K056 PPS 40–60%', 5, '—', 'มีในระบบ'], ['K057 PPS 10–30%', 2, '—', 'มีในระบบ'],
-  {cls: 'need', c: ['K058 เสียชีวิตในเดือนนี้ (Cop Palliative)', '—', '—', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K059 ร้อยละเสียชีวิตอย่างสงบ', '—', '≥ 100%', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K053 ร้อยละได้รับการดูแลตามแนวทาง', '—', '≥ 100%', 'รอยืนยันนิยามกับทีม']}], {host: true, left: true});
-tbl('mt', ['รหัส · ตัวชี้วัด', 'ค่าเดือนนี้', 'เป้า', 'ข้อมูล'], [
-  ['K044 นอกเขตตอบกลับเยี่ยมบ้านใน 14 วัน', '73%', '> 80%', 'มีในระบบ'],
-  ['K045 เยี่ยมด่วนในเขตใน 3 วัน', '86%', '≥ 100%', 'มีในระบบ'],
-  ['K049 ความพึงพอใจผู้รับบริการเยี่ยมบ้าน', '90%', '> 80%', 'มีในระบบ'],
-  ['เยี่ยมครั้งแรกทันกำหนด (5/14/30 วันตามกลุ่ม)', '88%', '—', 'มีในระบบ'],
-  ['ติดตามตรงนัด', '91%', '—', 'มีในระบบ'],
-  {cls: 'need', c: ['เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย', '—', '—', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K040 ร้อยละมารดาคลอดบุตรอายุน้อยกว่า 20 ปี (ในเขต)', '—', '≤ 15%', 'รอยืนยันนิยามกับทีม']},
-  {cls: 'need', c: ['K041 ร้อยละทารกแรกเกิดน้ำหนักน้อยกว่า 2,500 กรัม (ในเขต)', '—', '≤ 8%', 'รอยืนยันนิยามกับทีม']},
-  {cls: 'need', c: ['K042 ส่งเยี่ยมผ่านระบบภายใน 5 วันหลังจำหน่าย', '—', '≥ 100%', 'ต้องเพิ่มช่องบันทึก (วันจำหน่าย)']},
-  {cls: 'need', c: ['K043 อุบัติการณ์ภาวะแทรกซ้อนที่บ้าน', '—', '0 ราย', 'ต้องเพิ่มช่องบันทึก']},
-  {cls: 'need', c: ['K046–K048 อุบัติการณ์ความเสี่ยง / DM-COPD ดูแลตนเองไม่ถูกต้อง', '—', '0 ครั้ง', 'ต้องเพิ่มช่องบันทึก (DM/COPD มีบางส่วนในรายงานประจำเดือน)']},
-  {cls: 'need', c: ['K050 ความพึงพอใจผู้ป่วย/ญาติต่อการดูแลประคับประคอง', '—', '> 80%', 'ต้องเพิ่มแบบประเมินเฉพาะ Palliative']},
-  ['K054–K057 จำนวนผู้ป่วย Palliative และ PPS', '11 / 4·5·2', '—', 'มีในระบบ'],
-  {cls: 'need', c: ['K058–K059 เสียชีวิต/เสียชีวิตอย่างสงบ', '—', '≥ 100%', 'ต้องเพิ่มช่องบันทึก (เหตุผลปิดเคส)']}], {left: true});
-document.querySelectorAll('#pt .pill').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
+tbl('palt', ['รหัส', 'ตัวชี้วัด', 'ค่าเดือนนี้', 'เป้า', 'ข้อมูล'], [
+  R('K051', 9, '- (ติดตามค่า)', HAVE), R('K052', 3, '- (ติดตามค่า)', HAVE), R('K053', '—', '≥ 100%', DEF),
+  R('K054', 11, '- (ติดตามค่า)', HAVE), R('K055', 4, '- (ติดตามค่า)', HAVE), R('K056', 5, '- (ติดตามค่า)', HAVE), R('K057', 2, '- (ติดตามค่า)', HAVE),
+  R('K058', '—', '- (ติดตามค่า)', ADD + ' (เหตุผลปิดเคส)'), R('K059', '—', '≥ 100%', ADD + ' (เหตุผลปิดเคส)')], {host: true, text: 2, left: true});
+tbl('mt', ['รหัส', 'ตัวชี้วัด', 'ค่าเดือนนี้', 'เป้า', 'ข้อมูล'], [
+  R('K040', '—', '≤ 15%', DEF), R('K041', '—', '≤ 8%', DEF),
+  R('K042', '—', '≥ 100%', ADD + ' (วันจำหน่าย / ส่งผ่าน Thai COC)'), R('K043', '—', '0 ราย', ADD),
+  R('K044', '73%', '> 80%', HAVE), R('K045', '86%', '≥ 100%', HAVE),
+  R('K046', '—', '0 ครั้ง', ADD + ' (ตอนนี้มีเฉพาะสัดส่วนการเยี่ยมที่พบความเสี่ยง)'),
+  R('K047', '—', '0 ครั้ง', 'บางส่วน (DM มีในรายงานประจำเดือน) — ต้องยืนยันนิยาม'),
+  R('K048', '—', '0 ครั้ง', 'บางส่วน (COPD มีในรายงานประจำเดือน) — ต้องยืนยันนิยาม'),
+  R('K049', '90%', '> 80%', HAVE), R('K050', '—', '> 80%', ADD + ' (แบบประเมินเฉพาะ Palliative)'),
+  R('K051', 9, '- (ติดตามค่า)', HAVE), R('K052', 3, '- (ติดตามค่า)', HAVE), R('K053', '—', '≥ 100%', DEF),
+  R('K054', 11, '- (ติดตามค่า)', HAVE), R('K055', 4, '- (ติดตามค่า)', HAVE), R('K056', 5, '- (ติดตามค่า)', HAVE), R('K057', 2, '- (ติดตามค่า)', HAVE),
+  R('K058', '—', '- (ติดตามค่า)', ADD + ' (เหตุผลปิดเคส)'), R('K059', '—', '≥ 100%', ADD + ' (เหตุผลปิดเคส)'),
+  {cls: '', c: ['—', 'เยี่ยมครั้งแรกทันกำหนด (5/14/30 วันตามกลุ่มความเร่งด่วน) — ตัวชี้วัดของหน่วยงาน', '88%', '—', HAVE]},
+  {cls: '', c: ['—', 'ติดตามตรงนัด — ตัวชี้วัดของหน่วยงาน', '91%', '—', HAVE]},
+  {cls: 'need', c: ['—', 'เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย — ตัวชี้วัดของหน่วยงาน', '—', '—', ADD]}], {text: 2, left: true});
+document.querySelectorAll('#pt .pill').forEach(function(b){b.onclick=function(){document.querySelectorAll('#pt .pill').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
 </script>
 </body>
 </html>
