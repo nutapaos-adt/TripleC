@@ -21,10 +21,43 @@
         $selectedDecision = old('nurse_decision', $suggested);
     @endphp
 
-    <div class="page-head">
-        <h1 class="h1">บันทึกผลติดตาม — {{ $plan->referral->patient->name }}</h1>
-        <p class="sub">ครั้งที่ {{ $plan->plan_number }}</p>
-    </div>
+    <x-results-styles />
+    @php
+        $attention = $record->attentionPoints();
+        $hasCritical = collect($attention)->contains('level', 'critical');
+        $tone = ($record->risk_flag || $hasCritical) ? 'risk' : ($attention ? 'watch' : 'ok');
+        $initials = mb_substr(preg_replace('/^(นางสาว|นาย|นาง|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|น\.ส\.)\s*/u', '', $plan->referral->patient->name), 0, 2);
+        $hasAnalysis = $analysis !== null && ! ($analysis['parse_error'] ?? false);
+    @endphp
+
+    <section class="card rs-hero {{ $tone }}">
+        <div class="rs-av {{ $tone }}">{{ $initials }}</div>
+        <div style="flex:1;min-width:220px;">
+            <div class="rs-name">{{ $plan->referral->patient->name }} <span class="caption" style="font-weight:400;">HN {{ $plan->referral->patient->hn }}</span></div>
+            <div class="caption">
+                {{ $plan->referral->caseType?->name }} · {{ $record->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }} ครั้งที่ {{ $plan->plan_number }}
+                · {{ \App\Support\ThaiDate::dateTime($record->visited_at) }} น. · โดย {{ $record->performer?->name ?? '—' }}
+            </div>
+        </div>
+        <div class="rs-steps">
+            <span class="rs-step done">1 บันทึกผล ✓</span>
+            <span class="rs-step {{ $hasAnalysis ? 'done' : '' }}">2 AI วิเคราะห์{{ $hasAnalysis ? ' ✓' : '' }}</span>
+            <span class="rs-step {{ $isConfirmed ? 'done' : 'now' }}">3 พยาบาลตัดสินใจ{{ $isConfirmed ? ' ✓' : '' }}</span>
+        </div>
+    </section>
+
+    @if ($attention)
+        <div class="rs-alert">
+            <div class="rs-sec">ความเสี่ยง · ตรวจด้วยเกณฑ์ตายตัวของระบบ (ไม่ใช่ AI)</div>
+            @foreach ($attention as $point)
+                <span class="chip {{ $point['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $point['text'] }}</span>
+            @endforeach
+        </div>
+    @endif
+
+    @if (\App\Models\FollowUpRecord::addressUpdateSupported())
+        <div class="field-grid" style="display:block;">@include('follow-up._address-update', ['record' => $record, 'plan' => $plan])</div>
+    @endif
 
     @if ($errors->any())
         <div class="card" style="border-color:var(--color-risk);">
@@ -38,6 +71,8 @@
         </div>
     @endif
 
+    <div class="rs-grid2">
+    <div style="display:flex;flex-direction:column;gap:var(--space-4);min-width:0;">
     {{-- ข้อมูลเคส (background): ให้เห็นที่มาของผู้ป่วยก่อนอ่านผลติดตามและผลวิเคราะห์ของ AI --}}
     @include('follow-up._case-background', ['plan' => $plan])
 
@@ -256,6 +291,8 @@
         </div>
     </div>
 
+    </div>
+    <div class="rs-side" style="display:flex;flex-direction:column;gap:var(--space-4);min-width:0;">
     {{-- ร่างวิเคราะห์ของ AI แสดงเฉพาะระหว่างรอพยาบาลตัดสินใจ — ยืนยันแล้วหน้านี้แสดงผลการติดตามและการตัดสินใจของพยาบาลเท่านั้น (ไม่ต้องแสดงร่าง AI ซ้ำ) --}}
     @if ($isConfirmed)
         {{-- ไม่แสดงร่าง AI --}}
@@ -508,6 +545,9 @@
             </form>
         </details>
     @endif
+
+    </div>
+    </div>
 
     @if (! $isConfirmed)
         <script>

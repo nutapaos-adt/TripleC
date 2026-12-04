@@ -9,9 +9,11 @@ use App\Http\Requests\UpdateFollowUpRecordRequest;
 use App\Http\Requests\VoidFollowUpRecordRequest;
 use App\Models\FollowUpPlan;
 use App\Models\FollowUpRecord;
+use App\Models\Patient;
 use App\Models\Referral;
 use App\Services\FollowUpAnalysisRunner;
 use App\Services\VisitPlanService;
+use App\Services\ZoneResolver;
 use App\Support\BarthelAdl;
 use App\Support\PostpartumAssessment;
 use Illuminate\Contracts\View\View;
@@ -137,6 +139,7 @@ class FollowUpController extends Controller
 
             $plan->update(['status' => FollowUpPlan::STATUS_DONE]);
             $recordId = $record->id;
+            $this->syncActualAddress($record);
 
             // เคส TKA/UKA: กำหนดนัดครั้งถัดไปตามเกณฑ์ให้ทันที (วันนัดนับจากวันผ่าตัด — ถ้าไม่มีวันผ่าตัดนับจากวันเยี่ยมครั้งที่ 1)
             $milestonePlan = $visitPlanService->scheduleMilestoneFollowUp($record);
@@ -164,7 +167,7 @@ class FollowUpController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function recordAttributes(array $data, FollowUpPlan $plan, bool $isVisit): array
+    private function recordAttributes(array $data, FollowUpPlan $plan, bool $isVisit, ?FollowUpRecord $existing = null): array
     {        $vitalSigns = $isVisit ? array_filter([
             'bp' => $data['vs_bp'] ?? null,
             'pr' => $data['vs_pr'] ?? null,
@@ -218,8 +221,116 @@ class FollowUpController extends Controller
             $attributes['postpartum_assessment'] = $this->postpartumAssessment($data['pp'] ?? [], $plan);
         }
 
+        // ที่อยู่จริงที่พบตอนเยี่ยม/โทร — ใส่คีย์ต่อเมื่อติ๊กว่าไม่ตรง (และฐานข้อมูลมีคอลัมน์แล้ว)
+        if (! empty($data['addr_changed']) && FollowUpRecord::addressUpdateSupported()) {
+            $attributes['address_update'] = $this->buildAddressUpdate($data, $plan, $existing);
+        }
+
         return $attributes;
     }
+
+    /**
+     * ที่อยู่จริงที่ทีมพบ + ข้อเสนอเปลี่ยนเขต — ระบบตรวจเขตของที่อยู่ใหม่ให้ แต่ "ไม่เปลี่ยนเขตเอง"
+     * ถ้าเขตต่างจากเดิมต้องให้พยาบาลยืนยันที่หน้าผลติดตาม (zone_decision) ก่อน นัดที่ค้างอยู่ถึงจะเปลี่ยนวิธีติดตามตามเขตใหม่
+     *
+     * @return array<string, mixed>
+     */
+    private function buildAddressUpdate(array $data, FollowUpPlan $plan, ?FollowUpRecord $existing): array
+    {
+        $referral = $plan->referral;
+        $new = [
+            'address' => trim((string) ($data['addr_address'] ?? '')),
+            'sub_district' => trim((string) ($data['addr_sub_district'] ?? '')),
+            'district' => trim((string) ($data['addr_district'] ?? '')),
+            'province' => trim((string) ($data['addr_province'] ?? '')),
+        ];
+
+        $detected = app(ZoneResolver::class)->detect($new['sub_district'], $new['district'], $new['province'], $new['address'])['zone'];
+        $zoneBefore = $referral->zone;
+        $zoneChange = $detected !== null && $detected !== $zoneBefore;
+
+        $au = $new + [
+            'note' => trim((string) ($data['addr_note'] ?? '')),
+            'zone_before' => $zoneBefore,
+            'detected_zone' => $detected,
+            'zone_change' => $zoneChange,
+            'by_id' => Auth::id(),
+            'by_name' => Auth::user()->name,
+            'at' => now()->toDateTimeString(),
+        ];
+
+        // แก้ไขผลติดตามซ้ำโดยเขตที่เสนอไม่เปลี่ยน — คงการตัดสินใจของพยาบาลเดิมไว้
+        $old = $existing?->address_update;
+        if (is_array($old) && ! empty($old['zone_decision']) && ($old['detected_zone'] ?? null) === $detected) {
+            foreach (['zone_decision', 'zone_decided_at', 'zone_decided_by_id', 'zone_decided_by_name'] as $k) {
+                if (isset($old[$k])) {
+                    $au[$k] = $old[$k];
+                }
+            }
+        }
+
+        return $au;
+    }
+
+    /** เก็บที่อยู่จริงล่าสุดไว้ที่ผู้ป่วย (แยกจากที่อยู่ที่ส่งมา) */
+    private function syncActualAddress(FollowUpRecord $record): void
+    {
+        $au = $record->address_update;
+        if (! is_array($au) || ! Patient::actualAddressSupported()) {
+            return;
+        }
+
+        $record->plan->referral->patient->update([
+            'actual_address' => $au['address'] ?: null,
+            'actual_sub_district' => $au['sub_district'] ?: null,
+            'actual_district' => $au['district'] ?: null,
+            'actual_province' => $au['province'] ?: null,
+            'actual_address_noted_at' => $au['at'] ?? now(),
+            'actual_address_noted_by' => $au['by_id'] ?? Auth::id(),
+            'actual_address_record_id' => $record->id,
+        ]);
+    }
+
+    /**
+     * พยาบาลยืนยัน/ปฏิเสธข้อเสนอเปลี่ยนเขตจากที่อยู่จริงที่ทีมพบ — เขตเป็นข้อมูลที่ขับวิธีติดตามของนัด จึงไม่เปลี่ยนเองเด็ดขาด
+     * ยืนยัน = เปลี่ยนเขตของผู้ป่วย/ใบส่งต่อ และปรับวิธีติดตามของนัดที่ยังไม่ได้เยี่ยม (ในเขต=เยี่ยมบ้าน นอกเขต=โทร)
+     */
+    public function decideZoneChange(Request $request, FollowUpPlan $plan): RedirectResponse
+    {
+        abort_unless($plan->referral->isVisibleTo(Auth::user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
+        $record = $plan->record;
+        abort_unless($record && $record->hasPendingZoneChange(), 404, 'ไม่มีข้อเสนอเปลี่ยนเขตที่รอยืนยัน');
+
+        $decision = $request->validate(['zone_decision' => ['required', 'in:apply,keep']])['zone_decision'];
+        $referral = $plan->referral;
+        $au = $record->address_update;
+        $message = 'คงเขตเดิมไว้ ('.($referral->zone === Patient::ZONE_IN_AREA ? 'ในเขต' : 'นอกเขต').') — บันทึกที่อยู่จริงไว้แล้ว ไม่เปลี่ยนนัด';
+
+        DB::transaction(function () use ($decision, $referral, $au, $record, &$message) {
+            if ($decision === 'apply') {
+                $zone = $au['detected_zone'];
+                $referral->update(['zone' => $zone]);
+                $referral->patient->update(['zone' => $zone]);
+                $method = $zone === Patient::ZONE_IN_AREA ? FollowUpPlan::METHOD_HOME_VISIT : FollowUpPlan::METHOD_PHONE_CALL;
+                $updated = $referral->followUpPlans()
+                    ->where('status', FollowUpPlan::STATUS_SCHEDULED)
+                    ->whereDoesntHave('record')
+                    ->where('method', '!=', $method)
+                    ->update(['method' => $method]);
+                $message = 'เปลี่ยนเขตเป็น'.($zone === Patient::ZONE_IN_AREA ? 'ในเขต' : 'นอกเขต').'แล้ว'
+                    .($updated > 0 ? ' — เปลี่ยนวิธีติดตามของนัดที่ยังไม่ได้เยี่ยม '.$updated.' นัดเป็น'.($method === FollowUpPlan::METHOD_HOME_VISIT ? 'เยี่ยมบ้าน' : 'โทรติดตาม').'ให้แล้ว' : '');
+            }
+
+            $au['zone_decision'] = $decision;
+            $au['zone_decided_at'] = now()->toDateTimeString();
+            $au['zone_decided_by_id'] = Auth::id();
+            $au['zone_decided_by_name'] = Auth::user()->name;
+            $record->update(['address_update' => $au]);
+        });
+
+        return back()->with('status', $message);
+    }
+
     /**
      * จัดรูปแบบแบบติดตามหลังคลอดที่กรอกมา — ตัดช่องว่าง/ค่าว่างทิ้ง แปลงตัวเลข และใส่ครั้งที่เยี่ยมตามแบบฟอร์ม (1–3)
      */
@@ -323,7 +434,7 @@ class FollowUpController extends Controller
         $isVisit = $data['method'] === 'home_visit';
         $wasConfirmed = $record->isConfirmed();
 
-        $attributes = $this->recordAttributes($data, $plan, $isVisit) + [
+        $attributes = $this->recordAttributes($data, $plan, $isVisit, $record) + [
             'method' => $data['method'],
             'visited_at' => $data['visited_at'] ?? $record->visited_at,
             'pps_score' => $data['pps_score'] ?? null,
@@ -363,6 +474,9 @@ class FollowUpController extends Controller
                 $payload['ai_analysis_generated_at'] = null;
             }
             $record->update($payload);
+            if (isset($payload['address_update'])) {
+                $this->syncActualAddress($record->fresh());
+            }
         });
 
         if (! $wasConfirmed && config('ai.auto_analyze')) {
@@ -412,6 +526,17 @@ class FollowUpController extends Controller
             'pp' => $record->postpartum_assessment ?? [],
         ];
 
+        if (is_array($record->address_update)) {
+            $input += [
+                'addr_changed' => 1,
+                'addr_address' => $record->address_update['address'] ?? null,
+                'addr_sub_district' => $record->address_update['sub_district'] ?? null,
+                'addr_district' => $record->address_update['district'] ?? null,
+                'addr_province' => $record->address_update['province'] ?? null,
+                'addr_note' => $record->address_update['note'] ?? null,
+            ];
+        }
+
         foreach (($record->tka_assessment ?? []) as $key => $value) {
             $input['tka_'.$key] = $value;
         }
@@ -430,11 +555,15 @@ class FollowUpController extends Controller
      */
     private function hasChanges(FollowUpRecord $record, array $attributes): bool
     {
-        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'photo_paths'];
+        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'address_update', 'photo_paths'];
 
         $norm = function ($value, string $key): ?string {
             if ($key === 'photo_paths') {
                 return is_array($value) && $value ? (string) count($value) : null;
+            }
+            if ($key === 'address_update') {
+                // เทียบเฉพาะที่อยู่/หมายเหตุ (ไม่เอาเวลา/ผู้บันทึก/สถานะเขต ซึ่งเปลี่ยนทุกครั้งที่บันทึก)
+                $value = is_array($value) ? array_intersect_key($value, array_flip(['address', 'sub_district', 'district', 'province', 'note'])) : [];
             }
             if ($value instanceof \DateTimeInterface) {
                 return $value->format('Y-m-d H:i');

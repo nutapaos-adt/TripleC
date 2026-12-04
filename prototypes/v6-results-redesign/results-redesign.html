@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triple C — ออกแบบหน้าผลติดตาม / ผลการเยี่ยม / รายละเอียดเคส (ตัวอย่าง)</title>
+<style>
+:root{
+  --p900:#0B3C47;--p800:#14606E;--p700:#17707F;--p600:#1F8596;--p500:#3D9DAD;--p300:#A7D3DB;--p100:#DFF0F3;--p50:#F1F6F7;
+  --n900:#12262C;--n700:#3F5760;--n500:#58707A;--n300:#B9CBD2;--n200:#D9E4E8;--n100:#EBF2F4;
+  --risk:#B42318;--risk-t:#FDECEA;--warn:#8F5F0A;--warn-t:#FEF1D6;--ok:#1F7A3A;--ok-t:#E2F5E8;
+  --r-lg:14px;--r-md:10px;--sh:0 1px 2px rgba(18,38,44,.06),0 2px 8px rgba(18,38,44,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',system-ui,sans-serif;background:var(--p50);color:var(--n900);font-size:15px;line-height:1.55}
+.demo-bar{position:sticky;top:0;z-index:20;background:var(--p900);color:#fff;display:flex;gap:6px;align-items:center;padding:8px 20px;flex-wrap:wrap}
+.demo-bar b{margin-right:10px}
+.demo-bar button{border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:13.5px;cursor:pointer;background:rgba(255,255,255,.12);color:#fff}
+.demo-bar button.on{background:#fff;color:var(--p800);font-weight:700}
+.demo-bar .note{margin-left:auto;font-size:12px;color:#BFE0E6}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.screen{display:none;flex-direction:column;gap:16px}.screen.on{display:flex}
+.card{background:#fff;border:1px solid var(--n200);border-radius:var(--r-lg);box-shadow:var(--sh);padding:16px 18px}
+.cap{font-size:12.5px;color:var(--n500)}
+.h2{font-size:17px;font-weight:700;margin:0}
+.sec{font-size:13px;font-weight:700;color:var(--p700);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sec::after{content:"";flex:1;height:1px;background:var(--n200)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border-radius:999px;padding:2px 10px;margin:0 4px 4px 0;white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.cr{background:var(--risk-t);color:var(--risk)}.cw{background:var(--warn-t);color:var(--warn)}.cs{background:var(--ok-t);color:var(--ok)}.cn{background:var(--n100);color:var(--n700)}.cp{background:var(--p100);color:var(--p700)}
+.chip.plain::before{display:none}
+.av{width:46px;height:46px;border-radius:50%;background:var(--p100);color:var(--p700);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.hero{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:6px solid var(--n300)}
+.hero.risk{border-left-color:var(--risk)}.hero.ok{border-left-color:var(--ok)}
+.hero .name{font-size:19px;font-weight:700}
+.steps{display:flex;align-items:center;gap:6px;font-size:12.5px;flex-wrap:wrap}
+.step{padding:3px 12px;border-radius:999px;background:var(--n100);color:var(--n500)}
+.step.done{background:var(--ok-t);color:var(--ok)}.step.now{background:var(--p100);color:var(--p700);border:1.5px solid var(--p700);font-weight:700}
+.alert{background:var(--risk-t);border:1px solid #F3B8B2;border-radius:var(--r-lg);padding:14px 18px}
+.alert .sec{color:var(--risk)}.alert .sec::after{background:#F3B8B2}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.tiles{display:flex;gap:10px;flex-wrap:wrap}
+.tile{background:var(--p50);border-radius:var(--r-md);padding:10px 14px;flex:1;min-width:96px}
+.tile b{display:block;font-size:22px;line-height:1.2}
+.tile.bad{background:var(--risk-t)}.tile.bad b{color:var(--risk)}
+.quote{border-left:3px solid var(--p300);padding:2px 12px;color:var(--n700)}
+.fold{border:1px solid var(--n200);border-radius:var(--r-md);margin-top:8px;overflow:hidden}
+.fold>button{width:100%;text-align:left;background:var(--p50);border:0;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.fold>button .ar{transition:transform .15s;color:var(--n500)}
+.fold.open>button .ar{transform:rotate(90deg)}
+.fold .body{display:none;padding:8px 12px}.fold.open .body{display:block}
+.kv{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed var(--n200)}.kv:last-child{border:0}
+.kv span:first-child{min-width:150px;color:var(--n500)}
+.aibox{border:1.5px dashed var(--p500);background:#F4FAFB;border-radius:var(--r-lg);padding:14px 16px}
+.decide{border:2.5px solid var(--p700);background:#fff;border-radius:var(--r-lg);padding:14px 16px}
+.badge-dark{display:inline-block;background:var(--p700);color:#fff;border-radius:999px;padding:3px 14px;font-weight:700;font-size:13px}
+.rcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.rc{border:1.5px solid var(--n200);border-radius:var(--r-md);padding:10px;cursor:pointer;text-align:center;background:#fff}
+.rc b{display:block}.rc small{color:var(--n500);font-size:11.5px}
+.rc.on{border-color:var(--p700);background:var(--p100);box-shadow:0 0 0 2px var(--p100)}
+textarea{width:100%;border:1px solid var(--n300);border-radius:8px;padding:8px;font:inherit;font-size:14px;resize:vertical}
+.actionbar{position:sticky;bottom:0;background:var(--p900);color:#fff;border-radius:var(--r-lg);padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(11,60,71,.25)}
+.btn{border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer;background:#fff;color:var(--p800)}
+.btn.sec2{background:var(--p100);color:var(--p700);padding:6px 14px;font-size:13.5px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fpill{border:1.5px solid var(--n200);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13.5px}
+.fpill.on{border-color:var(--p700);background:var(--p100);color:var(--p800);font-weight:700}
+.fpill .n{font-weight:700;margin-left:4px}
+.search{margin-left:auto;border:1px solid var(--n300);border-radius:999px;padding:6px 14px;font:inherit;font-size:13.5px;min-width:200px}
+.pcard{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:6px solid var(--n300);transition:transform .12s,box-shadow .12s}
+.pcard:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(18,38,44,.06),0 10px 24px rgba(18,38,44,.11)}
+.pcard.risk{border-left-color:var(--risk)}.pcard.watch{border-left-color:#D9A22B}.pcard.ok{border-left-color:var(--ok)}
+.pcard .mid{flex:1;min-width:240px}.pcard .side{text-align:right;min-width:150px}
+.tl{display:flex;gap:14px}
+.rail{width:20px;display:flex;flex-direction:column;align-items:center;padding-top:22px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--n300);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--n300)}
+.dot.risk{background:var(--risk);box-shadow:0 0 0 1.5px var(--risk)}
+.line{flex:1;width:2px;background:var(--n200);margin-top:4px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--n200)}
+.tab{padding:8px 2px;cursor:pointer;color:var(--n500);border:0;background:none;font:inherit;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--p700);font-weight:700;border-bottom-color:var(--p700)}
+.pane{display:none}.pane.on{display:block}
+.tlist .e{display:flex;gap:10px;padding:6px 0}.tlist .e i{width:10px;height:10px;border-radius:50%;background:var(--p500);margin-top:7px;flex-shrink:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--n900);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+.htl{display:flex;overflow-x:auto;padding:4px 2px 8px}
+.hs{flex:1;min-width:128px;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding-top:26px}
+.hs::before{content:"";position:absolute;top:8px;left:-50%;right:50%;height:3px;background:var(--p500)}
+.hs:first-child::before{display:none}
+.hs.next::before{background:repeating-linear-gradient(90deg,var(--n300) 0 6px,transparent 6px 11px)}
+.hs.next:nth-child(5)::before{background:var(--p500)}
+.hs .hd{position:absolute;top:1px;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:var(--p500);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--p500)}
+.hs.risk .hd{background:var(--risk);box-shadow:0 0 0 1.5px var(--risk)}
+.hs.next .hd{background:#fff;box-shadow:0 0 0 2px var(--n300)}
+.hs.next:nth-child(5) .hd{box-shadow:0 0 0 2px var(--p700);background:var(--p100)}
+.hs b{font-size:14px}.hs span{font-size:12.5px;color:var(--n700);padding:0 6px}.hs em{font-style:normal;margin-top:3px}
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <b>ตัวอย่างการออกแบบ</b>
+  <button class="on" data-s="review">1 ผลติดตาม (พยาบาล)</button>
+  <button data-s="ward">2 ติดตามผลการเยี่ยม (หอ)</button>
+  <button data-s="case">2b ผลรายเคส</button>
+  <button data-s="detail">3 รายละเอียดเคส</button>
+  <span class="note">ข้อมูลสมมติ · กดได้จริง: พับ/ขยาย, ตัวกรอง, แท็บ, ตัวเลือกตัดสินใจ</span>
+</div>
+<main>
+
+<!-- 1 REVIEW -->
+<section class="screen on" id="review">
+  <div class="card hero risk">
+    <div class="av">สศ</div>
+    <div style="flex:1;min-width:220px">
+      <div class="name">นางสมศักดิ์ ตัวอย่าง <span class="cap" style="font-weight:400">HN 5909999</span></div>
+      <div class="cap">หลังคลอดและทารก · เยี่ยมบ้าน ครั้งที่ 1 · 5 ธ.ค. 2569 14:20 น. · โดย พยาบาลก.</div>
+    </div>
+    <div class="steps"><span class="step done">1 บันทึกผล ✓</span><span class="step done">2 AI วิเคราะห์ ✓</span><span class="step now">3 พยาบาลตัดสินใจ</span></div>
+  </div>
+
+  <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="alert">
+        <div class="sec">ความเสี่ยง · ตรวจด้วยเกณฑ์ตายตัวของระบบ (ไม่ใช่ AI)</div>
+        <span class="chip cr">ทารกตัวเหลือง</span><span class="chip cr">มารดามีไข้ 38.5 °C</span><span class="chip cw">น้ำหนักทารกต่ำกว่าแรกคลอด</span><span class="chip cw">แผลฝีเย็บมีน้ำเหลือง</span>
+      </div>
+      <div class="card">
+        <div class="sec">สัญญาณชีพและร่างกาย</div>
+        <div class="tiles">
+          <div class="tile"><span class="cap">BP</span><b>118/76</b></div>
+          <div class="tile"><span class="cap">PR</span><b>88</b></div>
+          <div class="tile bad"><span class="cap">Temp (°C)</span><b>38.5</b></div>
+          <div class="tile"><span class="cap">RR</span><b>18</b></div>
+          <div class="tile"><span class="cap">SpO2</span><b>98%</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec">บันทึกข้อความจากการเยี่ยม</div>
+        <div class="quote">ทารกตัวเหลืองที่หน้าและอก ดูดนมได้ดี มารดาบอกเจ็บแผลเล็กน้อย มีน้ำเหลืองซึมเล็กน้อย แนะนำการดูแลแผลและให้นมต่อเนื่อง</div>
+      </div>
+      <div class="card">
+        <div class="sec">แบบติดตามหลังคลอดและทารก · เยี่ยมครั้งที่ 1</div>
+        <div class="fold open"><button><span>มารดา <span class="chip cw plain" style="margin:0 0 0 6px">2 จุดควรดู</span></span><span class="ar">▸</span></button><div class="body">
+          <div class="kv"><span>อุณหภูมิ</span><b>38.5 °C <span class="chip cr plain">ผิดปกติ</span></b></div>
+          <div class="kv"><span>แผลฝีเย็บ</span><b>มีน้ำเหลืองซึม <span class="chip cw plain">ควรดู</span></b></div>
+          <div class="kv"><span>น้ำนม</span><b>ไหลดี</b></div>
+          <div class="kv"><span>อารมณ์ (2Q)</span><b>ไม่มี</b></div>
+        </div></div>
+        <div class="fold"><button><span>ทารก <span class="chip cr plain" style="margin:0 0 0 6px">ตัวเหลือง</span></span><span class="ar">▸</span></button><div class="body">
+          <div class="kv"><span>ตัวเหลือง</span><b>ถึงหน้าอก <span class="chip cr plain">ควรดู</span></b></div>
+          <div class="kv"><span>น้ำหนักวันนี้</span><b>3.05 กก. (แรกคลอด 3.20)</b></div>
+          <div class="kv"><span>ถ่าย/ปัสสาวะ</span><b>ปกติ</b></div>
+        </div></div>
+        <div class="fold"><button><span>การตรวจหลังคลอดและคุมกำเนิด</span><span class="ar">▸</span></button><div class="body"><div class="kv"><span>นัดตรวจหลังคลอด</span><b>14 ธ.ค. 2569</b></div></div></div>
+        <div class="fold"><button><span>ข้อมูลทั่วไปของมารดาและทารก</span><span class="ar">▸</span></button><div class="body"><div class="kv"><span>วันคลอด</span><b>1 ธ.ค. 2569</b></div><div class="kv"><span>วัคซีน</span><b>BCG, HBV1 ครบ</b></div></div></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="aibox">
+        <span class="chip cp">ร่างจาก AI — ยังไม่ยืนยัน</span>
+        <div style="margin-top:6px"><span class="cap">พบสัญญาณเสี่ยง</span> <b style="color:var(--risk)">พบ</b></div>
+        <div style="margin-top:6px;color:var(--n700)">มารดามีไข้ร่วมกับแผลมีน้ำเหลือง ควรประเมินการติดเชื้อ และติดตามทารกตัวเหลืองซ้ำภายใน 3 วัน</div>
+        <div class="cap" style="margin-top:8px">↻ ให้ AI วิเคราะห์ใหม่</div>
+      </div>
+      <div class="decide">
+        <span class="badge-dark">การตัดสินใจของพยาบาล — ต้องยืนยันเสมอ</span>
+        <div class="rcs" id="rcs">
+          <div class="rc on"><b>↻ ติดตามซ้ำ</b><small>สร้างนัดถัดไป</small></div>
+          <div class="rc"><b>⇢ ส่งต่อ</b><small>ทีม/แพทย์อื่น</small></div>
+          <div class="rc"><b>■ ปิดเคส</b><small>สิ้นสุดการติดตาม</small></div>
+        </div>
+        <div class="cap" style="margin-bottom:6px">นัดถัดไป: <b style="color:var(--n900)">8 ธ.ค. 2569</b> · เยี่ยมบ้าน (ตามเกณฑ์กลุ่มเหลือง)</div>
+        <textarea rows="3" placeholder="หมายเหตุการตัดสินใจ">ติดตามไข้และแผลภายใน 3 วัน แนะนำพบแพทย์หากไข้ไม่ลด</textarea>
+        <label style="display:flex;gap:8px;margin-top:10px;font-size:13.5px"><input type="checkbox"> ข้าพเจ้าตรวจสอบผลติดตามและผลวิเคราะห์จาก AI แล้ว และตัดสินใจตามการประเมินทางคลินิก</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="actionbar"><span style="color:#BFE0E6;font-size:13.5px">เหลืออีก 3 เคสรอตัดสินใจ</span><button class="btn" onclick="toast('ตัวอย่าง: ยืนยันแล้ว ไปเคสถัดไป')">ยืนยันและไปเคสถัดไป ›</button></div>
+</section>
+
+<!-- 2 WARD LIST -->
+<section class="screen" id="ward">
+  <div><h1 style="margin:0;font-size:24px">ติดตามผลการเยี่ยม</h1><div class="cap">สื่อสารอาการของผู้ป่วยหลังได้รับการเยี่ยม — เคสที่ทีมเยี่ยมบ้านลงพื้นที่/โทรติดตามแล้วอย่างน้อย 1 ครั้ง</div></div>
+  <div class="filters" id="filters">
+    <button class="fpill on" data-f="all">ทั้งหมด<span class="n">5</span></button>
+    <button class="fpill" data-f="risk">พบความเสี่ยง<span class="n" style="color:var(--risk)">1</span></button>
+    <button class="fpill" data-f="watch">ควรดู<span class="n" style="color:var(--warn)">2</span></button>
+    <button class="fpill" data-f="ok">ปกติ<span class="n" style="color:var(--ok)">2</span></button>
+    <input class="search" placeholder="ค้นหาชื่อ / HN">
+  </div>
+  <div id="plist" style="display:flex;flex-direction:column;gap:10px">
+    <div class="card pcard risk" data-k="risk"><div class="av" style="background:var(--risk-t);color:var(--risk)">สศ</div><div class="mid"><div><b>นางสมศักดิ์ ตัวอย่าง</b> <span class="cap">HN 5909999 · หลังคลอดและทารก</span></div><span class="chip cr">ทารกตัวเหลือง</span><span class="chip cr">ไข้ 38.5</span><div class="cap">“ทารกตัวเหลืองที่หน้าและอก ดูดนมได้ดี…”</div></div><div class="side"><div class="cap">เยี่ยมล่าสุด 5 ธ.ค.</div><span class="chip cp">นัดถัดไป 8 ธ.ค.</span><div><button class="btn sec2" onclick="go('case')">ดูผลการเยี่ยม ›</button></div></div></div>
+    <div class="card pcard watch" data-k="watch"><div class="av" style="background:var(--warn-t);color:var(--warn)">มส</div><div class="mid"><div><b>นางมะลิ ตัวอย่าง</b> <span class="cap">HN 6001188 · Palliative</span></div><span class="chip cw">PPS 40%</span><span class="chip cw">ESAS ปวด 7</span><div class="cap">“ปวดหลังมากขึ้น กินได้น้อย ญาติเริ่มเครียด”</div></div><div class="side"><div class="cap">เยี่ยมล่าสุด 4 ธ.ค.</div><span class="chip cp">นัดถัดไป 9 ธ.ค.</span><div><button class="btn sec2" onclick="go('case')">ดูผลการเยี่ยม ›</button></div></div></div>
+    <div class="card pcard watch" data-k="watch"><div class="av" style="background:var(--warn-t);color:var(--warn)">ปห</div><div class="mid"><div><b>นายประหยัด ตัวอย่าง</b> <span class="cap">HN 5870044 · อายุรกรรม</span></div><span class="chip cw">BP 160/100</span><div class="cap">“ลืมกินยาความดันบางมื้อ”</div></div><div class="side"><div class="cap">เยี่ยมล่าสุด 3 ธ.ค.</div><span class="chip cn">นัดถัดไป 11 ธ.ค.</span><div><button class="btn sec2" onclick="go('case')">ดูผลการเยี่ยม ›</button></div></div></div>
+    <div class="card pcard ok" data-k="ok"><div class="av" style="background:var(--ok-t);color:var(--ok)">วช</div><div class="mid"><div><b>นายวิชัย ตัวอย่าง</b> <span class="cap">HN 6100211 · ผ่าตัดเปลี่ยนข้อเข่า</span></div><span class="chip cs">ปกติ ไม่พบความเสี่ยง</span><div class="cap">“เดินได้ด้วยวอล์กเกอร์ แผลแห้งดี”</div></div><div class="side"><div class="cap">เยี่ยมล่าสุด 3 ธ.ค.</div><span class="chip cn">นัดถัดไป 10 ธ.ค.</span><div><button class="btn sec2" onclick="go('case')">ดูผลการเยี่ยม ›</button></div></div></div>
+    <div class="card pcard ok" data-k="ok"><div class="av" style="background:var(--ok-t);color:var(--ok)">รน</div><div class="mid"><div><b>นางรัตนา ตัวอย่าง</b> <span class="cap">HN 5995500 · อายุรกรรม</span></div><span class="chip cs">ปกติ ไม่พบความเสี่ยง</span><div class="cap">“อาการดี ไม่มีไข้”</div></div><div class="side"><div class="cap">เยี่ยมล่าสุด 2 ธ.ค.</div><span class="chip cn">ยังไม่มีนัดถัดไป</span><div><button class="btn sec2" onclick="go('case')">ดูผลการเยี่ยม ›</button></div></div></div>
+  </div>
+</section>
+
+<!-- 2b CASE RESULTS -->
+<section class="screen" id="case">
+  <div class="card hero risk">
+    <div class="av">สศ</div>
+    <div style="flex:1;min-width:220px"><div class="name">ผลการเยี่ยม — นางสมศักดิ์ ตัวอย่าง</div><div class="cap">HN 5909999 · หลังคลอดและทารก · ส่งจากหอสูติกรรม · เยี่ยม/ติดตามแล้ว 2 ครั้ง · หน้านี้อ่านอย่างเดียว</div></div>
+    <div style="text-align:right"><span class="chip cp plain" style="font-size:13.5px;padding:4px 14px">นัดถัดไป 8 ธ.ค. · โทรติดตาม</span></div>
+  </div>
+  <div class="alert"><div class="sec">ความเสี่ยงจากการเยี่ยมล่าสุด (5 ธ.ค.)</div><span class="chip cr">ทารกตัวเหลือง</span><span class="chip cr">มารดามีไข้ 38.5 °C</span><span class="chip cw">แผลฝีเย็บมีน้ำเหลือง</span></div>
+  <div class="cap" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">แสดงทุกอย่างที่ทีมบันทึกไว้ในแต่ละครั้ง
+    <button class="btn sec2" onclick="document.querySelectorAll('#case .vf').forEach(f=>f.classList.add('open'))">ขยายทุกกลุ่ม</button>
+    <button class="btn sec2" onclick="document.querySelectorAll('#case .vf').forEach(f=>f.classList.remove('open'))">ย่อทุกกลุ่ม</button></div>
+
+  <div class="tl">
+    <div class="rail"><div class="dot risk"></div><div class="line"></div><div class="dot"></div></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+
+      <div class="card" style="border-color:#F3B8B2">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><div><span class="h2">เยี่ยมบ้าน ครั้งที่ 2</span><div class="cap">5 ธ.ค. 2569 14:20 น. · โดย พยาบาลก. · แก้ไขแล้ว 1 ครั้ง (6 ธ.ค. 09:10)</div></div><span class="chip cr">ล่าสุด · พบความเสี่ยง</span></div>
+
+        <div class="sec" style="margin-top:12px">อาการ/ปัญหาที่พบ</div>
+        <div class="quote">ทารกตัวเหลืองที่หน้าและอก ดูดนมได้ดี มารดาเจ็บแผลเล็กน้อย มีน้ำเหลืองซึม แนะนำการดูแลแผลและให้นมต่อเนื่อง</div>
+        <div class="kv" style="margin-top:8px"><span>ลักษณะทั่วไป</span><b>รู้สึกตัวดี เดินได้เอง สีหน้าอ่อนเพลียเล็กน้อย</b></div>
+
+        <div class="sec" style="margin-top:12px">สัญญาณชีพและร่างกาย</div>
+        <div class="tiles"><div class="tile bad"><span class="cap">Temp</span><b>38.5</b></div><div class="tile"><span class="cap">PR</span><b>88</b></div><div class="tile"><span class="cap">BP</span><b>118/76</b></div><div class="tile"><span class="cap">RR</span><b>18</b></div><div class="tile"><span class="cap">SpO2</span><b>98%</b></div><div class="tile"><span class="cap">น้ำหนักมารดา</span><b>58 กก.</b></div><div class="tile"><span class="cap">ส่วนสูง</span><b>158 ซม.</b></div><div class="tile"><span class="cap">BMI</span><b>23.2</b></div></div>
+
+        <div class="sec" style="margin-top:12px">แบบติดตามหลังคลอดและทารก · เยี่ยมครั้งที่ 2 (ครบทุกช่องที่บันทึก)</div>
+        <div class="fold vf open"><button><span>มารดา <span class="chip cw plain" style="margin:0 0 0 6px">2 จุดควรดู</span></span><span class="ar">▸</span></button><div class="body">
+          <div class="kv"><span>อุณหภูมิ</span><b>38.5 °C <span class="chip cr plain">ผิดปกติ</span></b></div>
+          <div class="kv"><span>แผลฝีเย็บ</span><b>มีน้ำเหลืองซึม <span class="chip cw plain">ควรดู</span></b></div>
+          <div class="kv"><span>น้ำคาวปลา</span><b>สีแดงจาง ปริมาณปกติ</b></div>
+          <div class="kv"><span>เต้านม/น้ำนม</span><b>คัดเล็กน้อย น้ำนมไหลดี</b></div>
+          <div class="kv"><span>การนอน/พักผ่อน</span><b>นอนได้ 4–5 ชม.</b></div>
+          <div class="kv"><span>อารมณ์ (2Q)</span><b>ไม่มี</b></div>
+          <div class="kv"><span>วิตามิน/ยาบำรุง</span><b>กินครบ</b></div>
+        </div></div>
+        <div class="fold vf open"><button><span>ทารก <span class="chip cr plain" style="margin:0 0 0 6px">ตัวเหลือง</span></span><span class="ar">▸</span></button><div class="body">
+          <div class="kv"><span>ตัวเหลือง</span><b>ถึงหน้าอก <span class="chip cr plain">ควรดู</span></b></div>
+          <div class="kv"><span>น้ำหนักวันนี้</span><b>3.05 กก. (แรกคลอด 3.20 กก.)</b></div>
+          <div class="kv"><span>การดูดนม</span><b>นมแม่ล้วน ทุก 2–3 ชม.</b></div>
+          <div class="kv"><span>ถ่าย/ปัสสาวะ</span><b>ปกติ</b></div>
+          <div class="kv"><span>สะดือ</span><b>แห้ง ไม่มีกลิ่น</b></div>
+        </div></div>
+        <div class="fold vf"><button><span>การตรวจหลังคลอดและการคุมกำเนิด</span><span class="ar">▸</span></button><div class="body">
+          <div class="kv"><span>นัดตรวจหลังคลอด</span><b>14 ธ.ค. 2569</b></div>
+          <div class="kv"><span>การคุมกำเนิด</span><b>ยังไม่เลือกวิธี</b></div>
+        </div></div>
+        <div class="fold vf"><button><span>ข้อมูลทั่วไปของมารดาและทารก</span><span class="ar">▸</span></button><div class="body">
+          <div class="kv"><span>วันคลอด</span><b>1 ธ.ค. 2569</b></div>
+          <div class="kv"><span>วิธีคลอด</span><b>คลอดปกติ</b></div>
+          <div class="kv"><span>น้ำหนักแรกคลอด</span><b>3.20 กก.</b></div>
+          <div class="kv"><span>วัคซีนทารก</span><b>BCG, HBV1 ครบ</b></div>
+        </div></div>
+
+        <div class="sec" style="margin-top:14px">การตัดสินใจของพยาบาล</div>
+        <div class="kv"><span>ตัดสินใจ</span><b>ติดตามซ้ำ</b></div>
+        <div class="kv"><span>หมายเหตุ</span><b>ติดตามไข้และแผลภายใน 3 วัน แนะนำพบแพทย์หากไข้ไม่ลด</b></div>
+        <div class="kv"><span>ยืนยันโดย</span><b>พยาบาลก. · 5 ธ.ค. 2569 16:20 น.</b></div>
+        <div class="kv"><span>ประวัติการแก้ไข</span><b>6 ธ.ค. 09:10 · พยาบาลก. · เพิ่มค่า SpO2 (พิมพ์ตกหล่น)</b></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><div><span class="h2">โทรติดตาม ครั้งที่ 1</span><div class="cap">1 ธ.ค. 2569 10:05 น. · โดย พยาบาลข.</div></div><span class="chip cs">ปกติ</span></div>
+        <div class="sec" style="margin-top:12px">อาการ/ปัญหาที่พบ</div>
+        <div class="quote">โทรสอบถาม มารดาอาการดี ทารกดูดนมได้ ไม่มีไข้ ไม่มีเลือดออกผิดปกติ</div>
+        <div class="sec" style="margin-top:12px">แบบติดตามหลังคลอดและทารก · เยี่ยมครั้งที่ 1</div>
+        <div class="fold vf open"><button><span>มารดา</span><span class="ar">▸</span></button><div class="body"><div class="kv"><span>อาการเจ็บแผล</span><b>เล็กน้อย</b></div><div class="kv"><span>น้ำนม</span><b>ไหลดี</b></div><div class="kv"><span>อารมณ์ (2Q)</span><b>ไม่มี</b></div></div></div>
+        <div class="fold vf open"><button><span>ทารก</span><span class="ar">▸</span></button><div class="body"><div class="kv"><span>ตัวเหลือง</span><b>ไม่มี</b></div><div class="kv"><span>การดูดนม</span><b>นมแม่ล้วน</b></div><div class="kv"><span>ถ่าย/ปัสสาวะ</span><b>ปกติ</b></div></div></div>
+        <div class="sec" style="margin-top:14px">การตัดสินใจของพยาบาล</div>
+        <div class="kv"><span>ตัดสินใจ</span><b>ติดตามซ้ำ</b></div>
+        <div class="kv"><span>ยืนยันโดย</span><b>พยาบาลข. · 1 ธ.ค. 2569 11:00 น.</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 DETAIL -->
+<section class="screen" id="detail">
+  <div class="card hero">
+    <div class="av" style="width:54px;height:54px;font-size:19px">สศ</div>
+    <div style="flex:1;min-width:220px"><div class="name" style="font-size:21px">นางสมศักดิ์ ตัวอย่าง</div><div class="cap">HN 5909999 · อายุ 29 ปี · ในเขตรับผิดชอบ</div><div style="margin-top:6px"><span class="chip cp">หลังคลอดและทารก</span><span class="chip cw">กลุ่มเหลือง</span><span class="chip cs">กำลังติดตาม</span></div></div>
+    <button class="btn sec2" style="border:1px solid var(--p700)">แก้ไขข้อมูล</button>
+  </div>
+  <div class="tiles">
+    <div class="tile"><span class="cap">เยี่ยมแล้ว</span><b>2 ครั้ง</b></div>
+    <div class="tile"><span class="cap">นัดถัดไป</span><b>8 ธ.ค.</b></div>
+    <div class="tile bad"><span class="cap">ความเสี่ยง</span><b>3 รายการ</b></div>
+    <div class="tile"><span class="cap">ส่งจาก</span><b style="font-size:16px;margin-top:4px">หอสูติกรรม</b></div>
+  </div>
+  <div class="tabs" id="tabs"><button class="tab on" data-t="p1">ภาพรวม</button><button class="tab" data-t="p2">ผลการเยี่ยม</button><button class="tab" data-t="p3">กำหนดการ</button><button class="tab" data-t="p4">ไฟล์แนบ/ประวัติ</button></div>
+  <div class="pane on" id="p1">
+    <div class="card" style="margin-bottom:16px">
+      <div class="sec">Timeline</div>
+      <div class="htl">
+        <div class="hs done"><div class="hd"></div><b>28 พ.ย.</b><span>ส่งต่อจากหอสูติกรรม</span></div>
+        <div class="hs done"><div class="hd"></div><b>29 พ.ย.</b><span>ยืนยันแผนการดูแล</span></div>
+        <div class="hs done"><div class="hd"></div><b>1 ธ.ค.</b><span>โทรติดตาม ครั้งที่ 1</span><em class="chip cs plain">ปกติ</em></div>
+        <div class="hs done risk"><div class="hd"></div><b>5 ธ.ค.</b><span>เยี่ยมบ้าน ครั้งที่ 2</span><em class="chip cr plain">พบความเสี่ยง</em></div>
+        <div class="hs next"><div class="hd"></div><b>8 ธ.ค.</b><span>โทรติดตาม ครั้งที่ 3</span><em class="chip cp plain">นัดถัดไป</em></div>
+        <div class="hs next"><div class="hd"></div><b>14 ธ.ค.</b><span>นัดตรวจหลังคลอด</span></div>
+      </div>
+    </div>
+    <div id="latestVisit" style="margin-bottom:16px"></div>
+    <div class="card"><div class="sec">ข้อมูลการส่งต่อ</div><div class="kv"><span>วินิจฉัย</span><b>Normal labor, ทารกตัวเหลือง</b></div><div class="kv"><span>ปัญหาหลัก</span><b>ดูแลมารดาและทารกหลังคลอด</b></div><div class="kv"><span>วันที่ส่ง</span><b>28 พ.ย. 2569</b></div><div class="kv"><span>ยืนยันแผนโดย</span><b>พยาบาลก. · 29 พ.ย.</b></div></div>
+  </div>
+  <div class="pane" id="p2"><div class="cap" style="margin-bottom:10px">ผลการเยี่ยมทั้งหมด 2 ครั้ง เรียงจากล่าสุด — แสดงทุกอย่างที่ทีมบันทึกไว้</div><div id="allVisits"></div></div>
+  <div class="pane" id="p3"><div class="card"><div class="cap">ตารางกำหนดการ: ครั้งที่ / ประเภท / วันนัด / สถานะ (เสร็จ · รอ · ยกเลิก)</div></div></div>
+  <div class="pane" id="p4"><div class="card"><div class="cap">ไฟล์แนบ และประวัติการแก้ไข/ส่งต่อ</div></div></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var lat = document.querySelector('#case .tl > div:last-child > .card').cloneNode(true);
+  lat.querySelector('.h2').textContent = 'ผลการเยี่ยมล่าสุด · เยี่ยมบ้าน ครั้งที่ 2';
+  var more = document.createElement('div');
+  more.className = 'cap';
+  more.style.marginTop = '10px';
+  more.innerHTML = '<a href="#" style="color:var(--p700);font-weight:700">ดูผลการเยี่ยมครั้งก่อนๆ ทั้งหมด ›</a>';
+  more.querySelector('a').onclick = function (e) { e.preventDefault(); document.querySelector('[data-t=p2]').click(); window.scrollTo(0, 0); };
+  lat.appendChild(more);
+  document.getElementById('latestVisit').appendChild(lat);
+})();
+document.getElementById('allVisits').appendChild(document.querySelector('#case .tl').cloneNode(true));
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('.demo-bar button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));window.scrollTo(0,0)}
+document.querySelectorAll('.demo-bar button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+document.querySelectorAll('.fold>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+document.querySelectorAll('.rc').forEach(r=>r.onclick=()=>{document.querySelectorAll('#rcs .rc').forEach(x=>x.classList.remove('on'));r.classList.add('on')});
+document.querySelectorAll('.fpill').forEach(p=>p.onclick=()=>{document.querySelectorAll('.fpill').forEach(x=>x.classList.remove('on'));p.classList.add('on');var f=p.dataset.f;document.querySelectorAll('#plist .pcard').forEach(c=>c.style.display=(f==='all'||c.dataset.k===f)?'':'none')});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t.dataset.t))});
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)}
+</script>
+</body>
+</html>

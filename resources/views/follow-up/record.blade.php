@@ -88,6 +88,65 @@
                     <span class="hint">ระบบจะบันทึกเวลานี้เป็นเวลาที่ทำการติดตามจริง — แก้ไขได้หากบันทึกย้อนหลัง</span>
                 </div>
 
+                @if (\App\Models\FollowUpRecord::addressUpdateSupported())
+                    @php
+                        $patientRow = $referral->patient;
+                        $addrChecked = (bool) old('addr_changed');
+                    @endphp
+                    <div class="field" id="addrBox" style="border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-4);background:var(--color-primary-50);">
+                        <label class="checkbox-inline" style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;">
+                            <input type="checkbox" name="addr_changed" id="addr_changed" value="1" @checked($addrChecked)>
+                            ที่อยู่จริงไม่ตรงกับที่ส่งมา
+                        </label>
+                        <span class="hint">ที่อยู่ที่ส่งมา: <strong>{{ $patientRow->sentAddressText() ?: '—' }}</strong>
+                            @if ($patientRow->hasActualAddress())
+                                <br>ที่อยู่จริงที่เคยบันทึก: <strong>{{ $patientRow->actualAddressText() }}</strong>
+                            @endif
+                            <br>ติ๊กเมื่อทราบจากการลงพื้นที่/โทรว่าที่อยู่จริงต่างจากนี้ — ระบบเก็บ "ที่อยู่ที่ส่งมา" ไว้เหมือนเดิม และเก็บที่อยู่จริงแยกต่างหาก</span>
+                        <div id="addrFields" @if (! $addrChecked) hidden @endif style="margin-top:var(--space-3);">
+                            @php $prefill = fn ($key, $fallback) => old($key, $patientRow->hasActualAddress() ? $patientRow->{'actual_'.$fallback} : $patientRow->{$fallback}); @endphp
+                            <div class="field">
+                                <label for="addr_address">ที่อยู่จริง (บ้านเลขที่ หมู่ ถนน)</label>
+                                <input type="text" id="addr_address" name="addr_address" value="{{ $prefill('addr_address', 'address') }}">
+                            </div>
+                            <div class="grid-row cols-3">
+                                <div class="mini-field"><label for="addr_sub_district">ตำบล/แขวง</label><input type="text" id="addr_sub_district" name="addr_sub_district" value="{{ $prefill('addr_sub_district', 'sub_district') }}"></div>
+                                <div class="mini-field"><label for="addr_district">อำเภอ/เขต</label><input type="text" id="addr_district" name="addr_district" value="{{ $prefill('addr_district', 'district') }}"></div>
+                                <div class="mini-field"><label for="addr_province">จังหวัด</label><input type="text" id="addr_province" name="addr_province" value="{{ $prefill('addr_province', 'province') }}"></div>
+                            </div>
+                            <div class="field">
+                                <label for="addr_note">ทราบที่อยู่จริงจากใคร/วิธีไหน <span class="req">*</span></label>
+                                <input type="text" id="addr_note" name="addr_note" value="{{ old('addr_note') }}" placeholder="เช่น ญาติแจ้งทางโทรศัพท์ / ไปถึงบ้านตามที่อยู่เดิมแล้วไม่พบ">
+                            </div>
+                            <div id="addrZone" class="banner" hidden style="margin:0;background:var(--color-warning-tint);border-color:var(--color-warning);">
+                                <div class="banner-text"><p id="addrZoneText" style="margin:0;color:var(--color-warning);font-size:13px;"></p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <script>
+                        (function () {
+                            var box = document.getElementById('addr_changed'), fields = document.getElementById('addrFields');
+                            var zoneBox = document.getElementById('addrZone'), zoneText = document.getElementById('addrZoneText'), timer = null;
+                            var currentZone = @json($referral->zone);
+                            function lookup() {
+                                var q = ['address', 'sub_district', 'district', 'province'].map(function (k) { return k + '=' + encodeURIComponent(document.getElementById('addr_' + k).value); }).join('&');
+                                fetch(@json(route('referrals.zone-lookup')) + '?' + q, { headers: { 'Accept': 'application/json' } })
+                                    .then(function (r) { return r.ok ? r.json() : null; })
+                                    .then(function (d) {
+                                        if (! d || ! d.zone || d.zone === currentZone) { zoneBox.hidden = true; return; }
+                                        zoneText.textContent = 'ที่อยู่จริงนี้อยู่' + (d.zone === 'in_area' ? 'ในเขต' : 'นอกเขต') + ' (เดิม' + (currentZone === 'in_area' ? 'ในเขต' : 'นอกเขต') + ') — บันทึกผลได้ตามปกติ ระบบยังไม่เปลี่ยนเขต/นัดเอง พยาบาลจะเห็นข้อเสนอเปลี่ยนเขตที่หน้าผลติดตามและเป็นผู้ยืนยัน';
+                                        zoneBox.hidden = false;
+                                    })
+                                    .catch(function () { zoneBox.hidden = true; });
+                            }
+                            function schedule() { clearTimeout(timer); timer = setTimeout(lookup, 500); }
+                            box.addEventListener('change', function () { fields.hidden = ! box.checked; if (box.checked) { lookup(); } else { zoneBox.hidden = true; } });
+                            ['address', 'sub_district', 'district', 'province'].forEach(function (k) { document.getElementById('addr_' + k).addEventListener('input', schedule); });
+                            if (box.checked) { lookup(); }
+                        })();
+                    </script>
+                @endif
+
                 <div class="field" id="examAppearanceField">
                     <span class="hint-note">แสดงเฉพาะกรณีลงพื้นที่เยี่ยม — ประเมินทางกายภาพไม่ได้ทางโทรศัพท์</span>
                     <label for="general_appearance">ลักษณะทั่วไป (General Appearance)</label>

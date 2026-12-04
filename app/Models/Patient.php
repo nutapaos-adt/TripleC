@@ -25,6 +25,13 @@ class Patient extends Model
         'district',
         'province',
         'zone',
+        'actual_address',
+        'actual_sub_district',
+        'actual_district',
+        'actual_province',
+        'actual_address_noted_at',
+        'actual_address_noted_by',
+        'actual_address_record_id',
     ];
 
     /**
@@ -59,12 +66,48 @@ class Patient extends Model
     {
         return [
             'dob' => 'date',
+            'actual_address_noted_at' => 'datetime',
         ];
     }
 
     public function referrals(): HasMany
     {
         return $this->hasMany(Referral::class);
+    }
+
+    /** คอลัมน์ที่อยู่จริงมีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ยังไม่มี = ฟีเจอร์ปิดอยู่ ไม่ error) */
+    public static function actualAddressSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('patients', 'actual_address_record_id');
+    }
+
+    /** ที่อยู่ที่หอส่งมา เป็นข้อความบรรทัดเดียว */
+    public function sentAddressText(): string
+    {
+        return self::joinAddress([$this->address, $this->sub_district, $this->district, $this->province]);
+    }
+
+    /** ทีมเคยบันทึกที่อยู่จริงที่ต่างจากที่ส่งมาหรือไม่ */
+    public function hasActualAddress(): bool
+    {
+        return self::actualAddressSupported()
+            && self::joinAddress([$this->actual_address, $this->actual_sub_district, $this->actual_district, $this->actual_province]) !== '';
+    }
+
+    /** ที่อยู่จริงที่ทีมพบ เป็นข้อความบรรทัดเดียว ('' ถ้าไม่มี) */
+    public function actualAddressText(): string
+    {
+        return $this->hasActualAddress()
+            ? self::joinAddress([$this->actual_address, $this->actual_sub_district, $this->actual_district, $this->actual_province])
+            : '';
+    }
+
+    /** @param array<int, ?string> $parts */
+    public static function joinAddress(array $parts): string
+    {
+        return trim(implode(' ', array_filter(array_map(fn ($p) => trim((string) $p), $parts), fn ($p) => $p !== '')));
     }
 
     public function isInArea(): bool

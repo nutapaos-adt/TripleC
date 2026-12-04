@@ -1,4 +1,7 @@
 {{-- ผลที่บันทึกแบบมีโครงสร้างของการติดตามครั้งหนึ่ง (สำหรับหน้ารายละเอียดเคส) — ครบเท่าที่หน้าผลติดตามแสดง แต่ย่อไม่มีการเทียบครั้งก่อน --}}
+@once
+    <x-results-styles />
+@endonce
 @php
     $vitals = $record->vital_signs ?? [];
     $vitalFlags = \App\Services\VitalSignFlags::flags($vitals);
@@ -21,11 +24,15 @@
     }
 @endphp
 
+@if (\App\Models\FollowUpRecord::addressUpdateSupported() && is_array($record->address_update))
+    @include('follow-up._address-update', ['record' => $record, 'plan' => $plan])
+@endif
+
 @if ($facts)
     <div class="field full">
-        <div style="display:flex;gap:18px;flex-wrap:wrap;">
+        <div class="rs-tiles">
             @foreach ($facts as [$factLabel, $factValue])
-                <span><span class="caption">{{ $factLabel }}</span> <strong>{{ $factValue }}</strong></span>
+                <div class="rs-tile"><span class="k">{{ $factLabel }}</span><b style="font-size:17px;">{{ $factValue }}</b></div>
             @endforeach
         </div>
     </div>
@@ -38,16 +45,21 @@
 @if (! empty($vitals))
     <div class="field full">
         <label>สัญญาณชีพ</label>
-        <div class="field-value">
+        <div class="rs-tiles">
             @foreach ($vitalLabels as $key => $label)
                 @if (isset($vitals[$key]) && $vitals[$key] !== '')
-                    <span style="margin-right:12px;white-space:nowrap;"><strong>{{ $label }}</strong> {{ $vitals[$key] }}</span>
+                    @php $vitalBad = collect($vitalFlags)->contains(fn ($f) => $f['key'] === $key); @endphp
+                    <div class="rs-tile {{ $vitalBad ? 'bad' : '' }}"><span class="k">{{ $label }}</span><b>{{ $vitals[$key] }}</b></div>
                 @endif
             @endforeach
-            @foreach ($vitalFlags as $flag)
-                <span class="chip {{ $flag['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $flag['text'] }}</span>
-            @endforeach
         </div>
+        @if ($vitalFlags)
+            <div style="margin-top:6px;">
+                @foreach ($vitalFlags as $flag)
+                    <span class="chip {{ $flag['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $flag['text'] }}</span>
+                @endforeach
+            </div>
+        @endif
     </div>
 @endif
 
@@ -110,15 +122,20 @@
                 <span class="chip chip-success">ไม่พบสัญญาณอันตรายจากช่องที่กรอก</span>
             @endforelse
         </div>
-        <div class="field-value">
+        <div>
             @foreach ($ppGroups as $groupTitle => $groupRows)
-                <div style="font-weight:700;margin:{{ $loop->first ? '0' : '10px' }} 0 2px;">{{ $groupTitle }}</div>
-                @foreach ($groupRows as [$ppLabel, $ppText, $ppWatch])
-                    <div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;">
-                        <span style="min-width:200px;color:var(--color-neutral-600);">{{ $ppLabel }}</span>
-                        <span><strong>{{ $ppText }}</strong>@if ($ppWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                @php $groupWatch = collect($groupRows)->where(2, true)->count(); @endphp
+                <details class="rs-fold" @if ($loop->index < 2) open @endif>
+                    <summary><span>{{ $groupTitle }}@if ($groupWatch) <span class="chip chip-warning" style="margin:0 0 0 6px;">{{ $groupWatch }} จุดควรดู</span>@endif</span></summary>
+                    <div class="rs-body">
+                        @foreach ($groupRows as [$ppLabel, $ppText, $ppWatch])
+                            <div class="rs-kv">
+                                <span>{{ $ppLabel }}</span>
+                                <span><strong>{{ $ppText }}</strong>@if ($ppWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                            </div>
+                        @endforeach
                     </div>
-                @endforeach
+                </details>
             @endforeach
         </div>
     </div>

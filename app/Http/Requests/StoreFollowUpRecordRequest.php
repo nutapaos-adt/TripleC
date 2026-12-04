@@ -139,6 +139,14 @@ class StoreFollowUpRecordRequest extends FormRequest
             'tka_exercise' => ['nullable', 'string', 'max:50'],
             'tka_other_findings' => ['nullable', 'string', 'max:255'],
 
+            // ที่อยู่จริงที่พบตอนเยี่ยม/โทร (ไม่ตรงกับที่ส่งมา) — เก็บแยกจากที่อยู่เดิม
+            'addr_changed' => ['nullable', 'boolean'],
+            'addr_address' => ['nullable', 'string', 'max:255'],
+            'addr_sub_district' => ['nullable', 'string', 'max:100'],
+            'addr_district' => ['nullable', 'string', 'max:100'],
+            'addr_province' => ['nullable', 'string', 'max:100'],
+            'addr_note' => ['nullable', 'required_if:addr_changed,1', 'string', 'max:500'],
+
             'visit_photos' => ['nullable', 'array'],
             'visit_photos.*' => ['file', 'image', 'max:10240'],
         ];
@@ -149,6 +157,9 @@ class StoreFollowUpRecordRequest extends FormRequest
     {
         $validator->after(function (Validator $v) {
             $answered = collect((array) $this->input('adl', []))->filter(fn ($value) => $value !== null && $value !== '')->count();
+            if ($this->boolean('addr_changed') && trim(implode('', [$this->input('addr_address'), $this->input('addr_sub_district'), $this->input('addr_district'), $this->input('addr_province')])) === '') {
+                $v->errors()->add('addr_address', 'กรุณากรอกที่อยู่จริงอย่างน้อย 1 ช่อง หรือเอาเครื่องหมายถูก "ที่อยู่จริงไม่ตรงกับที่ส่งมา" ออก');
+            }
             if ($answered > 0 && $answered < BarthelAdl::ITEM_COUNT) {
                 $v->errors()->add('adl', 'กรุณาประเมิน ADL (บาร์เธล) ให้ครบทั้ง '.BarthelAdl::ITEM_COUNT.' ข้อ — ตอบแล้ว '.$answered.' ข้อ');
             }
@@ -160,6 +171,7 @@ class StoreFollowUpRecordRequest extends FormRequest
         return [
             'raw_notes' => 'อาการ/ปัญหาที่พบ',
             'method' => 'วิธีการติดตามครั้งนี้',
+            'addr_note' => 'หมายเหตุที่อยู่จริง',
         ];
     }
 }

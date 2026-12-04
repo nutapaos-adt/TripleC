@@ -10,15 +10,33 @@
         }
     </style>
 
-    <div class="page-head" style="flex-direction:row;align-items:flex-start;justify-content:space-between;">
-        <div>
-            <h1 class="h1">{{ $referral->patient->name }} <span class="caption">(HN {{ $referral->patient->hn }})</span></h1>
+    <x-results-styles />
+    @php
+        $heroTone = 'ok';
+        $latestRecordForHero = $referral->followUpPlans->pluck('record')->filter()->sortByDesc('visited_at')->first();
+        $heroPoints = $latestRecordForHero?->attentionPoints() ?? [];
+        if ($latestRecordForHero && ($latestRecordForHero->risk_flag || collect($heroPoints)->contains('level', 'critical'))) {
+            $heroTone = 'risk';
+        } elseif ($heroPoints) {
+            $heroTone = 'watch';
+        } elseif (! $latestRecordForHero) {
+            $heroTone = '';
+        }
+        $heroInitials = mb_substr(preg_replace('/^(นางสาว|นาย|นาง|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|น\.ส\.)\s*/u', '', $referral->patient->name), 0, 2);
+    @endphp
+
+    <section class="card rs-hero {{ $heroTone }}">
+        <div class="rs-av {{ $heroTone }}" style="width:54px;height:54px;font-size:19px;">{{ $heroInitials }}</div>
+        <div style="flex:1;min-width:220px;">
+            <div class="rs-name" style="font-size:21px;">{{ $referral->patient->name }}</div>
+            <div class="caption">HN {{ $referral->patient->hn }}@if ($referral->patient->dob) · อายุ {{ $referral->patient->dob->age }} ปี @endif</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--space-2);">
-                <span class="chip {{ $referral->zone === 'in_area' ? 'chip-inzone' : 'chip-outzone' }}">
-                    {{ $referral->zone === 'in_area' ? 'ในเขต' : 'นอกเขต' }}
-                </span>
+                <span class="chip {{ $referral->zone === 'in_area' ? 'chip-inzone' : 'chip-outzone' }}">{{ $referral->zone === 'in_area' ? 'ในเขต' : 'นอกเขต' }}</span>
                 @if ($referral->caseType)
                     <span class="chip chip-casetype">{{ $referral->caseType->name }}</span>
+                @endif
+                @if ($referral->severityLabel())
+                    <span class="chip {{ $referral->severityChipClass() }}">{{ \Illuminate\Support\Str::before($referral->severityLabel(), ' (') }}</span>
                 @endif
                 <span class="chip {{ $referral->statusChipClass() }}">{{ $referral->statusLabel() }}</span>
             </div>
@@ -26,8 +44,16 @@
         @if ($referral->canBeEditedBy(auth()->user()))
             <a href="{{ route('referrals.edit', $referral) }}" class="btn btn-secondary">แก้ไขข้อมูล</a>
         @endif
-    </div>
+    </section>
 
+    @foreach ($referral->followUpPlans->filter(fn ($p) => $p->record?->hasPendingZoneChange()) as $zonePlan)
+        @if (in_array(auth()->user()->role, [\App\Models\User::ROLE_HOME_VISIT_TEAM, \App\Models\User::ROLE_ADMIN], true))
+            <div class="banner" style="background:var(--color-warning-tint);border-color:var(--color-warning);">
+                <div class="banner-text"><p style="margin:0;color:var(--color-warning);"><strong>มีข้อเสนอเปลี่ยนเขตรอพยาบาลยืนยัน</strong> — ที่อยู่จริงที่ทีมพบในการเยี่ยมครั้งที่ {{ $zonePlan->plan_number }} ต่างจากที่ส่งมา
+                    <a href="{{ route('follow-up-plans.review', $zonePlan) }}">เปิดหน้าผลติดตามเพื่อยืนยัน/ปฏิเสธ</a></p></div>
+            </div>
+        @endif
+    @endforeach
     @if (\App\Models\Referral::supersedeSupported() && $referral->supersededBy)
         <div class="banner" style="margin-bottom:var(--space-4);background:var(--color-warning-tint);border-color:var(--color-warning);">
             <div class="banner-text"><p style="color:var(--color-warning);margin:0;">ใบส่งต่อนี้ถูกปิดและแทนที่ด้วยใบที่ส่งเมื่อ {{ \App\Support\ThaiDate::date($referral->supersededBy->created_at) }} (ผู้ป่วย Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — ไม่นับในรายงานประจำเดือน
@@ -58,6 +84,103 @@
         }
     @endphp
 
+    @php
+        $firstPlan = $referral->followUpPlans->sortBy('plan_number')->first();
+        $recordedPlans = $referral->followUpPlans->filter(fn ($p) => $p->record)->sortBy(fn ($p) => $p->record->visited_at)->values();
+        $latestPlan = $recordedPlans->last();
+        $upcomingPlans = $referral->followUpPlans->where('status', 'scheduled')->sortBy('due_date')->values();
+        $nextPlanForTiles = $upcomingPlans->first();
+        $riskPointsLatest = $latestPlan?->record?->attentionPoints() ?? [];
+        $tlEvents = collect();
+    @endphp
+
+    <div class="rs-tiles">
+        <div class="rs-tile"><span class="k">เยี่ยม/ติดตามแล้ว</span><b>{{ $recordedPlans->count() }} ครั้ง</b></div>
+        <div class="rs-tile"><span class="k">นัดถัดไป</span><b>{{ $nextPlanForTiles ? \App\Support\ThaiDate::date($nextPlanForTiles->due_date) : '—' }}</b></div>
+        <div class="rs-tile {{ $riskPointsLatest ? 'bad' : '' }}"><span class="k">ความเสี่ยง (เยี่ยมล่าสุด)</span><b>{{ $latestPlan ? ($riskPointsLatest ? count($riskPointsLatest).' รายการ' : 'ไม่พบ') : '—' }}</b></div>
+        <div class="rs-tile"><span class="k">ส่งจาก</span><b style="font-size:16px;margin-top:4px;">{{ $referral->ward?->name ?? ($referral->source_detail ?: '—') }}</b></div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><span class="h2">Timeline</span></div>
+        <div class="card-body">
+            <div class="rs-htl">
+                <div class="rs-hs"><div class="hd"></div><b>{{ \App\Support\ThaiDate::date($referral->created_at) }}</b><span>ส่งต่อจาก{{ $referral->ward?->name ?? ($referral->source_detail ?: 'แหล่งข้อมูล') }}</span></div>
+                @if ($referral->isConfirmed())
+                    <div class="rs-hs"><div class="hd"></div><b>{{ \App\Support\ThaiDate::date($referral->confirmed_at) }}</b><span>ยืนยันแผนการดูแล</span></div>
+                @endif
+                @foreach ($recordedPlans as $p)
+                    @php $pRisk = $p->record->risk_flag || collect($p->record->attentionPoints())->contains('level', 'critical'); @endphp
+                    <div class="rs-hs {{ $pRisk ? 'risk' : '' }}">
+                        <div class="hd"></div>
+                        <b>{{ \App\Support\ThaiDate::date($p->record->visited_at) }}</b>
+                        <span>{{ $p->record->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }} ครั้งที่ {{ $p->plan_number }}</span>
+                        <em class="chip {{ $pRisk ? 'chip-risk' : 'chip-success' }}" style="margin-right:0;">{{ $pRisk ? 'พบความเสี่ยง' : 'ปกติ' }}</em>
+                    </div>
+                @endforeach
+                @foreach ($upcomingPlans->take(3) as $p)
+                    <div class="rs-hs next {{ $loop->first ? 'first-next' : '' }}">
+                        <div class="hd"></div>
+                        <b>{{ \App\Support\ThaiDate::date($p->due_date) }}</b>
+                        <span>{{ $p->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }} ครั้งที่ {{ $p->plan_number }}</span>
+                        @if ($loop->first)<em class="chip chip-method" style="margin-right:0;">นัดถัดไป</em>@endif
+                    </div>
+                @endforeach
+                @if ($referral->status === \App\Models\Referral::STATUS_CLOSED)
+                    <div class="rs-hs"><div class="hd" style="background:var(--color-neutral-500);box-shadow:0 0 0 1.5px var(--color-neutral-500);"></div><b>{{ \App\Support\ThaiDate::date($referral->updated_at) }}</b><span>ปิดเคส</span></div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <div class="rs-tabs" id="rsTabs">
+        <button type="button" class="rs-tab on" data-t="overview">ภาพรวม</button>
+        <button type="button" class="rs-tab" data-t="results">ผลการเยี่ยม ({{ $recordedPlans->count() }})</button>
+        <button type="button" class="rs-tab" data-t="schedule">กำหนดการ</button>
+        <button type="button" class="rs-tab" data-t="history">ไฟล์แนบ/ประวัติ</button>
+    </div>
+
+    <div class="rs-pane on" id="rs-overview" style="display:flex;flex-direction:column;gap:var(--space-6);">
+        @if ($latestPlan)
+            @php $latestRec = $latestPlan->record; @endphp
+            <div class="card" @if ($heroTone === 'risk') style="border-color:#F3B8B2;" @endif>
+                <div class="card-head">
+                    <div>
+                        <span class="h2">ผลการเยี่ยมล่าสุด · {{ $latestRec->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }} ครั้งที่ {{ $latestPlan->plan_number }}</span>
+                        <div class="caption">{{ \App\Support\ThaiDate::dateTime($latestRec->visited_at) }} น. · โดย {{ $latestRec->performer?->name ?? '—' }}</div>
+                    </div>
+                    <div>
+                        @if ($latestRec->risk_flag)<span class="chip chip-risk">พบความเสี่ยง</span>@endif
+                        <a href="#" class="caption" onclick="document.querySelector('#rsTabs [data-t=results]').click();return false;" style="font-weight:700;color:var(--color-primary-700);">ดูผลการเยี่ยมทั้งหมด ›</a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if ($riskPointsLatest)
+                        <div class="rs-alert" style="margin-bottom:var(--space-4);">
+                            <div class="rs-sec">ความเสี่ยง</div>
+                            @foreach ($riskPointsLatest as $point)
+                                <span class="chip {{ $point['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $point['text'] }}</span>
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="field-grid">
+                        <div class="field full">
+                            <label>อาการ/ปัญหาที่พบ</label>
+                            <div class="rs-quote">{{ $latestRec->raw_notes }}</div>
+                        </div>
+                        @include('referrals._record-details', ['record' => $latestRec, 'plan' => $latestPlan])
+                    </div>
+                    <p style="margin:var(--space-3) 0 0;font-size:14px;">
+                        @if ($latestRec->isConfirmed())
+                            การตัดสินใจของพยาบาล: <strong>{{ ['repeat' => 'ติดตามซ้ำ', 'refer' => 'ส่งต่อ', 'close' => 'ปิดเคส'][$latestRec->nurse_decision] ?? $latestRec->nurse_decision }}</strong>
+                            <span class="caption">— {{ $latestRec->confirmer?->name }} · {{ \App\Support\ThaiDate::dateTime($latestRec->confirmed_at) }}</span>
+                        @else
+                            <span class="chip chip-method">รอพยาบาลทีมเยี่ยมบ้านยืนยันการตัดสินใจ</span>
+                        @endif
+                    </p>
+                </div>
+            </div>
+        @endif
     <div class="grid-2" style="align-items:start;">
     <div class="card">
         <div class="card-head"><span class="h2">ข้อมูลผู้ป่วย</span></div>
@@ -124,7 +247,7 @@
                     <div class="info-value">{{ $referral->patient->phone ?: 'ไม่มี (สื่อสารผ่านผู้ดูแลหลัก)' }}</div>
                 </div>
                 <div class="info-row">
-                    <div class="info-label">ที่อยู่</div>
+                    <div class="info-label">{{ $referral->patient->hasActualAddress() ? 'ที่อยู่ที่ส่งมา' : 'ที่อยู่' }}</div>
                     <div class="info-value">
                         {{ $referral->patient->address }}
                         @if ($referral->patient->sub_district) ต.{{ $referral->patient->sub_district }} @endif
@@ -132,6 +255,18 @@
                         @if ($referral->patient->province) จ.{{ $referral->patient->province }} @endif
                     </div>
                 </div>
+                @if ($referral->patient->hasActualAddress())
+                    <div class="info-row">
+                        <div class="info-label">ที่อยู่จริง</div>
+                        <div class="info-value">
+                            <strong>{{ $referral->patient->actualAddressText() }}</strong>
+                            <span class="chip chip-warning">ทีมพบตอนเยี่ยม/โทร</span>
+                            @if ($referral->patient->actual_address_noted_at)
+                                <span class="caption" style="display:block;">บันทึกเมื่อ {{ \App\Support\ThaiDate::dateTime($referral->patient->actual_address_noted_at) }}</span>
+                            @endif
+                        </div>
+                    </div>
+                @endif
 
                 @if ($referral->caregiver_name)
                     <div class="info-subgroup" style="margin-top:var(--space-4);padding-top:var(--space-2);border-top:1px solid var(--color-neutral-200);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-neutral-500);">
@@ -266,32 +401,6 @@
         </div>
     </div>
 
-    @if ($referral->attachments->isNotEmpty())
-        <div class="card">
-            <div class="card-head"><span class="h2">เอกสารแนบ</span></div>
-            <div class="card-body">
-                <ul class="attachment-list">
-                    @foreach ($referral->attachments as $attachment)
-                        @php
-                            $ext = strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION));
-                            $sizeLabel = $attachment->size >= 1048576
-                                ? number_format($attachment->size / 1048576, 1).' MB'
-                                : number_format($attachment->size / 1024).' KB';
-                        @endphp
-                        <li>
-                            <div class="attachment-icon">{{ in_array($ext, ['JPG', 'JPEG', 'PNG']) ? '🖼️' : '📄' }}</div>
-                            <div>
-                                <div class="attachment-name">{{ $attachment->original_name }}</div>
-                                <div class="attachment-meta">{{ $ext }} · {{ $sizeLabel }} · อัปโหลดโดย {{ $attachment->uploader->name }}</div>
-                            </div>
-                            <a class="download" href="{{ route('referrals.attachments.download', [$referral, $attachment]) }}">ดาวน์โหลด</a>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        </div>
-    @endif
-
     @php
         $firstPlan = $referral->followUpPlans->sortBy('plan_number')->first();
     @endphp
@@ -314,6 +423,59 @@
         </div>
     @endif
 
+    </div>
+
+    <div class="rs-pane" id="rs-results" style="display:none;flex-direction:column;gap:var(--space-6);">
+    @php
+        $decisionLabels = ['repeat' => 'ติดตามซ้ำ', 'refer' => 'ส่งต่อ', 'close' => 'ปิดเคส'];
+        $confirmedPlans = $referral->followUpPlans->sortByDesc('plan_number')->filter(fn ($plan) => $plan->record)->values();
+    @endphp
+    @if ($confirmedPlans->isNotEmpty())
+        <div class="card">
+            <div class="card-head"><span class="h2">ผลการติดตามที่บันทึกไว้ ({{ $confirmedPlans->count() }} ครั้ง · ล่าสุดก่อน)</span></div>
+            <div class="card-body">
+                @foreach ($confirmedPlans as $plan)
+                    @php $record = $plan->record; @endphp
+                    <div class="confirmed-box" @if(!$loop->last) style="margin-bottom:var(--space-4);" @endif>
+                        <div class="box-label">
+                            <span class="dot"></span>
+                            {{ $plan->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}ครั้งที่ {{ $plan->plan_number }}
+                            — {{ \App\Support\ThaiDate::dateTime($record->visited_at) }} น.
+                        </div>
+                        <div class="field-grid">
+                            @include('referrals._record-details', ['record' => $record, 'plan' => $plan])
+                            <div class="field full">
+                                <label>อาการ/ปัญหาที่พบ</label>
+                                <div class="field-value multiline">{{ $record->raw_notes }}</div>
+                            </div>
+                            @if ($record->risk_flag)
+                                <div class="field full">
+                                    <label>สัญญาณเสี่ยง</label>
+                                    <div class="field-value"><span class="chip chip-risk">พบความเสี่ยง</span></div>
+                                </div>
+                            @endif
+                        </div>
+                        <p style="margin:var(--space-3) 0 0;font-size:14px;color:var(--color-neutral-900);">
+                            @if ($record->isConfirmed())
+                                การตัดสินใจของพยาบาล: <strong>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}</strong>
+                                <span class="caption">— ยืนยันโดย {{ $record->confirmer?->name }} เมื่อ {{ \App\Support\ThaiDate::dateTime($record->confirmed_at) }}</span>
+                            @else
+                                <span class="chip chip-method">รอพยาบาลทีมเยี่ยมบ้านยืนยันการตัดสินใจ</span>
+                            @endif
+                        </p>
+                        @if ($record->decision_notes)
+                            <p style="margin:6px 0 0;font-size:14px;color:var(--color-neutral-700);">{{ $record->decision_notes }}</p>
+                        @endif
+                        <p style="margin:8px 0 0;"><a href="{{ route('follow-up-plans.review', $plan) }}" style="color:var(--color-primary-700);font-size:13px;">เปิดหน้าผลติดตามฉบับเต็ม →</a></p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    </div>
+
+    <div class="rs-pane" id="rs-schedule" style="display:none;flex-direction:column;gap:var(--space-6);">
     <div class="card">
         <div class="card-head"><span class="h2">กำหนดการติดตาม</span></div>
         <div class="card-body">
@@ -404,45 +566,31 @@
         </div>
     </div>
 
-    @php
-        $decisionLabels = ['repeat' => 'ติดตามซ้ำ', 'refer' => 'ส่งต่อ', 'close' => 'ปิดเคส'];
-        $confirmedPlans = $referral->followUpPlans->sortBy('plan_number')->filter(fn ($plan) => $plan->record?->isConfirmed());
-    @endphp
-    @if ($confirmedPlans->isNotEmpty())
+    </div>
+
+    <div class="rs-pane" id="rs-history" style="display:none;flex-direction:column;gap:var(--space-6);">
+    @if ($referral->attachments->isNotEmpty())
         <div class="card">
-            <div class="card-head"><span class="h2">ผลการติดตามที่บันทึกไว้</span></div>
+            <div class="card-head"><span class="h2">เอกสารแนบ</span></div>
             <div class="card-body">
-                @foreach ($confirmedPlans as $plan)
-                    @php $record = $plan->record; @endphp
-                    <div class="confirmed-box" @if(!$loop->last) style="margin-bottom:var(--space-4);" @endif>
-                        <div class="box-label">
-                            <span class="dot"></span>
-                            {{ $plan->method === 'home_visit' ? 'เยี่ยมบ้าน' : 'โทรติดตาม' }}ครั้งที่ {{ $plan->plan_number }}
-                            — {{ \App\Support\ThaiDate::dateTime($record->visited_at) }} น.
-                        </div>
-                        <div class="field-grid">
-                            @include('referrals._record-details', ['record' => $record, 'plan' => $plan])
-                            <div class="field full">
-                                <label>อาการ/ปัญหาที่พบ</label>
-                                <div class="field-value multiline">{{ $record->raw_notes }}</div>
+                <ul class="attachment-list">
+                    @foreach ($referral->attachments as $attachment)
+                        @php
+                            $ext = strtoupper(pathinfo($attachment->original_name, PATHINFO_EXTENSION));
+                            $sizeLabel = $attachment->size >= 1048576
+                                ? number_format($attachment->size / 1048576, 1).' MB'
+                                : number_format($attachment->size / 1024).' KB';
+                        @endphp
+                        <li>
+                            <div class="attachment-icon">{{ in_array($ext, ['JPG', 'JPEG', 'PNG']) ? '🖼️' : '📄' }}</div>
+                            <div>
+                                <div class="attachment-name">{{ $attachment->original_name }}</div>
+                                <div class="attachment-meta">{{ $ext }} · {{ $sizeLabel }} · อัปโหลดโดย {{ $attachment->uploader->name }}</div>
                             </div>
-                            @if ($record->risk_flag)
-                                <div class="field full">
-                                    <label>สัญญาณเสี่ยง</label>
-                                    <div class="field-value"><span class="chip chip-risk">พบความเสี่ยง</span></div>
-                                </div>
-                            @endif
-                        </div>
-                        <p style="margin:var(--space-3) 0 0;font-size:14px;color:var(--color-neutral-900);">
-                            การตัดสินใจของพยาบาล: <strong>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}</strong>
-                            <span class="caption">— ยืนยันโดย {{ $record->confirmer->name }} เมื่อ {{ \App\Support\ThaiDate::dateTime($record->confirmed_at) }}</span>
-                        </p>
-                        @if ($record->decision_notes)
-                            <p style="margin:6px 0 0;font-size:14px;color:var(--color-neutral-700);">{{ $record->decision_notes }}</p>
-                        @endif
-                        <p style="margin:8px 0 0;"><a href="{{ route('follow-up-plans.review', $plan) }}" style="color:var(--color-primary-700);font-size:13px;">เปิดหน้าผลติดตามฉบับเต็ม →</a></p>
-                    </div>
-                @endforeach
+                            <a class="download" href="{{ route('referrals.attachments.download', [$referral, $attachment]) }}">ดาวน์โหลด</a>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         </div>
     @endif
@@ -466,7 +614,7 @@
     @endif
 
     <div class="card">
-        <div class="card-head"><span class="h2">ประวัติเคส (Timeline)</span></div>
+        <div class="card-head"><span class="h2">ประวัติเคสโดยละเอียด</span></div>
         <div class="card-body">
             <div class="timeline">
                 <div class="timeline-item">
@@ -525,4 +673,22 @@
             </div>
         </div>
     </div>
+    </div>
+
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('#rsTabs .rs-tab');
+            function show(name) {
+                tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.t === name); });
+                ['overview', 'results', 'schedule', 'history'].forEach(function (n) {
+                    var p = document.getElementById('rs-' + n);
+                    p.style.display = n === name ? 'flex' : 'none';
+                });
+                try { history.replaceState(null, '', '#' + name); } catch (e) {}
+            }
+            tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.t); }); });
+            var h = (location.hash || '').replace('#', '');
+            if (['results', 'schedule', 'history'].indexOf(h) !== -1) { show(h); }
+        })();
+    </script>
 </x-app-layout>

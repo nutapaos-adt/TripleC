@@ -1,22 +1,20 @@
 <x-app-layout>
     <x-slot name="header">ติดตามผลการเยี่ยม</x-slot>
 
+    <x-results-styles />
     @php
-        $chip = function (string $key, string $label) use ($counts, $outcome) {
+        $pill = function (string $key, string $label, ?string $color = null) use ($counts, $outcome) {
             $active = $outcome === $key || ($key === 'all' && ! $outcome);
             $query = array_filter(array_merge(request()->query(), ['outcome' => $key === 'all' ? null : $key, 'page' => null]));
 
-            return [
-                'href' => route('ward.visit-results', $query),
-                'label' => $label.' ('.($counts[$key] ?? 0).')',
-                'active' => $active,
-            ];
+            return ['href' => route('ward.visit-results', $query), 'label' => $label, 'n' => $counts[$key] ?? 0, 'active' => $active, 'color' => $color];
         };
-        $chips = [
-            $chip('all', 'ทั้งหมด'),
-            $chip('risk', 'พบความเสี่ยง'),
-            $chip('normal', 'ปกติ ไม่พบความเสี่ยง'),
-            $chip('closed', 'ปิดเคสแล้ว'),
+        $pills = [
+            $pill('all', 'ทั้งหมด'),
+            $pill('risk', 'พบความเสี่ยง', 'var(--color-risk)'),
+            $pill('watch', 'เฝ้าระวัง', 'var(--color-warning)'),
+            $pill('normal', 'ปกติ', 'var(--color-success)'),
+            $pill('closed', 'ปิดเคสแล้ว'),
         ];
     @endphp
 
@@ -25,9 +23,9 @@
         <div class="sub">สื่อสารอาการของผู้ป่วยหลังได้รับการเยี่ยม — เคสที่ทีมเยี่ยมบ้านลงพื้นที่/โทรติดตามแล้วอย่างน้อย 1 ครั้ง แสดงทุกเคสรวมทั้งเคสที่ปกติดี กด "ดูผลการเยี่ยม" เพื่ออ่านอาการ ผลประเมิน และการตัดสินใจของพยาบาลทุกครั้งที่เยี่ยม</div>
     </div>
 
-    <div class="btn-row">
-        @foreach ($chips as $c)
-            <a href="{{ $c['href'] }}" class="btn btn-sm {{ $c['active'] ? 'btn-primary' : 'btn-secondary' }}">{{ $c['label'] }}</a>
+    <div class="rs-filters">
+        @foreach ($pills as $p)
+            <a href="{{ $p['href'] }}" class="rs-fpill {{ $p['active'] ? 'on' : '' }}">{{ $p['label'] }}<span class="n" @if ($p['color']) style="color:{{ $p['color'] }}" @endif>{{ $p['n'] }}</span></a>
         @endforeach
     </div>
 
@@ -65,75 +63,65 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-head">
-            <div class="h2">รายการเคส</div>
-            <div class="sub">{{ $rows->total() }} รายการ</div>
-        </div>
-        <div class="card-body">
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ผู้ป่วย</th>
-                            <th>ประเภทเคส</th>
-                            <th>เยี่ยมล่าสุด</th>
-                            <th>อาการหลังเยี่ยมล่าสุด</th>
-                            <th>นัดถัดไป</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($rows as $row)
-                            @php
-                                $referral = $row['referral'];
-                                $latestPlan = $row['latest_plan'];
-                            @endphp
-                            <tr>
-                                <td>
-                                    <div class="patient-name">{{ $referral->patient->name }}</div>
-                                    <div class="patient-hn">HN {{ $referral->patient->hn }}</div>
-                                </td>
-                                <td>
-                                    <span class="chip chip-casetype">{{ $referral->caseType?->name ?? '—' }}</span>
-                                </td>
-                                <td>
-                                    <div class="due-date">{{ \App\Support\ThaiDate::date($row['latest_visited_at']) ?? '—' }}</div>
-                                    <div class="caption">{{ $row['latest_record']->method === 'home_visit' ? 'ลงพื้นที่เยี่ยมบ้าน' : 'โทรติดตาม' }}</div>
-                                </td>
-                                <td style="max-width:380px;">
-                                    @if ($row['is_risk'])
-                                        <span class="chip chip-risk">พบความเสี่ยง</span>
-                                    @elseif ($row['is_closed'])
-                                        <span class="chip chip-closed">ปิดเคสแล้ว</span>
-                                    @else
-                                        <span class="chip chip-success">ปกติ ไม่พบความเสี่ยง</span>
-                                    @endif
-                                    @foreach (array_slice($row['latest_record']->attentionPoints(), 0, 3) as $point)
-                                        <span class="chip {{ $point['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $point['text'] }}</span>
-                                    @endforeach
-                                    <div class="caption" style="margin-top:4px;">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', (string) $row['latest_record']->raw_notes), 110) }}</div>
-                                </td>
-                                <td class="due-date">{{ $row['next_plan'] ? \App\Support\ThaiDate::date($row['next_plan']->due_date) : '—' }}</td>
-                                <td style="text-align:right;">
-                                    <a href="{{ route('ward.visit-results.show', $referral) }}" class="btn btn-secondary btn-sm">ดูผลการเยี่ยม</a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8) 0;">{{ $q !== '' ? 'ไม่พบผู้ป่วยที่ตรงกับ "'.$q.'" ในรายการที่ได้รับการเยี่ยมแล้ว' : 'ไม่พบรายการที่ตรงกับเงื่อนไข' }}
-                                    @if ($q !== '')
-                                        <div class="caption" style="margin-top:6px;">หน้านี้แสดงเฉพาะเคสที่ทีมเยี่ยมบ้านลงพื้นที่/โทรติดตามแล้วอย่างน้อย 1 ครั้ง · ถ้าผู้ป่วยยังไม่เคยได้รับการเยี่ยม ให้ค้นในหน้า <a href="{{ route('referrals.index', ['q' => $q]) }}">รายการเคส</a></div>
-                                    @endif</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+    <div class="caption">{{ $rows->total() }} รายการ</div>
 
-            <div style="margin-top:var(--space-4);">
-                {{ $rows->links() }}
+    <div style="display:flex;flex-direction:column;gap:var(--space-3);">
+        @forelse ($rows as $row)
+            @php
+                $referral = $row['referral'];
+                $record = $row['latest_record'];
+                $tone = match ($row['outcome']) { 'risk' => 'risk', 'watch' => 'watch', 'normal' => 'ok', default => '' };
+                $initials = mb_substr(preg_replace('/^(นางสาว|นาย|นาง|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|น\.ส\.)\s*/u', '', $referral->patient->name), 0, 2);
+            @endphp
+            <div class="card rs-pcard {{ $tone }}">
+                <div class="rs-av {{ $tone }}">{{ $initials }}</div>
+                <div class="mid">
+                    <div>
+                        <strong>{{ $referral->patient->name }}</strong>
+                        <span class="caption">HN {{ $referral->patient->hn }} · {{ $referral->caseType?->name ?? '—' }}</span>
+                    </div>
+                    <div style="margin-top:4px;">
+                        @if ($row['is_risk'])
+                            <span class="chip chip-risk">พบความเสี่ยง</span>
+                        @elseif ($row['is_closed'])
+                            <span class="chip chip-closed">ปิดเคสแล้ว</span>
+                        @elseif ($row['outcome'] === 'watch')
+                            <span class="chip chip-warning">เฝ้าระวัง</span>
+                        @else
+                            <span class="chip chip-success">ปกติ ไม่พบความเสี่ยง</span>
+                        @endif
+                        @foreach (array_slice($record->attentionPoints(), 0, 3) as $point)
+                            <span class="chip {{ $point['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $point['text'] }}</span>
+                        @endforeach
+                        @if ($referral->patient->hasActualAddress())
+                            <span class="chip chip-warning" title="ทีมพบที่อยู่จริงที่ต่างจากที่หอส่งมา — ดูรายละเอียดในผลการเยี่ยม">ที่อยู่จริงต่างจากที่ส่งมา</span>
+                        @endif
+                    </div>
+                    <div class="caption" style="margin-top:4px;">“{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', (string) $record->raw_notes), 110) }}”</div>
+                </div>
+                <div class="side">
+                    <div class="caption">เยี่ยมล่าสุด {{ \App\Support\ThaiDate::date($row['latest_visited_at']) ?? '—' }} · {{ $record->method === 'home_visit' ? 'ลงพื้นที่' : 'โทร' }}</div>
+                    @if ($row['next_plan'])
+                        <span class="chip chip-method">นัดถัดไป {{ \App\Support\ThaiDate::date($row['next_plan']->due_date) }}</span>
+                    @elseif (! $row['is_closed'])
+                        <span class="chip chip-neutral">ยังไม่มีนัดถัดไป</span>
+                    @endif
+                    <div style="margin-top:4px;">
+                        <a href="{{ route('ward.visit-results.show', $referral) }}" class="btn btn-secondary btn-sm">ดูผลการเยี่ยม ›</a>
+                    </div>
+                </div>
             </div>
-        </div>
+        @empty
+            <div class="card" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8);">
+                {{ $q !== '' ? 'ไม่พบผู้ป่วยที่ตรงกับ "'.$q.'" ในรายการที่ได้รับการเยี่ยมแล้ว' : 'ไม่พบรายการที่ตรงกับเงื่อนไข' }}
+                @if ($q !== '')
+                    <div class="caption" style="margin-top:6px;">หน้านี้แสดงเฉพาะเคสที่ทีมเยี่ยมบ้านลงพื้นที่/โทรติดตามแล้วอย่างน้อย 1 ครั้ง · ถ้าผู้ป่วยยังไม่เคยได้รับการเยี่ยม ให้ค้นในหน้า <a href="{{ route('referrals.index', ['q' => $q]) }}">รายการเคส</a></div>
+                @endif
+            </div>
+        @endforelse
+    </div>
+
+    <div style="margin-top:var(--space-2);">
+        {{ $rows->links() }}
     </div>
 </x-app-layout>

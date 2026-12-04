@@ -37,7 +37,8 @@ class WardController extends Controller
         $rows = $referrals
             ->map(function (Referral $referral) {
                 $latestRecord = $this->latestRecord($referral);
-                $isRisk = $latestRecord?->risk_flag === true;
+                $points = $latestRecord?->attentionPoints() ?? [];
+                $isRisk = $latestRecord?->risk_flag === true || collect($points)->contains('level', 'critical');
                 $isClosed = $referral->status === Referral::STATUS_CLOSED;
 
                 return [
@@ -48,7 +49,7 @@ class WardController extends Controller
                     'latest_visited_at' => $latestRecord?->visited_at,
                     'is_risk' => $isRisk,
                     'is_closed' => $isClosed,
-                    'outcome' => $isRisk ? 'risk' : ($isClosed ? 'closed' : 'normal'),
+                    'outcome' => $isRisk ? 'risk' : ($isClosed ? 'closed' : ($points !== [] ? 'watch' : 'normal')),
                 ];
             })
             ->filter(fn (array $row) => $row['latest_visited_at'] !== null)
@@ -60,11 +61,12 @@ class WardController extends Controller
         $counts = [
             'all' => $rows->count(),
             'risk' => $rows->where('outcome', 'risk')->count(),
+            'watch' => $rows->where('outcome', 'watch')->count(),
             'normal' => $rows->where('outcome', 'normal')->count(),
             'closed' => $rows->where('outcome', 'closed')->count(),
         ];
 
-        if (in_array($outcome, ['risk', 'normal', 'closed'], true)) {
+        if (in_array($outcome, ['risk', 'watch', 'normal', 'closed'], true)) {
             $rows = $rows->where('outcome', $outcome)->values();
         }
 

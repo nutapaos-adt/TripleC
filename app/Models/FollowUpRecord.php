@@ -29,6 +29,7 @@ class FollowUpRecord extends Model
         'height_cm',
         'tka_assessment',
         'adl_scores',
+        'address_update',
         'palliative_assessment',
         'postpartum_assessment',
         'photo_paths',
@@ -50,6 +51,23 @@ class FollowUpRecord extends Model
         'deletion_reason',
     ];
 
+    /** คอลัมน์ address_update มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ยังไม่มี = ฟีเจอร์ปิดอยู่ ไม่ error) */
+    public static function addressUpdateSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('follow_up_records', 'address_update')
+            && Patient::actualAddressSupported();
+    }
+
+    /** การแก้ที่อยู่ที่ทีมบันทึกในการเยี่ยมครั้งนี้เสนอให้เปลี่ยนเขต และพยาบาลยังไม่ได้ยืนยัน/ปฏิเสธ */
+    public function hasPendingZoneChange(): bool
+    {
+        $au = $this->address_update;
+
+        return is_array($au) && ! empty($au['zone_change']) && empty($au['zone_decision']);
+    }
+
     protected function casts(): array
     {
         return [
@@ -61,6 +79,7 @@ class FollowUpRecord extends Model
             'adl_scores' => 'array',
             'palliative_assessment' => 'array',
             'postpartum_assessment' => 'array',
+            'address_update' => 'array',
             'photo_paths' => 'array',
             'ai_analysis' => 'array',
             'ai_analysis_generated_at' => 'datetime',
