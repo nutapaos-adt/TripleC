@@ -4,6 +4,7 @@
     หมายเหตุ: ข้อมูลชุดเดียวกับที่ AI ได้รับเป็นบริบท (ไม่รวมชื่อ/HN/เบอร์โทร) — เป็นบริบทเท่านั้น ไม่ใช่ผลที่พบในครั้งนี้
 --}}
 @php
+    $plan->referral->loadMissing('followUpPlans.record');
     $bgRef = $plan->referral;
     $bgPatient = $bgRef->patient;
     $bgSummary = $bgRef->confirmed_summary ?? $bgRef->ai_summary ?? [];
@@ -22,7 +23,11 @@
     <summary style="cursor:pointer;list-style:none;padding:var(--space-4) var(--space-5);display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;">
         <span>
             <span class="h2" style="display:block;">ข้อมูลเคส (ที่มาของผู้ป่วย)</span>
-            <span class="caption">ใช้เทียบกับผลที่ AI วิเคราะห์ — ข้อมูลพื้นฐานเหล่านี้ AI ได้รับเป็นบริบท (ยกเว้นชื่อ/HN/เบอร์โทรที่ไม่ส่งให้ AI) และไม่ใช่ผลที่พบในครั้งนี้</span>
+            @if (! empty($bgForRecord))
+                <span class="caption">ดูก่อนกรอก — วินิจฉัย ประเด็นที่หอฝากติดตาม และผลการติดตามครั้งก่อน</span>
+            @else
+                <span class="caption">ใช้เทียบกับผลที่ AI วิเคราะห์ — ข้อมูลพื้นฐานเหล่านี้ AI ได้รับเป็นบริบท (ยกเว้นชื่อ/HN/เบอร์โทรที่ไม่ส่งให้ AI) และไม่ใช่ผลที่พบในครั้งนี้</span>
+            @endif
         </span>
         <span class="caption">กดเพื่อย่อ/ขยาย</span>
     </summary>

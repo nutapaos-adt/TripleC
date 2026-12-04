@@ -49,6 +49,9 @@
         </div>
     </section>
 
+    {{-- ข้อมูลเคสให้ผู้บันทึกเห็นก่อนกรอก: วินิจฉัย ประเด็นที่หอฝากติดตาม และผลครั้งก่อน --}}
+    @include('follow-up._case-background', ['plan' => $plan, 'bgForRecord' => true])
+
     <div class="card">
         <div class="card-body" style="padding-top:var(--space-5);">
             <form method="POST" action="{{ $editing ? route('follow-up-plans.record.update', $plan) : route('follow-up-plans.record.store', $plan) }}" enctype="multipart/form-data" id="followupForm">

@@ -32,7 +32,7 @@
 
     <div class="btn-row">
         @foreach ($statusChips as $value => $label)
-            <a href="{{ route('follow-up-plans.index', array_filter(['status' => $value, 'year' => $year, 'month' => $month])) }}"
+            <a href="{{ route('follow-up-plans.index', array_filter(['status' => $value, 'year' => $year, 'month' => $month, 'q' => $q])) }}"
                class="btn btn-sm {{ $status === $value ? 'btn-primary' : 'btn-secondary' }}">
                 {{ $label }} ({{ $counts[$countKeys[$value]] }})
             </a>
@@ -42,6 +42,11 @@
     <form method="GET" action="{{ route('follow-up-plans.index') }}" class="btn-row" id="dateFilterForm">
         @if ($status)
             <input type="hidden" name="status" value="{{ $status }}">
+        @endif
+        <input type="search" name="q" value="{{ $q }}" placeholder="ค้นหาชื่อผู้ป่วย / HN" maxlength="60" style="width:240px;">
+        <button type="submit" class="btn btn-sm btn-primary">ค้นหา</button>
+        @if ($q !== '')
+            <a href="{{ route('follow-up-plans.index', array_filter(['status' => $status, 'year' => $year, 'month' => $month])) }}" class="btn btn-sm btn-secondary">ล้างคำค้น</a>
         @endif
         <span class="label" style="align-self:center;">กรองตามกำหนด:</span>
         <select name="year" onchange="document.getElementById('dateFilterForm').submit()" style="width:auto;">
@@ -111,16 +116,37 @@
                             </td>
                             <td>
                                 @if (! $isDone)
-                                    <a href="{{ route('follow-up-plans.record.create', $plan) }}" class="btn btn-sm btn-secondary">บันทึกผล →</a>
+                                    <a href="{{ route('follow-up-plans.record.create', $plan) }}" class="btn btn-sm btn-primary">บันทึกผล →</a>
                                 @else
-                                    <a href="{{ route('follow-up-plans.review', $plan) }}" class="btn btn-sm btn-secondary">ดูรายละเอียด →</a>
+                                    @php
+                                        // เคสที่เยี่ยมแล้วแต่ยังไม่ปิด: หานัดถัดไปของเคสเดียวกัน เพื่อให้บันทึกครั้งต่อไปได้จากแถวนี้เลย
+                                        $caseRef = $plan->referral;
+                                        $nextOpenPlan = $caseRef->followUpPlans
+                                            ->where('status', \App\Models\FollowUpPlan::STATUS_SCHEDULED)
+                                            ->filter(fn ($p) => ! $p->record)
+                                            ->sortBy('plan_number')
+                                            ->first();
+                                        $thisRecord = $plan->record;
+                                    @endphp
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                        @if ($nextOpenPlan)
+                                            <a href="{{ route('follow-up-plans.record.create', $nextOpenPlan) }}" class="btn btn-sm btn-primary">บันทึกครั้งที่ {{ $nextOpenPlan->plan_number }} →</a>
+                                        @elseif ($caseRef->status === \App\Models\Referral::STATUS_CLOSED)
+                                            <span class="chip chip-closed">ปิดเคสแล้ว</span>
+                                        @elseif ($thisRecord && ! $thisRecord->isConfirmed())
+                                            <span class="chip chip-method" title="พยาบาลต้องยืนยันการตัดสินใจก่อน ระบบจึงสร้างนัดครั้งถัดไป">รอพยาบาลตัดสินใจ</span>
+                                        @else
+                                            <span class="chip chip-method">ยังไม่มีนัดถัดไป</span>
+                                        @endif
+                                        <a href="{{ route('follow-up-plans.review', $plan) }}" class="btn btn-sm btn-secondary">ดูรายละเอียด</a>
+                                    </div>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="7" style="text-align:center;color:var(--color-neutral-500);padding:var(--space-8);">
-                                ไม่มีรายการในหมวดนี้
+                                {{ $q !== '' ? 'ไม่พบ "'.$q.'" ในหมวดนี้ — ลองกด "ทั้งหมด" หรือล้างคำค้น' : 'ไม่มีรายการในหมวดนี้' }}
                             </td>
                         </tr>
                     @endforelse

@@ -33,11 +33,13 @@ class FollowUpController extends Controller
         $status = $request->query('status');
         $year = $request->query('year');
         $month = $request->query('month');
+        $q = trim((string) $request->query('q', ''));
 
         $user = Auth::user();
         $notCancelled = fn ($query) => $query
             ->where('status', '!=', FollowUpPlan::STATUS_CANCELLED)
-            ->whereHas('referral', fn ($referral) => $referral->visibleTo($user));
+            ->whereHas('referral', fn ($referral) => $referral->visibleTo($user))
+            ->when($q !== '', fn ($query) => $query->whereHas('referral.patient', fn ($patient) => $patient->search($q)));
 
         $counts = [
             'all' => FollowUpPlan::tap($notCancelled)->count(),
@@ -58,7 +60,7 @@ class FollowUpController extends Controller
                 ->count(),
         ];
 
-        $query = FollowUpPlan::with(['referral.patient', 'referral.caseType'])
+        $query = FollowUpPlan::with(['referral.patient', 'referral.caseType', 'referral.followUpPlans.record'])
             ->tap($notCancelled);
 
         match ($status) {
@@ -86,7 +88,7 @@ class FollowUpController extends Controller
             ->unique()
             ->values();
 
-        return view('follow-up.index', compact('plans', 'counts', 'status', 'year', 'month', 'availableYears'));
+        return view('follow-up.index', compact('plans', 'counts', 'status', 'year', 'month', 'q', 'availableYears'));
     }
 
     public function createRecord(FollowUpPlan $plan): View
