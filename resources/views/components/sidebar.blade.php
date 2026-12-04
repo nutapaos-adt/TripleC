@@ -52,8 +52,8 @@
         $mainItems = [
             $item('แดชบอร์ด', 'dashboard', 'dashboard', route('dashboard')),
             $item('รายการเคส', 'list', ['referrals.index', 'referrals.create', 'referrals.show'], route('referrals.index')),
-            $item('วิเคราะห์แผนการพยาบาล', 'clipboard-check', ['care-plan.pending', 'referrals.care-plan*'], route('care-plan.pending'), $pendingWork),
-            $item('บันทึกการเยี่ยมบ้าน', 'calendar', ['follow-up-plans.index', 'follow-up-plans.record.*', 'follow-up-plans.review'], route('follow-up-plans.index')),
+            $item('วิเคราะห์แผนการพยาบาล', 'clipboard-check', ['care-plan.pending', 'referrals.care-plan*', 'follow-up-plans.review'], route('care-plan.pending'), $pendingWork),
+            $item('บันทึกการเยี่ยมบ้าน', 'calendar', ['follow-up-plans.index', 'follow-up-plans.record.*'], route('follow-up-plans.index')),
             $item('ติดตามผลการเยี่ยม', 'users', ['ward.visit-results', 'ward.visit-results.show'], route('ward.visit-results')),
             $item('สรุปข้อมูลสำคัญงานเยี่ยมบ้าน', 'chart', 'reports.visit-summary', route('reports.visit-summary')),
             $item('สรุปรายงานประจำเดือน', 'document', 'reports.monthly', route('reports.monthly')),

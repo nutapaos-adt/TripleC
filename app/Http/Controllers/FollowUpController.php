@@ -153,14 +153,16 @@ class FollowUpController extends Controller
             dispatch(fn () => app(FollowUpAnalysisRunner::class)->run(FollowUpRecord::find($recordId)))->afterResponse();
         }
 
-        $message = 'บันทึกผลติดตามเรียบร้อยแล้ว — ระบบกำลังให้ AI วิเคราะห์ความเสี่ยงให้อัตโนมัติ ตรวจสอบและยืนยันการตัดสินใจได้ในหน้านี้';
+        // ผู้ช่วยทีมเยี่ยมบ้านหยุดที่ขั้นบันทึก — เคสเข้าคิว "วิเคราะห์หลังเยี่ยม" (AI ร่างให้เบื้องหลัง) ให้พยาบาลวิเคราะห์/ตัดสินใจต่อ
+        $message = 'บันทึกผลติดตามของ '.$plan->referral->patient->name.' เรียบร้อยแล้ว — ส่งเข้าคิว "วิเคราะห์หลังเยี่ยม" ให้พยาบาลแล้ว (AI กำลังร่างผลวิเคราะห์ให้เบื้องหลัง)';
         if ($milestonePlan) {
             $message .= ' — ระบบกำหนดนัดครั้งที่ '.$milestonePlan->plan_number.' วันที่ '.\App\Support\ThaiDate::date($milestonePlan->due_date).' ตามเกณฑ์ให้แล้ว';
         }
 
         return redirect()
-            ->route('follow-up-plans.review', $plan)
-            ->with('status', $message);
+            ->route('follow-up-plans.index')
+            ->with('status', $message)
+            ->with('status_action', ['label' => 'พยาบาล: ไปวิเคราะห์ผลเคสนี้ต่อ →', 'url' => route('follow-up-plans.review', $plan)]);
     }
 
     /**

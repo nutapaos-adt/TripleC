@@ -182,8 +182,9 @@ class AutoAnalysisAndFlowTest extends TestCase
 
         $this->actingAs($this->team())->post(route('follow-up-plans.record.store', $plan), [
             'method' => 'home_visit', 'visited_at' => '2026-11-23 09:00', 'raw_notes' => 'เหนื่อยหอบมากขึ้น', 'vs_spo2' => 88,
-        ])->assertRedirect(route('follow-up-plans.review', $plan))
-            ->assertSessionHas('status', fn ($m) => str_contains($m, 'AI วิเคราะห์ความเสี่ยงให้อัตโนมัติ'));
+        ])->assertRedirect(route('follow-up-plans.index'))
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'วิเคราะห์หลังเยี่ยม') && str_contains($m, 'AI กำลังร่าง'))
+            ->assertSessionHas('status_action');
 
         $record = $plan->fresh()->record;
         $this->assertNotNull($record->ai_analysis);

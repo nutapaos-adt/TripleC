@@ -96,6 +96,9 @@
                     @if (session('status') && ! in_array(session('status'), $breezeStatusCodes, true))
                         <div class="banner">
                             <div class="banner-text"><p>{{ session('status') }}</p></div>
+                            @if (is_array(session('status_action')))
+                                <a href="{{ session('status_action.url') }}" class="btn btn-sm btn-secondary" style="white-space:nowrap;">{{ session('status_action.label') }}</a>
+                            @endif
                         </div>
                     @endif
                     @if (session('error'))

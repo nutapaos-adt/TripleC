@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        บันทึกผลติดตาม — {{ $plan->referral->patient->name }}
+        วิเคราะห์ผลการเยี่ยม — {{ $plan->referral->patient->name }}
     </x-slot>
 
     @php
