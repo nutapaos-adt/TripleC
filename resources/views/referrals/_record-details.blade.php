@@ -9,10 +9,11 @@
     $facts = array_values(array_filter([
         $record->weight_kg ? ['น้ำหนัก', $record->weight_kg.' กก.'] : null,
         $record->height_cm ? ['ส่วนสูง', $record->height_cm.' ซม.'] : null,
-        $record->bmi() ? ['BMI', $record->bmi().' ('.$record->bmiCategory().')'] : null,
+        $record->bmi() ? ['BMI · '.$record->bmiCategory(), $record->bmi()] : null,
         ($record->adlTotal() !== null && ($record->adlMax() === \App\Support\BarthelAdl::MAX_TOTAL || $plan->referral->severity_group === \App\Models\Referral::SEVERITY_RED || $plan->referral->isPalliative())) ? ['ADL', $record->adlTotal().' / '.$record->adlMax()] : null,
         $plan->referral->isPalliative() && $record->pps_score !== null ? ['PPS Score', $record->pps_score] : null,
     ]));
+    $hasVitals = collect($vitalLabels)->contains(fn ($l, $k) => isset($vitals[$k]) && $vitals[$k] !== '');
     $tkaRows = $record->tkaSummary();
     $pal = $record->palliative_assessment ?? [];
     $pp = $record->postpartum_assessment ?? [];
@@ -28,29 +29,24 @@
     @include('follow-up._address-update', ['record' => $record, 'plan' => $plan])
 @endif
 
-@if ($facts)
-    <div class="field full">
-        <div class="rs-tiles">
-            @foreach ($facts as [$factLabel, $factValue])
-                <div class="rs-tile"><span class="k">{{ $factLabel }}</span><b style="font-size:17px;">{{ $factValue }}</b></div>
-            @endforeach
-        </div>
+@if ($record->general_appearance)
+    <div class="field full rs-blk">
+        <div class="rs-kv" style="border-bottom:0;padding:0;"><span>ลักษณะทั่วไป</span><b>{{ $record->general_appearance }}</b></div>
     </div>
 @endif
 
-@if ($record->general_appearance)
-    <div class="field full"><label>ลักษณะทั่วไป</label><div class="field-value">{{ $record->general_appearance }}</div></div>
-@endif
-
-@if (! empty($vitals))
-    <div class="field full">
-        <label>สัญญาณชีพ</label>
+@if ($hasVitals || $facts)
+    <div class="field full rs-blk">
+        <div class="rs-sec">สัญญาณชีพและร่างกาย</div>
         <div class="rs-tiles">
             @foreach ($vitalLabels as $key => $label)
                 @if (isset($vitals[$key]) && $vitals[$key] !== '')
                     @php $vitalBad = collect($vitalFlags)->contains(fn ($f) => $f['key'] === $key); @endphp
                     <div class="rs-tile {{ $vitalBad ? 'bad' : '' }}"><span class="k">{{ $label }}</span><b>{{ $vitals[$key] }}</b></div>
                 @endif
+            @endforeach
+            @foreach ($facts as [$factLabel, $factValue])
+                <div class="rs-tile"><span class="k">{{ $factLabel }}</span><b>{{ $factValue }}</b></div>
             @endforeach
         </div>
         @if ($vitalFlags)
@@ -64,58 +60,89 @@
 @endif
 
 @if ($tkaRows)
-    <div class="field full">
-        <label>ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA)</label>
-        <div class="field-value">
-            @foreach ($tkaRows as [$tkaLabel, $tkaText, $tkaWatch])
-                <div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;">
-                    <span style="min-width:150px;color:var(--color-neutral-600);">{{ $tkaLabel }}</span>
-                    <span><strong>{{ $tkaText }}</strong>@if ($tkaWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
-                </div>
-            @endforeach
-        </div>
+    <div class="field full rs-blk">
+        <div class="rs-sec">ผลประเมินหลังผ่าตัดเปลี่ยนข้อเข่า (TKR/UKA)</div>
+        <details class="rs-fold" open>
+            <summary><span>ผลประเมิน@if (collect($tkaRows)->where(2, true)->count()) <span class="chip chip-warning" style="margin:0 0 0 6px;">{{ collect($tkaRows)->where(2, true)->count() }} จุดควรดู</span>@endif</span></summary>
+            <div class="rs-body">
+                @foreach ($tkaRows as [$tkaLabel, $tkaText, $tkaWatch])
+                    <div class="rs-kv">
+                        <span>{{ $tkaLabel }}</span>
+                        <span><strong>{{ $tkaText }}</strong>@if ($tkaWatch) <span class="chip chip-warning" style="margin-left:6px;">ควรดู</span>@endif</span>
+                    </div>
+                @endforeach
+            </div>
+        </details>
     </div>
 @endif
 
 @if ($pal)
-    <div class="field full">
-        <label>ผลประเมิน Palliative Care</label>
-        <div class="field-value">
-            @if (isset($pal['qol']))
-                <div style="margin-bottom:4px;"><strong>คุณภาพชีวิต</strong> {{ $pal['qol'] }} / {{ \App\Support\PalliativeAssessment::QOL_MAX }} · {{ \App\Support\PalliativeAssessment::qolLevel($pal['qol']) }}</div>
-            @endif
-            @if (! empty($pal['esas']))
-                <div style="margin-bottom:4px;"><strong>ESAS</strong>
-                    @foreach (\App\Support\PalliativeAssessment::ESAS as $key => $label)
-                        @if (isset($pal['esas'][$key]))<span style="margin-right:10px;white-space:nowrap;">{{ $label }} <strong>{{ $pal['esas'][$key] }}</strong></span>@endif
-                    @endforeach
+    <div class="field full rs-blk">
+        <div class="rs-sec">ผลประเมิน Palliative Care</div>
+        @if (isset($pal['qol']))
+            <div class="rs-tiles" style="margin-bottom:4px;">
+                <div class="rs-tile" style="max-width:none;flex:0 1 auto;"><span class="k">คุณภาพชีวิต</span><b>{{ $pal['qol'] }} / {{ \App\Support\PalliativeAssessment::QOL_MAX }} <span style="font-size:14px;font-weight:600;color:var(--color-neutral-700);">· {{ \App\Support\PalliativeAssessment::qolLevel($pal['qol']) }}</span></b></div>
+            </div>
+        @endif
+        @if (! empty($pal['esas']))
+            <details class="rs-fold" open>
+                <summary><span>ESAS (อาการรบกวน 0–10)</span></summary>
+                <div class="rs-body">
+                    <div class="rs-tiles">
+                        @foreach (\App\Support\PalliativeAssessment::ESAS as $key => $label)
+                            @if (isset($pal['esas'][$key]))
+                                <div class="rs-tile" style="min-width:120px;"><span class="k">{{ $label }}</span><b style="font-size:18px;">{{ $pal['esas'][$key] }}</b></div>
+                            @endif
+                        @endforeach
+                    </div>
                 </div>
-            @endif
-            @if (! empty($pal['dep']))
-                <div style="margin-bottom:4px;"><strong>ซึมเศร้า 2Q</strong>
+            </details>
+        @endif
+        @if (! empty($pal['dep']))
+            <details class="rs-fold">
+                <summary><span>ซึมเศร้า 2Q</span></summary>
+                <div class="rs-body">
                     @foreach (\App\Support\PalliativeAssessment::DEPRESSION_QUESTIONS as $key => $text)
-                        @if (isset($pal['dep'][$key]))<span style="margin-right:10px;">ข้อ {{ $loop->iteration }}: {{ $pal['dep'][$key] ? 'มี' : 'ไม่มี' }}</span>@endif
+                        @if (isset($pal['dep'][$key]))
+                            <div class="rs-kv"><span>ข้อ {{ $loop->iteration }}</span><b>{{ $pal['dep'][$key] ? 'มี' : 'ไม่มี' }}</b></div>
+                        @endif
                     @endforeach
                 </div>
-            @endif
-            @if (! empty($pal['inh']))
-                <div style="margin-bottom:4px;"><strong>INHOMESSS</strong>
+            </details>
+        @endif
+        @if (! empty($pal['inh']))
+            <details class="rs-fold">
+                <summary><span>INHOMESSS</span></summary>
+                <div class="rs-body">
                     @foreach (\App\Support\PalliativeAssessment::INHOMESSS as $key => [$letter, $title, $max])
-                        @if (isset($pal['inh'][$key]))<span style="margin-right:10px;white-space:nowrap;">{{ $title }} <strong>{{ $pal['inh'][$key] }}/{{ $max }}</strong></span>@endif
+                        @if (isset($pal['inh'][$key]))
+                            <div class="rs-kv"><span>{{ $title }}</span><b>{{ $pal['inh'][$key] }}/{{ $max }}</b></div>
+                        @endif
                     @endforeach
                 </div>
-            @endif
-            @foreach (['waist_cm' => 'รอบเอว (ซม.)', 'dtx' => 'DTX (mg%)', 'complications' => 'โรคแทรกซ้อน', 'spiritual' => 'Spiritual', 'expectations' => 'ความคาดหวังของผู้ป่วย/ญาติ'] as $key => $label)
-                @if (isset($pal[$key]) && $pal[$key] !== '')<div style="margin-bottom:2px;"><strong>{{ $label }}</strong> {{ $pal[$key] }}</div>@endif
-            @endforeach
-        </div>
+            </details>
+        @endif
+        @php
+            $palOthers = collect(['waist_cm' => 'รอบเอว (ซม.)', 'dtx' => 'DTX (mg%)', 'complications' => 'โรคแทรกซ้อน', 'spiritual' => 'Spiritual', 'expectations' => 'ความคาดหวังของผู้ป่วย/ญาติ'])
+                ->filter(fn ($l, $k) => isset($pal[$k]) && $pal[$k] !== '');
+        @endphp
+        @if ($palOthers->isNotEmpty())
+            <details class="rs-fold">
+                <summary><span>ข้อมูลอื่นๆ</span></summary>
+                <div class="rs-body">
+                    @foreach ($palOthers as $key => $label)
+                        <div class="rs-kv"><span>{{ $label }}</span><b>{{ $pal[$key] }}</b></div>
+                    @endforeach
+                </div>
+            </details>
+        @endif
     </div>
 @endif
 
 @if ($pp)
-    <div class="field full">
-        <label>แบบติดตามหลังคลอดและทารก — เยี่ยมครั้งที่ {{ $pp['visit_no'] ?? $plan->plan_number }} ({{ \App\Support\PostpartumAssessment::VISITS[$pp['visit_no'] ?? 1] ?? '' }})</label>
-        <div style="margin:2px 0 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+    <div class="field full rs-blk">
+        <div class="rs-sec">แบบติดตามหลังคลอดและทารก — เยี่ยมครั้งที่ {{ $pp['visit_no'] ?? $plan->plan_number }} ({{ \App\Support\PostpartumAssessment::VISITS[$pp['visit_no'] ?? 1] ?? '' }})</div>
+        <div style="margin:0 0 4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             @forelse ($ppFlags as $flag)
                 <span class="chip {{ $flag['level'] === 'critical' ? 'chip-risk' : 'chip-warning' }}">{{ $flag['text'] }}</span>
             @empty

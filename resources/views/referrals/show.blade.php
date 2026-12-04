@@ -165,7 +165,7 @@
                     @endif
                     <div class="field-grid">
                         <div class="field full">
-                            <label>อาการ/ปัญหาที่พบ</label>
+                            <div class="rs-sec">อาการ/ปัญหาที่พบ</div>
                             <div class="rs-quote">{{ $latestRec->raw_notes }}</div>
                         </div>
                         @include('referrals._record-details', ['record' => $latestRec, 'plan' => $latestPlan])
@@ -445,7 +445,7 @@
                         <div class="field-grid">
                             @include('referrals._record-details', ['record' => $record, 'plan' => $plan])
                             <div class="field full">
-                                <label>อาการ/ปัญหาที่พบ</label>
+                                <div class="rs-sec">อาการ/ปัญหาที่พบ</div>
                                 <div class="field-value multiline">{{ $record->raw_notes }}</div>
                             </div>
                             @if ($record->risk_flag)
