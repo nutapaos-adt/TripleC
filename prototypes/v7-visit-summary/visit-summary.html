@@ -105,7 +105,7 @@ details.fold>div{padding:14px}
     <div class="sec" style="margin-top:2px">เทียบเป้าหมายตัวชี้วัด</div>
     <div class="row"><span class="lb" style="width:230px">อัตราการเยี่ยมด่วนในเขตได้รับการเยี่ยมใน 5 วัน (ประสิทธิภาพการดูแลไร้รอยต่อ)<br><span class="cap">เป้า ≥ 100%</span></span><div class="bar" style="flex:1"><span style="width:86%;background:var(--amber)"></span><i class="goal" style="left:calc(100% - 2px)"></i></div><span class="val">86%</span></div>
     <div class="row"><span class="lb" style="width:230px">ร้อยละการตอบกลับการเยี่ยมบ้านภายใน 14 วัน จากการส่งเยี่ยมบ้านทั้งหมด (ประสิทธิภาพการดูแลไร้รอยต่อ)<br><span class="cap">เป้า &gt; 80%</span></span><div class="bar" style="flex:1"><span style="width:73%;background:var(--amber)"></span><i class="goal" style="left:80%"></i></div><span class="val">73%</span></div>
-    <div class="row"><span class="lb" style="width:230px">ร้อยละการเยี่ยมครั้งแรกภายใน 30 วัน จากการส่งเยี่ยมบ้านทั้งหมด<br><span class="cap">ตัวชี้วัดของหน่วยงาน · ยังไม่กำหนดเป้า</span></span><div class="bar" style="flex:1"><span style="width:95%;background:var(--p600)"></span></div><span class="val">95%</span></div>
+    <div class="row"><span class="lb" style="width:230px">ร้อยละการเยี่ยมครั้งแรกภายใน 30 วัน จากการส่งเยี่ยมบ้านทั้งหมด<br><span class="cap">เป้า &gt; 80%</span></span><div class="bar" style="flex:1"><span style="width:95%;background:var(--ok)"></span><i class="goal" style="left:80%"></i></div><span class="val">95%</span></div>
   </div>
 </div>
 
@@ -288,7 +288,7 @@ var MT = [
   row(N.K058, '- (ติดตามค่า)', null, 0, null, false, ADD + ' (เหตุผลปิดเคส)'),
   row(N.K059, '≥ 100%', 'ge', 100, null, true, ADD + ' (เหตุผลปิดเคส)'),
   row('เยี่ยมครั้งแรกทันกำหนด (5/14/30 วันตามกลุ่มความเร่งด่วน) — ตัวชี้วัดของหน่วยงาน', '—', null, 0, [82, 88], true),
-  row('ร้อยละการเยี่ยมครั้งแรกภายใน 30 วัน จากการส่งเยี่ยมบ้านทั้งหมด — ตัวชี้วัดของหน่วยงาน', '—', null, 0, [93, 95], true),
+  row('ร้อยละการเยี่ยมครั้งแรกภายใน 30 วัน จากการส่งเยี่ยมบ้านทั้งหมด — ตัวชี้วัดของหน่วยงาน', '> 80%', 'gt', 80, [93, 95], true),
   row('ติดตามตรงนัด — ตัวชี้วัดของหน่วยงาน', '—', null, 0, [93, 91], true),
   row('เข้ารักษาซ้ำใน 28 วันหลังจำหน่าย — ตัวชี้วัดของหน่วยงาน', '—', null, 0, null, true, ADD)
 ];
