@@ -147,6 +147,10 @@ class StoreFollowUpRecordRequest extends FormRequest
             'addr_province' => ['nullable', 'string', 'max:100'],
             'addr_note' => ['nullable', 'required_if:addr_changed,1', 'string', 'max:500'],
 
+            // เกิดภาวะแทรกซ้อนหลังจำหน่าย — ติ๊กแล้วต้องระบุว่าเป็นอะไร
+            'complication' => ['nullable', 'boolean'],
+            'complication_note' => ['nullable', 'required_if:complication,1', 'string', 'max:500'],
+
             'visit_photos' => ['nullable', 'array'],
             'visit_photos.*' => ['file', 'image', 'max:10240'],
         ];
@@ -172,6 +176,7 @@ class StoreFollowUpRecordRequest extends FormRequest
             'raw_notes' => 'อาการ/ปัญหาที่พบ',
             'method' => 'วิธีการติดตามครั้งนี้',
             'addr_note' => 'หมายเหตุที่อยู่จริง',
+            'complication_note' => 'ภาวะแทรกซ้อนที่พบ (ระบุ)',
         ];
     }
 }

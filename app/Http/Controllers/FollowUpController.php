@@ -230,6 +230,11 @@ class FollowUpController extends Controller
             $attributes['address_update'] = $this->buildAddressUpdate($data, $plan, $existing);
         }
 
+        // ภาวะแทรกซ้อนหลังจำหน่าย — ไม่ติ๊ก = ไม่พบ (ล้างค่าเดิมเมื่อแก้ไข) · ใส่คีย์ต่อเมื่อฐานข้อมูลมีคอลัมน์แล้ว
+        if (FollowUpRecord::complicationSupported()) {
+            $attributes['complication_note'] = ! empty($data['complication']) ? trim((string) ($data['complication_note'] ?? '')) : null;
+        }
+
         return $attributes;
     }
 
@@ -530,6 +535,10 @@ class FollowUpController extends Controller
             'pp' => $record->postpartum_assessment ?? [],
         ];
 
+        if (filled($record->complication_note ?? null)) {
+            $input += ['complication' => 1, 'complication_note' => $record->complication_note];
+        }
+
         if (is_array($record->address_update)) {
             $input += [
                 'addr_changed' => 1,
@@ -559,7 +568,7 @@ class FollowUpController extends Controller
      */
     private function hasChanges(FollowUpRecord $record, array $attributes): bool
     {
-        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'address_update', 'photo_paths'];
+        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'address_update', 'complication_note', 'photo_paths'];
 
         $norm = function ($value, string $key): ?string {
             if ($key === 'photo_paths') {

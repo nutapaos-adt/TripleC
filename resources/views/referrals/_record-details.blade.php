@@ -25,6 +25,12 @@
     }
 @endphp
 
+@if (\App\Models\FollowUpRecord::complicationSupported() && filled($record->complication_note))
+    <div class="field full rs-blk">
+        <span class="chip chip-risk">เกิดภาวะแทรกซ้อนหลังจำหน่าย</span> <b>{{ $record->complication_note }}</b>
+    </div>
+@endif
+
 @if (\App\Models\FollowUpRecord::addressUpdateSupported() && is_array($record->address_update))
     @include('follow-up._address-update', ['record' => $record, 'plan' => $plan])
 @endif

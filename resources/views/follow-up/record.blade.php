@@ -427,6 +427,27 @@
                     <span class="hint">บันทึกให้กระชับ ครอบคลุมสิ่งที่พบและสิ่งที่ทำ — ใช้เป็นข้อมูลหลักให้ AI ช่วยวิเคราะห์ความเสี่ยงในขั้นต่อไป</span>
                 </div>
 
+                @if (\App\Models\FollowUpRecord::complicationSupported())
+                    @php $compChecked = (bool) old('complication'); @endphp
+                    <div class="field" id="complicationBox" style="border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-4);">
+                        <label class="checkbox-inline" style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;">
+                            <input type="checkbox" name="complication" id="complication" value="1" @checked($compChecked)>
+                            เกิดภาวะแทรกซ้อนหลังจำหน่าย
+                        </label>
+                        <span class="hint">ติ๊กเมื่อพบภาวะแทรกซ้อนที่เกิดขึ้นหลังผู้ป่วยออกจากโรงพยาบาล แล้วระบุว่าเป็นอะไร — ใช้นับตัวชี้วัดอุบัติการณ์ภาวะแทรกซ้อนที่บ้าน</span>
+                        <div id="complicationFields" @if (! $compChecked) hidden @endif style="margin-top:var(--space-3);">
+                            <label for="complication_note">ระบุภาวะแทรกซ้อน <span class="req">*</span></label>
+                            <input type="text" id="complication_note" name="complication_note" maxlength="500" value="{{ old('complication_note') }}" placeholder="เช่น แผลผ่าตัดติดเชื้อ / ไข้สูง / ล้มที่บ้าน">
+                        </div>
+                    </div>
+                    <script>
+                        (function () {
+                            var box = document.getElementById('complication'), fields = document.getElementById('complicationFields');
+                            if (box && fields) { box.addEventListener('change', function () { fields.hidden = ! box.checked; }); }
+                        })();
+                    </script>
+                @endif
+
                 <div class="field" id="examPhotoField">
                     <span class="hint-note">แสดงเฉพาะกรณีลงพื้นที่เยี่ยม</span>
                     <label for="visit_photos">ภาพประกอบการเยี่ยม</label>

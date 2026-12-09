@@ -112,6 +112,11 @@
                     <label>อาการ/ปัญหาที่พบ</label>
                     <div class="rs-quote">{{ $record->raw_notes }}</div>
                 </div>
+                @if (\App\Models\FollowUpRecord::complicationSupported() && filled($record->complication_note))
+                    <div class="field full">
+                        <span class="chip chip-risk">เกิดภาวะแทรกซ้อนหลังจำหน่าย</span> <b>{{ $record->complication_note }}</b>
+                    </div>
+                @endif
                 @php
                     // แถวข้อมูลสั้นๆ: PPS / น้ำหนัก / ส่วนสูง / BMI / ADL — ช่องขนาดเท่ากัน เรียงในแถวเดียว (แสดงเฉพาะที่มีค่า)
                     $factFields = array_values(array_filter([

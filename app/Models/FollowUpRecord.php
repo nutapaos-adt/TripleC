@@ -30,6 +30,7 @@ class FollowUpRecord extends Model
         'tka_assessment',
         'adl_scores',
         'address_update',
+        'complication_note',
         'palliative_assessment',
         'postpartum_assessment',
         'photo_paths',
@@ -58,6 +59,14 @@ class FollowUpRecord extends Model
 
         return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('follow_up_records', 'address_update')
             && Patient::actualAddressSupported();
+    }
+
+    /** คอลัมน์ complication_note มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ยังไม่มี = ช่องนี้ซ่อนอยู่ ไม่ error) */
+    public static function complicationSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('follow_up_records', 'complication_note');
     }
 
     /** การแก้ที่อยู่ที่ทีมบันทึกในการเยี่ยมครั้งนี้เสนอให้เปลี่ยนเขต และพยาบาลยังไม่ได้ยืนยัน/ปฏิเสธ */
