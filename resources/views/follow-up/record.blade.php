@@ -448,7 +448,7 @@
                             <div id="selfCareBox" style="border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-4);">
                                 <label class="checkbox-inline" style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;">
                                     <input type="checkbox" name="self_care" id="self_care" value="1" @checked($selfChecked)>
-                                    ผู้ป่วยดูแลตนเองไม่ถูกต้อง
+                                    ผู้ป่วยดูแลตนเองไม่ถูกต้อง (DM, COPD)
                                 </label>
                                 <span class="hint">ติ๊กเมื่อพบว่าผู้ป่วยดูแลตนเองไม่ถูกต้อง เช่น DM ใช้ยา/ฉีดอินซูลิน COPD ใช้ยาพ่น แล้วระบุว่าไม่ถูกต้องอย่างไร</span>
                                 <div id="selfCareFields" @if (! $selfChecked) hidden @endif style="margin-top:var(--space-3);">

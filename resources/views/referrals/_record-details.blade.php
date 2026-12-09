@@ -27,7 +27,7 @@
 
 @if (\App\Models\FollowUpRecord::selfCareSupported() && filled($record->self_care_note))
     <div class="field full rs-blk">
-        <span class="chip chip-warning">ผู้ป่วยดูแลตนเองไม่ถูกต้อง</span> <b>{{ $record->self_care_note }}</b>
+        <span class="chip chip-warning">ผู้ป่วยดูแลตนเองไม่ถูกต้อง (DM, COPD)</span> <b>{{ $record->self_care_note }}</b>
     </div>
 @endif
 
