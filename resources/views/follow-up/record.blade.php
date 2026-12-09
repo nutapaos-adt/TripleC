@@ -427,27 +427,46 @@
                     <span class="hint">บันทึกให้กระชับ ครอบคลุมสิ่งที่พบและสิ่งที่ทำ — ใช้เป็นข้อมูลหลักให้ AI ช่วยวิเคราะห์ความเสี่ยงในขั้นต่อไป</span>
                 </div>
 
-                @if (\App\Models\FollowUpRecord::complicationSupported())
-                    @php $compChecked = (bool) old('complication'); @endphp
-                    <div class="field" id="complicationBox" style="border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-4);">
-                        <label class="checkbox-inline" style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;">
-                            <input type="checkbox" name="complication" id="complication" value="1" @checked($compChecked)>
-                            เกิดภาวะแทรกซ้อนหลังจำหน่าย
-                        </label>
-                        <span class="hint">ติ๊กเมื่อพบภาวะแทรกซ้อนที่เกิดขึ้นหลังผู้ป่วยออกจากโรงพยาบาล แล้วระบุว่าเป็นอะไร — ใช้นับตัวชี้วัดอุบัติการณ์ภาวะแทรกซ้อนที่บ้าน</span>
-                        <div id="complicationFields" @if (! $compChecked) hidden @endif style="margin-top:var(--space-3);">
-                            <label for="complication_note">ระบุภาวะแทรกซ้อน <span class="req">*</span></label>
-                            <input type="text" id="complication_note" name="complication_note" maxlength="500" value="{{ old('complication_note') }}" placeholder="เช่น แผลผ่าตัดติดเชื้อ / ไข้สูง / ล้มที่บ้าน">
-                        </div>
+                @if (\App\Models\FollowUpRecord::complicationSupported() || \App\Models\FollowUpRecord::selfCareSupported())
+                    <div class="field" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--space-4);">
+                        @if (\App\Models\FollowUpRecord::complicationSupported())
+                            @php $compChecked = (bool) old('complication'); @endphp
+                            <div id="complicationBox" style="border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-4);">
+                                <label class="checkbox-inline" style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;">
+                                    <input type="checkbox" name="complication" id="complication" value="1" @checked($compChecked)>
+                                    เกิดภาวะแทรกซ้อนหลังจำหน่าย
+                                </label>
+                                <span class="hint">ติ๊กเมื่อพบภาวะแทรกซ้อนที่เกิดขึ้นหลังผู้ป่วยออกจากโรงพยาบาล แล้วระบุว่าเป็นอะไร</span>
+                                <div id="complicationFields" @if (! $compChecked) hidden @endif style="margin-top:var(--space-3);">
+                                    <label for="complication_note">ระบุภาวะแทรกซ้อน <span class="req">*</span></label>
+                                    <input type="text" id="complication_note" name="complication_note" maxlength="500" value="{{ old('complication_note') }}" placeholder="เช่น แผลผ่าตัดติดเชื้อ / ไข้สูง / ล้มที่บ้าน">
+                                </div>
+                            </div>
+                        @endif
+                        @if (\App\Models\FollowUpRecord::selfCareSupported())
+                            @php $selfChecked = (bool) old('self_care'); @endphp
+                            <div id="selfCareBox" style="border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-4);">
+                                <label class="checkbox-inline" style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;">
+                                    <input type="checkbox" name="self_care" id="self_care" value="1" @checked($selfChecked)>
+                                    ผู้ป่วยดูแลตนเองไม่ถูกต้อง
+                                </label>
+                                <span class="hint">ติ๊กเมื่อพบว่าผู้ป่วยดูแลตนเองไม่ถูกต้อง เช่น DM ใช้ยา/ฉีดอินซูลิน COPD ใช้ยาพ่น แล้วระบุว่าไม่ถูกต้องอย่างไร</span>
+                                <div id="selfCareFields" @if (! $selfChecked) hidden @endif style="margin-top:var(--space-3);">
+                                    <label for="self_care_note">ระบุที่ไม่ถูกต้อง <span class="req">*</span></label>
+                                    <input type="text" id="self_care_note" name="self_care_note" maxlength="500" value="{{ old('self_care_note') }}" placeholder="เช่น ฉีดอินซูลินผิดขนาด / พ่นยาไม่ถูกวิธี">
+                                </div>
+                            </div>
+                        @endif
                     </div>
                     <script>
                         (function () {
-                            var box = document.getElementById('complication'), fields = document.getElementById('complicationFields');
-                            if (box && fields) { box.addEventListener('change', function () { fields.hidden = ! box.checked; }); }
+                            [['complication', 'complicationFields'], ['self_care', 'selfCareFields']].forEach(function (p) {
+                                var box = document.getElementById(p[0]), fields = document.getElementById(p[1]);
+                                if (box && fields) { box.addEventListener('change', function () { fields.hidden = ! box.checked; }); }
+                            });
                         })();
                     </script>
                 @endif
-
                 <div class="field" id="examPhotoField">
                     <span class="hint-note">แสดงเฉพาะกรณีลงพื้นที่เยี่ยม</span>
                     <label for="visit_photos">ภาพประกอบการเยี่ยม</label>

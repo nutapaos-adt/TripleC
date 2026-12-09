@@ -112,6 +112,11 @@
                     <label>อาการ/ปัญหาที่พบ</label>
                     <div class="rs-quote">{{ $record->raw_notes }}</div>
                 </div>
+                @if (\App\Models\FollowUpRecord::selfCareSupported() && filled($record->self_care_note))
+                    <div class="field full">
+                        <span class="chip chip-warning">ผู้ป่วยดูแลตนเองไม่ถูกต้อง</span> <b>{{ $record->self_care_note }}</b>
+                    </div>
+                @endif
                 @if (\App\Models\FollowUpRecord::complicationSupported() && filled($record->complication_note))
                     <div class="field full">
                         <span class="chip chip-risk">เกิดภาวะแทรกซ้อนหลังจำหน่าย</span> <b>{{ $record->complication_note }}</b>

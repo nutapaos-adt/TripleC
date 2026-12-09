@@ -151,6 +151,10 @@ class StoreFollowUpRecordRequest extends FormRequest
             'complication' => ['nullable', 'boolean'],
             'complication_note' => ['nullable', 'required_if:complication,1', 'string', 'max:500'],
 
+            // ผู้ป่วยดูแลตนเองไม่ถูกต้อง (DM/COPD ฯลฯ) — ติ๊กแล้วต้องระบุว่าเป็นอะไร
+            'self_care' => ['nullable', 'boolean'],
+            'self_care_note' => ['nullable', 'required_if:self_care,1', 'string', 'max:500'],
+
             'visit_photos' => ['nullable', 'array'],
             'visit_photos.*' => ['file', 'image', 'max:10240'],
         ];
@@ -177,6 +181,7 @@ class StoreFollowUpRecordRequest extends FormRequest
             'method' => 'วิธีการติดตามครั้งนี้',
             'addr_note' => 'หมายเหตุที่อยู่จริง',
             'complication_note' => 'ภาวะแทรกซ้อนที่พบ (ระบุ)',
+            'self_care_note' => 'การดูแลตนเองที่ไม่ถูกต้อง (ระบุ)',
         ];
     }
 }

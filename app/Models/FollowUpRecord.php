@@ -31,6 +31,7 @@ class FollowUpRecord extends Model
         'adl_scores',
         'address_update',
         'complication_note',
+        'self_care_note',
         'palliative_assessment',
         'postpartum_assessment',
         'photo_paths',
@@ -67,6 +68,14 @@ class FollowUpRecord extends Model
         static $supported = null;
 
         return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('follow_up_records', 'complication_note');
+    }
+
+    /** คอลัมน์ self_care_note มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ยังไม่มี = ช่องนี้ซ่อนอยู่ ไม่ error) */
+    public static function selfCareSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('follow_up_records', 'self_care_note');
     }
 
     /** การแก้ที่อยู่ที่ทีมบันทึกในการเยี่ยมครั้งนี้เสนอให้เปลี่ยนเขต และพยาบาลยังไม่ได้ยืนยัน/ปฏิเสธ */

@@ -235,6 +235,11 @@ class FollowUpController extends Controller
             $attributes['complication_note'] = ! empty($data['complication']) ? trim((string) ($data['complication_note'] ?? '')) : null;
         }
 
+        // ผู้ป่วยดูแลตนเองไม่ถูกต้อง — ไม่ติ๊ก = ไม่พบ (ล้างค่าเดิมเมื่อแก้ไข) · ใส่คีย์ต่อเมื่อฐานข้อมูลมีคอลัมน์แล้ว
+        if (FollowUpRecord::selfCareSupported()) {
+            $attributes['self_care_note'] = ! empty($data['self_care']) ? trim((string) ($data['self_care_note'] ?? '')) : null;
+        }
+
         return $attributes;
     }
 
@@ -535,6 +540,10 @@ class FollowUpController extends Controller
             'pp' => $record->postpartum_assessment ?? [],
         ];
 
+        if (filled($record->self_care_note ?? null)) {
+            $input += ['self_care' => 1, 'self_care_note' => $record->self_care_note];
+        }
+
         if (filled($record->complication_note ?? null)) {
             $input += ['complication' => 1, 'complication_note' => $record->complication_note];
         }
@@ -568,7 +577,7 @@ class FollowUpController extends Controller
      */
     private function hasChanges(FollowUpRecord $record, array $attributes): bool
     {
-        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'address_update', 'complication_note', 'photo_paths'];
+        $tracked = ['method', 'visited_at', 'pps_score', 'raw_notes', 'general_appearance', 'vital_signs', 'weight_kg', 'height_cm', 'tka_assessment', 'adl_scores', 'palliative_assessment', 'postpartum_assessment', 'address_update', 'complication_note', 'self_care_note', 'photo_paths'];
 
         $norm = function ($value, string $key): ?string {
             if ($key === 'photo_paths') {
