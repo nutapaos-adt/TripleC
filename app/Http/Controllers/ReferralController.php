@@ -337,7 +337,10 @@ class ReferralController extends Controller
             ? collect()
             : Referral::openForPatient($referral->patient_id, $referral->id)->with(['ward', 'caseType', 'followUpPlans.record'])->oldest()->get();
 
-        return view('referrals.care-plan', compact('referral', 'caseTypes', 'zoneDetection', 'tracerSuggestions', 'openSiblings'));
+        // จำหน่ายครั้งก่อนไม่เกิน 28 วัน → ถามพยาบาลว่าเป็น Re-admit หรือไม่ (ตัวชี้วัดเข้ารักษาซ้ำใน 28 วัน)
+        $readmitCandidate = (! $referral->isConfirmed() && Referral::readmitSupported()) ? $referral->readmitCandidate() : null;
+
+        return view('referrals.care-plan', compact('referral', 'caseTypes', 'zoneDetection', 'tracerSuggestions', 'openSiblings', 'readmitCandidate'));
     }
 
     public function confirmCarePlan(ConfirmCarePlanRequest $request, Referral $referral, VisitPlanService $visitPlanService): RedirectResponse
@@ -353,6 +356,12 @@ class ReferralController extends Controller
         $undecided = $mergeable->filter(fn (Referral $sibling) => ! in_array($mergeChoices[$sibling->id] ?? null, ['merge', 'keep'], true));
         if ($undecided->isNotEmpty()) {
             return back()->withInput()->withErrors(['merge' => 'ผู้ป่วยรายนี้มีใบส่งต่อเดิมที่ยังไม่ได้เยี่ยมครั้งแรก — กรุณาเลือก "ปิดใบเก่า ใช้ใบนี้แทน" หรือ "แยกเป็นคนละเคส" ให้ครบก่อนยืนยันแผน']);
+        }
+
+        // Re-admit ภายใน 28 วัน: ถ้ามีใบเดิมที่จำหน่ายไม่เกิน 28 วันก่อน Admit พยาบาลต้องตอบ ใช่/ไม่ใช่
+        $readmitCandidate = Referral::readmitSupported() ? $referral->readmitCandidate() : null;
+        if ($readmitCandidate && ! in_array($request->input('readmit'), ['yes', 'no'], true)) {
+            return back()->withInput()->withErrors(['readmit' => 'กรุณาตอบว่าเป็นการกลับเข้ารับการรักษาซ้ำ (Re-admit) ภายใน 28 วันหรือไม่']);
         }
 
         // พยาบาลที่รับเคสตรวจข้อมูลต้นทางแล้ว (เขต + clinical tracer) — บันทึกค่าที่แก้ และเขตที่ถูกต้องมีผลกับวิธีติดตามครั้งแรก (ในเขต=เยี่ยมบ้าน, นอกเขต=โทร)
@@ -378,7 +387,7 @@ class ReferralController extends Controller
             'confirmed_by' => Auth::id(),
             'confirmed_at' => now(),
             'status' => Referral::STATUS_PLAN_CONFIRMED,
-        ]);
+        ] + ($readmitCandidate ? ['readmit_28d' => $request->input('readmit') === 'yes'] : []));
 
         $plans = $visitPlanService->generateInitialPlans(
             $referral->fresh('caseType'),

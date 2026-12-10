@@ -922,6 +922,11 @@ class VisitReportService
      *
      * @return array{target_percent: int, months: array<int, array{month: string, in_area_percent: ?int, palliative_percent: ?int, is_future: bool}>, in_area_average_percent: ?int, palliative_average_percent: ?int}
      */
+    public function satisfactionTrend(Carbon $month): array
+    {
+        return $this->buildSatisfactionTrend($month);
+    }
+
     protected function buildSatisfactionTrend(Carbon $month): array
     {
         $targetPercent = 80;

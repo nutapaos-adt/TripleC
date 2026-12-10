@@ -729,14 +729,14 @@ class FollowUpController extends Controller
 
             if (! $wasClosed && $isClosed) {
                 $visitPlanService->cancelRemainingPlans($referral);
-                $referral->update(['status' => Referral::STATUS_CLOSED, 'closed_at' => now()]);
+                $referral->update(['status' => Referral::STATUS_CLOSED, 'closed_at' => now()] + (Referral::closeReasonSupported() ? ['close_reason' => $request->validated('close_reason')] : []));
                 $record->update(['next_follow_up_plan_id' => null]);
 
                 return;
             }
 
             if ($wasClosed && ! $isClosed) {
-                $referral->update(['status' => Referral::STATUS_IN_PROGRESS, 'closed_at' => null]);
+                $referral->update(['status' => Referral::STATUS_IN_PROGRESS, 'closed_at' => null] + (Referral::closeReasonSupported() ? ['close_reason' => null] : []));
 
                 $cancelled = $referral->followUpPlans()
                     ->where('plan_number', '>', $plan->plan_number)
@@ -756,6 +756,10 @@ class FollowUpController extends Controller
                 }
 
                 return;
+            }
+
+            if ($wasClosed && $isClosed && Referral::closeReasonSupported()) {
+                $referral->update(['close_reason' => $request->validated('close_reason')]);
             }
 
             if (! $isClosed && $date) {
@@ -816,7 +820,7 @@ class FollowUpController extends Controller
             $referral->update([
                 'status' => $hasRecords ? Referral::STATUS_IN_PROGRESS : Referral::STATUS_PLAN_CONFIRMED,
                 'closed_at' => null,
-            ]);
+            ] + (Referral::closeReasonSupported() ? ['close_reason' => null] : []));
         });
 
         return redirect()
@@ -865,7 +869,7 @@ class FollowUpController extends Controller
                 $referral->update([
                     'status' => Referral::STATUS_CLOSED,
                     'closed_at' => now(),
-                ]);
+                ] + (Referral::closeReasonSupported() ? ['close_reason' => $request->validated('close_reason')] : []));
             } else {
                 $visitPlanService->generateNextPlan($record, $request->validated('next_follow_up_date'));
 

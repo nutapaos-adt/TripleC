@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\FollowUpRecord;
+use App\Models\Referral;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ConfirmFollowUpDecisionRequest extends FormRequest
@@ -24,6 +25,8 @@ class ConfirmFollowUpDecisionRequest extends FormRequest
             // วันนัดครั้งต่อไปที่ทีมเลือกเอง (ไม่บังคับ — เว้นว่าง = ใช้ตามกติกาของระบบ)
             'next_follow_up_date' => ['nullable', 'date', 'after_or_equal:today'],
             'risk_flag' => ['nullable', 'boolean'],
+            // เหตุผลปิดเคส — บังคับเมื่อเลือก "ปิดเคส" (ใช้นับเสียชีวิต/เสียชีวิตอย่างสงบของ Palliative)
+            'close_reason' => [Referral::closeReasonSupported() ? 'required_if:nurse_decision,close' : 'nullable', 'nullable', 'in:'.implode(',', array_keys(Referral::CLOSE_REASON_LABELS))],
             // เกตบังคับ human-in-the-loop (DESIGN.md §4.1 / review-decide.html) — พยาบาลต้องติ๊กยืนยันว่า
             // ตรวจสอบผลวิเคราะห์ AI แล้วก่อนส่งการตัดสินใจเสมอ ไม่ได้บันทึกลง DB (แค่เกตการ submit — เวลา/
             // ผู้ยืนยันจริงบันทึกที่ confirmed_at/confirmed_by อยู่แล้ว)
@@ -35,6 +38,7 @@ class ConfirmFollowUpDecisionRequest extends FormRequest
     {
         return [
             'nurse_decision' => 'การตัดสินใจ',
+            'close_reason' => 'เหตุผลที่ปิดเคส',
             'next_follow_up_date' => 'วันนัดครั้งต่อไป',
             'ai_review_confirmed' => 'ยืนยันว่าตรวจสอบแล้ว',
         ];

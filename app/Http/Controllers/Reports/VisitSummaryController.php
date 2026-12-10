@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Models\Referral;
+use App\Services\VisitIndicatorService;
 use App\Services\VisitReportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ class VisitSummaryController extends Controller
         9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม',
     ];
 
-    public function show(Request $request, VisitReportService $reportService): View
+    public function show(Request $request, VisitReportService $reportService, VisitIndicatorService $indicators): View
     {
         $periodType = $request->query('period_type', 'month');
 
@@ -53,7 +55,69 @@ class VisitSummaryController extends Controller
             'quarterOptions' => $this->quarterOptions(),
             'yearOptions' => $this->yearOptions(),
             'summary' => $summary,
+            'vs' => $this->chartData($summary, $periodType, $reportService, $indicators),
         ]);
+    }
+
+    /**
+     * ข้อมูลกราฟ/ตัวชี้วัดของหน้าสรุป (ส่งเป็น JSON ให้สคริปต์วาดกราฟ) — null = ไม่มีข้อมูลให้คำนวณ แสดงเป็น "–"
+     *
+     * @param  array<string, mixed>  $summary
+     * @return array<string, mixed>
+     */
+    protected function chartData(array $summary, string $periodType, VisitReportService $reportService, VisitIndicatorService $indicators): array
+    {
+        $thaiShort = [1 => 'ม.ค.', 2 => 'ก.พ.', 3 => 'มี.ค.', 4 => 'เม.ย.', 5 => 'พ.ค.', 6 => 'มิ.ย.', 7 => 'ก.ค.', 8 => 'ส.ค.', 9 => 'ก.ย.', 10 => 'ต.ค.', 11 => 'พ.ย.', 12 => 'ธ.ค.'];
+        $end = $summary['period_end']->copy()->min(now())->startOfMonth();
+
+        $period = $indicators->periodMetrics($summary['period_start'], $summary['period_end']);
+        $previous = $periodType === 'month' ? $indicators->monthMetrics($end->copy()->subMonth()) : null;
+        $trend = $indicators->trend($end, 6);
+        $fy = $indicators->fiscalYearTable($end);
+
+        $activeNow = Referral::query()->notSuperseded()->whereNotNull('confirmed_at')->where('status', '!=', Referral::STATUS_CLOSED)->count();
+
+        $satMonths = collect($reportService->satisfactionTrend($end)['months'] ?? [])->filter(fn ($m) => ! ($m['is_future'] ?? false))->values();
+
+        $delta = fn (?int $now, ?int $before) => ($now !== null && $before !== null) ? $now - $before : null;
+
+        return [
+            'monthLabels' => array_map(fn ($t) => $thaiShort[(int) $t['month']->format('n')], $trend),
+            'trend' => [
+                'in' => array_map(fn ($t) => $t['sent_in'], $trend),
+                'out' => array_map(fn ($t) => $t['sent_out'], $trend),
+                'total' => array_map(fn ($t) => $t['sent_total'], $trend),
+                'onSchedule' => array_map(fn ($t) => $t['on_schedule'], $trend),
+                'risk' => array_map(fn ($t) => $t['risk_pct'], $trend),
+                'firstOnTime' => array_map(fn ($t) => $t['first_on_time'], $trend),
+            ],
+            'kpi' => [
+                'total' => $summary['total_referrals'],
+                'totalDelta' => $previous ? $summary['total_referrals'] - $previous['sent_total'] : null,
+                'active' => $activeNow,
+                'firstOnTime' => $period['first_on_time'],
+                'firstOnTimeDelta' => $previous ? $delta($period['first_on_time'], $previous['first_on_time']) : null,
+                'onSchedule' => $period['on_schedule'],
+                'onScheduleDelta' => $previous ? $delta($period['on_schedule'], $previous['on_schedule']) : null,
+                'onScheduleTotal' => $period['on_schedule_total'],
+            ],
+            'timely' => $summary['timeliness'],
+            'compare' => ['urgent5' => $period['k045'], 'within14' => $period['within14'], 'within30' => $period['within30']],
+            'zone' => ['in' => $summary['in_area_count'], 'out' => $summary['out_area_count'], 'outResponded' => $summary['out_area_responded_count'], 'notVisited' => $summary['not_yet_visited_count'], 'total' => $summary['total_referrals']],
+            'wards' => array_map(fn ($r) => [$r['name'], $r['count']], $summary['ward_breakdown']),
+            'caseTypes' => array_map(fn ($r) => [$r['name'], $r['count']], $summary['case_type_breakdown']),
+            'statuses' => array_map(fn ($r) => [$r['label'], $r['count']], $summary['patient_status_breakdown']),
+            'tracers' => array_map(fn ($r) => [$r['tag'], $r['count']], $summary['clinical_tracer_breakdown']),
+            'decisions' => $period['decisions'],
+            'readmit' => ['supported' => Referral::readmitSupported(), 'count' => $period['readmit_count'], 'of' => $period['discharged_count'], 'pct' => $period['readmit']],
+            'risk' => ['count' => $period['k046'], 'visits' => $period['visits'], 'pct' => $period['risk_pct']],
+            'satisfaction' => ['labels' => $satMonths->map(fn ($m) => $thaiShort[(int) substr($m['month'], 5, 2)])->all(), 'values' => $satMonths->map(fn ($m) => $m['in_area_percent'])->all()],
+            'palliative' => ['total' => $period['k054'], 'new' => $period['k052'], 'pps' => [$period['k055'], $period['k056'], $period['k057']], 'deceased' => $period['k058'], 'peaceful' => $period['k059']],
+            'table' => [
+                'months' => array_map(fn ($m) => ['label' => $thaiShort[(int) $m['month']->format('n')].' '.(($m['month']->year + 543) % 100), 'future' => $m['is_future']], $fy['months']),
+                'rows' => $fy['rows'],
+            ],
+        ];
     }
 
     /**

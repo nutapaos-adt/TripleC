@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\FollowUpRecord;
+use App\Models\Referral;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +29,8 @@ class AmendFollowUpDecisionRequest extends FormRequest
             ])],
             'decision_notes' => ['nullable', 'string'],
             'risk_flag' => ['nullable', 'boolean'],
+            // เหตุผลปิดเคส — บังคับเมื่อเลือก "ปิดเคส" (ใช้นับเสียชีวิต/เสียชีวิตอย่างสงบของ Palliative)
+            'close_reason' => [Referral::closeReasonSupported() ? 'required_if:nurse_decision,close' : 'nullable', 'nullable', 'in:'.implode(',', array_keys(Referral::CLOSE_REASON_LABELS))],
             'edit_reason' => ['required', 'string', 'max:1000'],
             'ai_review_confirmed' => ['accepted'],
             // เปิดเคสกลับ (จาก "ปิดเคส" เป็นติดตามต่อ) ต้องกำหนดวันนัดใหม่เอง เพราะนัดเดิมถูกยกเลิกไปแล้ว
@@ -44,6 +47,7 @@ class AmendFollowUpDecisionRequest extends FormRequest
     {
         return [
             'nurse_decision' => 'การตัดสินใจ',
+            'close_reason' => 'เหตุผลที่ปิดเคส',
             'edit_reason' => 'เหตุผลที่แก้ไข',
             'next_follow_up_date' => 'วันนัดครั้งต่อไป',
         ];

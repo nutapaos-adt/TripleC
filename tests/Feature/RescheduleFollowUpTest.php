@@ -129,7 +129,7 @@ class RescheduleFollowUpTest extends TestCase
         $this->recordFor($plans[0], $team);
 
         $this->actingAs($team)->post(route('follow-up-plans.decision', $plans[0]), [
-            'nurse_decision' => 'close', 'ai_review_confirmed' => '1', 'next_follow_up_date' => '2026-11-10',
+            'nurse_decision' => 'close', 'close_reason' => 'recovered', 'ai_review_confirmed' => '1', 'next_follow_up_date' => '2026-11-10',
         ])->assertRedirect();
 
         $this->assertSame(FollowUpPlan::STATUS_CANCELLED, $plans[1]->fresh()->status);
@@ -170,7 +170,7 @@ class RescheduleFollowUpTest extends TestCase
         $record = $this->recordFor($plans[0], $team);
 
         $this->actingAs($team)->post(route('follow-up-plans.decision', $plans[0]), [
-            'nurse_decision' => $decision, 'ai_review_confirmed' => '1',
+            'nurse_decision' => $decision, 'ai_review_confirmed' => '1', 'close_reason' => 'recovered',
         ])->assertRedirect();
 
         return [$referral, $plans, $record->fresh(), User::factory()->create(['role' => User::ROLE_ADMIN]), $team];
@@ -181,7 +181,7 @@ class RescheduleFollowUpTest extends TestCase
         [, $plans, , , $team] = $this->confirmedDecision('repeat');
 
         $this->actingAs($team)->post(route('follow-up-plans.decision', $plans[0]), [
-            'nurse_decision' => 'close', 'ai_review_confirmed' => '1',
+            'nurse_decision' => 'close', 'close_reason' => 'recovered', 'ai_review_confirmed' => '1',
         ])->assertForbidden();
 
         $this->assertSame('repeat', $plans[0]->record->fresh()->nurse_decision);
@@ -219,7 +219,7 @@ class RescheduleFollowUpTest extends TestCase
         [$referral, $plans, , $admin] = $this->confirmedDecision('repeat');
 
         $this->actingAs($admin)->post(route('follow-up-plans.decision.amend', $plans[0]), [
-            'nurse_decision' => 'close', 'ai_review_confirmed' => '1', 'edit_reason' => 'ผู้ป่วยย้ายออก',
+            'nurse_decision' => 'close', 'close_reason' => 'recovered', 'ai_review_confirmed' => '1', 'edit_reason' => 'ผู้ป่วยย้ายออก',
         ])->assertRedirect();
 
         $this->assertSame(FollowUpPlan::STATUS_CANCELLED, $plans[1]->fresh()->status);

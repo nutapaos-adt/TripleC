@@ -29,6 +29,22 @@ class Referral extends Model
         self::STATUS_CLOSED => 'ปิดเคสแล้ว',
     ];
 
+    public const CLOSE_REASON_RECOVERED = 'recovered';
+    public const CLOSE_REASON_TRANSFERRED = 'transferred';
+    public const CLOSE_REASON_DECLINED = 'declined';
+    public const CLOSE_REASON_DECEASED = 'deceased';
+
+    /** เหตุผลปิดเคสที่พยาบาลเลือกตอนตัดสินใจ "ปิดเคส" */
+    public const CLOSE_REASON_LABELS = [
+        self::CLOSE_REASON_RECOVERED => 'หายแล้ว/พ้นภาวะที่ต้องติดตาม',
+        self::CLOSE_REASON_TRANSFERRED => 'ย้ายที่รักษา/ส่งต่อไปดูแลที่อื่น',
+        self::CLOSE_REASON_DECLINED => 'ผู้ป่วย/ญาติปฏิเสธการติดตาม',
+        self::CLOSE_REASON_DECEASED => 'เสียชีวิต',
+    ];
+
+    /** ช่วงวันที่ถือว่าเป็นการกลับเข้ารักษาซ้ำ (Re-admit) หลังจำหน่าย */
+    public const READMIT_WINDOW_DAYS = 28;
+
     public const STATUS_CHIP_CLASSES = [
         self::STATUS_PENDING_REVIEW => 'chip-warning',
         self::STATUS_PLAN_CONFIRMED => 'chip-success',
@@ -150,6 +166,8 @@ class Referral extends Model
         'status',
         'closed_at',
         'superseded_by_id',
+        'close_reason',
+        'readmit_28d',
     ];
 
     protected function casts(): array
@@ -168,6 +186,7 @@ class Referral extends Model
             'encounter_date' => 'date',
             'surgery_date' => 'date',
             'opd_followup_date' => 'date',
+            'readmit_28d' => 'boolean',
         ];
     }
 
@@ -313,6 +332,44 @@ class Referral extends Model
     public function isPostpartum(): bool
     {
         return $this->caseType?->slug === 'postpartum';
+    }
+
+    /** คอลัมน์ close_reason มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ถ้ายังไม่มี ระบบทำงานเหมือนเดิม) */
+    public static function closeReasonSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'close_reason');
+    }
+
+    /** คอลัมน์ readmit_28d มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ถ้ายังไม่มี ระบบทำงานเหมือนเดิม) */
+    public static function readmitSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'readmit_28d');
+    }
+
+    /**
+     * ใบส่งต่อครั้งก่อนของผู้ป่วยคนเดียวกันที่จำหน่ายไม่เกิน 28 วันก่อนวัน Admit (หรือวันที่พบผู้ป่วย/วันที่สร้างใบ) ของใบนี้
+     * — ถ้ามี พยาบาลต้องตอบตอนยืนยันแผนว่าเป็น Re-admit หรือไม่ · นับเฉพาะใบที่ตึกของเราส่งมา
+     */
+    public function readmitCandidate(): ?self
+    {
+        $base = $this->admit_date ?? $this->encounter_date ?? $this->created_at;
+        if (! $base) {
+            return null;
+        }
+        $base = $base->copy()->startOfDay();
+
+        return static::query()
+            ->where('patient_id', $this->patient_id)
+            ->where('id', '!=', $this->id)
+            ->whereNotNull('discharge_date')
+            ->whereDate('discharge_date', '<=', $base->toDateString())
+            ->whereDate('discharge_date', '>=', $base->copy()->subDays(self::READMIT_WINDOW_DAYS)->toDateString())
+            ->orderByDesc('discharge_date')
+            ->first();
     }
 
     /** ตัดใบที่ถูกแทนที่แล้วออก — ใช้กับรายงาน/ตัวเลขที่ต้องนับผู้ป่วยหนึ่งราย (ต่อการส่งต่อหนึ่งรอบ) เพียงครั้งเดียว */

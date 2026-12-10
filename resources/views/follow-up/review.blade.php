@@ -365,6 +365,9 @@
             <p style="margin:0;font-size:14px;color:var(--color-neutral-900);">
                 การตัดสินใจ:
                 <strong>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}</strong>
+                @if ($record->nurse_decision === 'close' && \App\Models\Referral::closeReasonSupported() && $plan->referral->close_reason)
+                    — {{ \App\Models\Referral::CLOSE_REASON_LABELS[$plan->referral->close_reason] ?? $plan->referral->close_reason }}
+                @endif
             </p>
             @if ($record->decision_notes)
                 <p style="margin:6px 0 0;font-size:14px;color:var(--color-neutral-700);">{{ $record->decision_notes }}</p>
@@ -390,6 +393,8 @@
                             </label>
                         @endforeach
                     </div>
+
+                    @include('follow-up._close-reason', ['id' => 'amendCloseReason', 'selected' => old('close_reason', $plan->referral->close_reason), 'show' => old('nurse_decision', $record->nurse_decision) === 'close'])
 
                     <div class="field-group" id="amendDateField" style="margin-top:var(--space-4);" @if(old('nurse_decision', $record->nurse_decision) === 'close' && $record->nurse_decision === 'close') hidden @endif>
                         <label>วันนัดครั้งต่อไป
@@ -453,6 +458,8 @@
                         @endforeach
                     </div>
                 </div>
+
+                @include('follow-up._close-reason', ['id' => 'closeReasonField', 'selected' => old('close_reason'), 'show' => $selectedDecision === 'close'])
 
                 <div class="field-group">
                     <div class="checkbox-row" style="background:var(--color-neutral-100);border-color:var(--color-neutral-300);">
@@ -648,6 +655,8 @@
                     card.querySelector('input[type="radio"]').checked = true;
                     var f = document.getElementById('amendDateField');
                     if (f) f.hidden = card.dataset.value === 'close';
+                    var cr = document.getElementById('amendCloseReason');
+                    if (cr) cr.hidden = card.dataset.value !== 'close';
                 });
             });
 
@@ -659,6 +668,8 @@
                     card.querySelector('input[type="radio"]').checked = true;
                     var nextField = document.getElementById('nextDateField');
                     if (nextField) nextField.hidden = card.dataset.value === 'close';
+                    var closeReason = document.getElementById('closeReasonField');
+                    if (closeReason) closeReason.hidden = card.dataset.value !== 'close';
                 });
             });
         })();

@@ -76,6 +76,47 @@
         </div>
     @endif
 
+    {{-- ผู้ป่วยเคยจำหน่ายไม่เกิน 28 วันก่อน Admit ครั้งนี้ → ถามว่าเป็น Re-admit หรือไม่ (ตัวชี้วัดเข้ารักษาซ้ำใน 28 วัน) --}}
+    @php $readmitCandidate = $readmitCandidate ?? null; @endphp
+    @if (! $referral->isConfirmed() && $readmitCandidate)
+        @php
+            $readmitBase = ($referral->admit_date ?? $referral->encounter_date ?? $referral->created_at)->copy()->startOfDay();
+            $readmitGap = (int) $readmitCandidate->discharge_date->copy()->startOfDay()->diffInDays($readmitBase);
+            $readmitChoice = old('readmit');
+        @endphp
+        <div class="card" style="border-color:var(--color-warning);">
+            <div class="card-head">
+                <div>
+                    <div class="h2">ผู้ป่วยรายนี้เคยจำหน่ายไม่เกิน 28 วันก่อน</div>
+                    <div class="sub">ใบส่งต่อเดิมจำหน่ายเมื่อ {{ \App\Support\ThaiDate::date($readmitCandidate->discharge_date) }} (ห่างกัน {{ $readmitGap }} วัน) — <a href="{{ route('referrals.show', $readmitCandidate) }}" target="_blank">ดูใบเดิม</a></div>
+                </div>
+            </div>
+            <div class="card-body">
+                <p style="margin:0 0 var(--space-3);"><strong>เป็นการกลับเข้ารับการรักษาซ้ำ (Re-admit) ภายใน 28 วันหรือไม่</strong> <span class="req">*</span></p>
+                @error('readmit')<p class="error-text" style="display:block;">{{ $message }}</p>@enderror
+                <div class="radio-cards">
+                    <label class="radio-card @if($readmitChoice === 'yes') selected @endif" data-value="yes">
+                        <input type="radio" name="readmit" value="yes" form="carePlanForm" @checked($readmitChoice === 'yes')>
+                        <div class="rc-title">ใช่ — Re-admit</div>
+                        <div class="rc-desc">ผู้ป่วยกลับเข้ารับการรักษาซ้ำหลังจำหน่ายครั้งก่อน</div>
+                    </label>
+                    <label class="radio-card @if($readmitChoice === 'no') selected @endif" data-value="no">
+                        <input type="radio" name="readmit" value="no" form="carePlanForm" @checked($readmitChoice === 'no')>
+                        <div class="rc-title">ไม่ใช่</div>
+                        <div class="rc-desc">เป็นการรักษาใหม่ที่ไม่เกี่ยวกับครั้งก่อน</div>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <script>
+            document.querySelectorAll('input[name="readmit"]').forEach(function (r) {
+                r.addEventListener('change', function () {
+                    document.querySelectorAll('input[name="readmit"]').forEach(function (x) { x.closest('.radio-card').classList.toggle('selected', x.checked); });
+                });
+            });
+        </script>
+    @endif
+
     @php
         $summary = $referral->confirmed_summary ?? $referral->ai_summary ?? [];
         $riskSignals = $summary['risk_signals'] ?? [];

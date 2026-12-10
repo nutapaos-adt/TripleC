@@ -23,6 +23,7 @@ class ConfirmCarePlanRequest extends FormRequest
             'main_problem' => ['required', 'string'],
             'risk_signals' => ['nullable', 'string'],
             'initial_pps_score' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'readmit' => ['nullable', 'in:yes,no'],
 
             // ตรวจข้อมูลต้นทางซ้ำตอนรับเคส (ส่งมาพร้อม origin_reviewed=1 จากฟอร์มยืนยันแผน; ไม่ส่ง = คงค่าเดิม)
             'origin_reviewed' => ['nullable', 'boolean'],
