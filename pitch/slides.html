@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triple C — Pitch RAISE-2 Demo Day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* สีและฟอนต์: โทนจากแอป Triple C (design-system.css) — ฟอนต์ Mitr + Anuphan ตามคำแนะนำอาจารย์ */
+:root{--p900:#0B3C47;--p800:#14606E;--p700:#17707F;--p600:#1F8596;--p500:#3D9DAD;--p300:#A7D3DB;--p100:#DFF0F3;--p50:#F1F6F7;--n900:#12262C;--n700:#3F5760;--n500:#58707A;--n200:#D9E4E8;--gold:#C9932E;--amber:#8F5F0A;--amber-t:#FEF1D6;--ok:#1F7A3A}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#041a20;overflow:hidden;font-family:'Anuphan','Noto Sans Thai','Leelawadee UI',system-ui,sans-serif;color:var(--n900)}
+h1,h2,h3,.mitr{font-family:'Mitr','Anuphan','Leelawadee UI',sans-serif;font-weight:500}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{width:1920px;height:1080px;position:relative;flex:none;transform-origin:center center;overflow:hidden;background:#fff}
+.slide{position:absolute;inset:0;padding:96px 120px;display:flex;flex-direction:column;visibility:hidden;opacity:0;transition:opacity .4s ease,visibility .4s}
+.slide.on{visibility:visible;opacity:1}
+.dark{background:linear-gradient(155deg,#1F8596 0,#17707F 38%,#0B3C47 100%);color:#fff}
+.light{background:linear-gradient(180deg,#fff 0,var(--p50) 100%)}
+/* entrance: องค์ประกอบค่อย ๆ เข้า ≤0.8 วิ */
+.e{opacity:0;transform:translateY(28px);transition:opacity .6s ease,transform .6s ease}
+.on .e{opacity:1;transform:none}
+.on .d1{transition-delay:.1s}.on .d2{transition-delay:.25s}.on .d3{transition-delay:.4s}.on .d4{transition-delay:.55s}.on .d5{transition-delay:.7s}
+.tag{font-size:30px;font-weight:600;color:var(--p600);margin-bottom:18px}
+.dark .tag{color:#7fe0d4}
+h1{font-size:200px;line-height:1.05}
+h2{font-size:84px;line-height:1.2;color:var(--p900)}
+.dark h2{color:#fff}
+.lead{font-size:56px;line-height:1.4;color:var(--n700)}
+.dark .lead{color:#d7ecf1}
+.grow{flex:1;display:flex;flex-direction:column;justify-content:center}
+.crit{position:absolute;right:120px;top:84px;font-size:26px;font-weight:600;padding:8px 24px;border-radius:999px;background:var(--p100);color:var(--p800)}
+.big{font-family:'Mitr',sans-serif;font-weight:600;font-size:380px;line-height:1;color:var(--p700)}
+.unit{font-family:'Mitr',sans-serif;font-size:96px;color:var(--p800);margin-left:20px}
+.row{display:flex;gap:40px}
+.card{flex:1;background:#fff;border:2px solid var(--n200);border-radius:32px;padding:44px 48px;box-shadow:0 8px 30px rgba(18,38,44,.07)}
+.card .n{font-family:'Mitr',sans-serif;font-size:130px;line-height:1;color:var(--p700)}
+.card h3{font-size:52px;color:var(--p800);margin:10px 0}
+.card p{font-size:38px;line-height:1.4;color:var(--n700)}
+.ai{border:4px dashed var(--gold);background:var(--amber-t)}
+.ai h3{color:var(--amber)}
+.nurse{border:6px solid var(--p700)}
+.chip{display:inline-block;font-size:28px;font-weight:600;padding:6px 22px;border-radius:999px;margin-bottom:14px}
+.chip.a{background:#f6dca0;color:var(--amber)}
+.chip.cn{background:var(--p700);color:#fff}
+.todo{background:#fff3cd;color:#7a5200;border-radius:12px;padding:2px 16px;font-size:.8em}
+.pair{display:flex;flex-direction:column;margin-bottom:34px;padding-left:28px;border-left:8px solid var(--p500)}.pair .pain{font-size:34px;color:var(--n500);text-decoration:line-through;text-decoration-thickness:2px}.pair b{font-family:Mitr,sans-serif;font-weight:500;font-size:56px;color:var(--p800)}.shot{width:100%;display:block;border-radius:24px;border:2px solid var(--n200);box-shadow:0 20px 60px rgba(11,60,71,.25)}.demo{position:absolute;right:20px;top:16px;background:rgba(11,60,71,.9);color:#fff;font-size:24px;padding:6px 18px;border-radius:999px}
+.qr{width:340px;height:340px;border-radius:24px;border:2px solid var(--n200);padding:14px;background:#fff}
+.url{font-family:'Mitr',sans-serif;font-size:60px;color:var(--p800)}
+.foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;justify-content:space-between;font-size:26px;color:var(--n500)}
+.dark .foot{color:#8fb8c1}
+#bar{position:fixed;left:0;top:0;height:5px;background:#7fe0d4;transition:width .4s;z-index:9}
+.logo{height:150px;width:150px;object-fit:contain;margin-bottom:30px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="deck">
+
+<!-- 1 ชื่อโปรเจกต์ + ประโยชน์ -->
+<section class="slide dark on">
+  <div class="grow">
+    <img class="logo e" src="screenshots/logo-mark.png" alt="" onerror="this.style.display='none'">
+    <h1 class="e d1" style="font-size:150px">Chira Continuity Care</h1>
+    <p class="lead e d2" style="font-size:56px;color:#fff;margin-top:20px">ช่วยทีมเยี่ยมบ้าน ติดตามผู้ป่วยหลังจำหน่ายให้ต่อเนื่อง</p>
+    <p class="lead e d3" style="font-size:40px;margin-top:14px">เรียกสั้น ๆ ว่า Triple C</p>
+  </div>
+  <div class="foot e d4"><span>กัลยาณี หนูตะเภา · โรงพยาบาลค่ายจิรประวัติ</span><span>RAISE-2 Demo Day</span></div>
+</section>
+
+<!-- 2 ปัญหา + ตัวเลขใหญ่ 1 ตัว -->
+<section class="slide light">
+  <span class="crit e">ก. ปัญหาและประโยชน์</span>
+  <div class="grow">
+    <p class="tag e">ปัญหา</p>
+    <div class="e d1"><span class="big"><span data-count="4">4</span></span><span class="unit">แหล่งข้อมูล</span></div>
+    <p class="lead e d2" style="max-width:1500px">ข้อมูลผู้ป่วยกระจัดกระจาย ผู้ป่วยจึงหลุดจากการติดตาม</p>
+  </div>
+  <div class="foot"><span>แหล่งข้อมูล: OPD · IPD · ER · รพ.อื่น (HosXP)</span><span>2 / 6</span></div>
+</section>
+
+<!-- 3 Design Thinking 4 ขั้น + หลักฐาน -->
+<section class="slide light">
+  <span class="crit e">ก. ปัญหา · จ. การนำเสนอ</span>
+  <p class="tag e">Design Thinking</p>
+  <h2 class="e d1" style="margin-bottom:60px">เริ่มจากผู้ใช้จริง ไม่ใช่โค้ด</h2>
+  <div class="row">
+    <div class="card e d2"><div class="n">1</div><h3>เข้าใจ</h3><p>ทำงานกับหัวหน้าทีมเยี่ยมบ้านจริง</p></div>
+    <div class="card e d3"><div class="n">2</div><h3>นิยามปัญหา</h3><p>ข้อมูลกระจาย ผู้ป่วยหลุดจากระบบ</p></div>
+    <div class="card e d4"><div class="n">3</div><h3>ต้นแบบ</h3><p><b data-count="7">7</b> เวอร์ชัน คลิกได้</p></div>
+    <div class="card e d5"><div class="n">4</div><h3>ทดสอบ</h3><p>ผู้ใช้ทัก แล้วแก้ทุกหน้า</p></div>
+  </div>
+  <div class="foot"><span>หลักฐาน: prototypes/v1 → v7 ในโปรเจกต์</span><span>3 / 6</span></div>
+</section>
+
+<!-- 4 แผ่นเปิดคลิป -->
+<section class="slide dark" style="align-items:center;justify-content:center;text-align:center">
+  <h1 class="e" style="font-size:165px;white-space:nowrap">Chira Continuity Care</h1>
+  <p class="lead e d2" style="font-size:60px">ดูระบบจริง 60 วินาที</p>
+</section>
+
+<!-- 5 AI ทำอะไร / ระวังอะไร / ผลก่อน-หลัง -->
+<section class="slide light">
+  <span class="crit e">ค. การใช้ AI</span>
+  <p class="tag e">AI อย่างรับผิดชอบ</p>
+  <h2 class="e d1" style="margin-bottom:56px">AI ร่าง พยาบาลตัดสินใจ</h2>
+  <div class="row">
+    <div class="card ai e d2"><span class="chip a">AI ทำ</span><h3>ร่างสรุปเคส</h3><p>และวิเคราะห์ความเสี่ยง ยังไม่ยืนยัน</p></div>
+    <div class="card nurse e d3"><span class="chip cn">ระวัง</span><h3>พยาบาลยืนยัน 100%</h3><p>จึงมีผลต่อนัดและสถานะเคส</p></div>
+    <div class="card e d4"><span class="chip" style="background:var(--p100);color:var(--p800)">หลังใช้ระบบ</span><h3>ค้นหาง่าย</h3><p>ข้อมูลเป็นระบบ ยอดชัดเจน</p></div>
+  </div>
+  <div class="foot"><span>ร่างจาก AI = กรอบประ · ยืนยันแล้ว = กรอบทึบ</span><span>5 / 6</span></div>
+</section>
+
+<!-- 6 การใช้ต่อ + Live URL + QR -->
+<section class="slide light">
+  <span class="crit e">ง. การนำไปใช้ต่อ</span>
+  <p class="tag e">ใช้ต่อในองค์กร</p>
+  <div class="row" style="align-items:center;gap:80px;flex:1">
+    <div style="flex:1.15">
+      <h2 class="e d1" style="margin-bottom:40px">เริ่มใช้ที่ รพ.ค่ายจิรประวัติ</h2>
+      <p class="lead e d2" style="font-size:46px">เปิดใช้ผ่านเว็บ · ติดตั้งบนโฮสติ้งทั่วไป</p>
+      <p class="lead e d3" style="font-size:46px;margin-top:14px">สิ่งที่ขอ: <span class="todo">[ต้องยืนยัน]</span></p>
+    </div>
+    <div class="e d4" style="text-align:center">
+      <img class="qr" src="screenshots/qr.svg" alt="QR triplec.chiraprawat.com">
+      <p class="url" style="margin-top:20px">triplec.chiraprawat.com</p>
+    </div>
+  </div>
+  <div class="foot"><span>กัลยาณี หนูตะเภา · [ช่องทางติดต่อ]</span><span>6 / 6</span></div>
+</section>
+
+</div></div>
+<script>
+(function () {
+  var slides = [].slice.call(document.querySelectorAll('.slide')), i = 0, deck = document.getElementById('deck');
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); deck.style.transform = 'scale(' + s + ')'; }
+  function count(el) {
+    var to = +el.getAttribute('data-count'), t0 = null;
+    function step(t) { if (t0 === null) t0 = t; var p = Math.min(1, (t - t0) / 800); el.textContent = Math.round(to * p); if (p < 1) requestAnimationFrame(step); }
+    el.textContent = '0'; requestAnimationFrame(step);
+  }
+  function go(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s) { s.classList.remove('on'); });
+    slides[n].classList.add('on'); i = n;
+    slides[n].querySelectorAll('[data-count]').forEach(count);
+    document.getElementById('bar').style.width = ((n + 1) / slides.length * 100) + '%';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(i - 1);
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+  });
+  document.addEventListener('click', function (e) { go(e.clientX < window.innerWidth / 4 ? i - 1 : i + 1); });
+  window.addEventListener('resize', fit); fit(); go(0);
+})();
+</script>
+</body>
+</html>
