@@ -134,10 +134,10 @@
     </div>
 
     <div class="rs-tabs" id="rsTabs">
-        <button type="button" class="rs-tab on" data-t="overview">ภาพรวม</button>
-        <button type="button" class="rs-tab" data-t="results">ผลการเยี่ยม ({{ $recordedPlans->count() }})</button>
-        <button type="button" class="rs-tab" data-t="schedule">กำหนดการ</button>
-        <button type="button" class="rs-tab" data-t="history">ไฟล์แนบ/ประวัติ</button>
+        <button type="button" class="rs-tab on" data-t="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>ภาพรวม</button>
+        <button type="button" class="rs-tab" data-t="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2"/><path d="M9 14l2 2 4-4"/></svg>ผลการเยี่ยม <span class="n">{{ $recordedPlans->count() }}</span></button>
+        <button type="button" class="rs-tab" data-t="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>กำหนดการ</button>
+        <button type="button" class="rs-tab" data-t="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>ไฟล์แนบ/ประวัติ</button>
     </div>
 
     <div class="rs-pane on" id="rs-overview" style="display:flex;flex-direction:column;gap:var(--space-6);">
