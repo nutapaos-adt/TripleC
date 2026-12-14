@@ -98,6 +98,8 @@ h2{font-size:84px;line-height:1.2;color:var(--p900)}
 .stat b{font-size:64px;font-weight:500;color:var(--p800);line-height:1.2}
 .qr{box-shadow:0 14px 40px rgba(11,60,71,.15)}
 .logo-card{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}.logo-card img{filter:drop-shadow(0 18px 36px rgba(0,0,0,.35))}.logo-card.big{width:700px}.logo-card{width:640px}.mini{mix-blend-mode:normal!important;opacity:1!important;height:48px}
+/* พิมพ์/บันทึกเป็น PDF: ทุกแผ่นเรียงต่อกัน แผ่นละ 1 หน้า 1920x1080 */
+@media print{.slide{overflow:hidden}.slide:last-of-type{break-after:auto!important;page-break-after:auto!important}@page{size:1920px 1080px;margin:0}html,body{height:auto;overflow:visible;background:#fff}#stage{position:static;display:block}#deck{width:1920px;height:auto;transform:none!important;overflow:visible}.slide{position:relative;inset:auto;height:1080px;visibility:visible!important;opacity:1!important;break-after:page;page-break-after:always;transition:none}.e{opacity:1!important;transform:none!important;transition:none!important}#bar{display:none}}
 </style>
 </head>
 <body>
