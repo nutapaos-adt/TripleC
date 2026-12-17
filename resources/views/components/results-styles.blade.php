@@ -2,6 +2,8 @@
 <style>
 .rs-hero{display:flex;gap:var(--space-4);align-items:center;flex-wrap:wrap;border-left:6px solid var(--color-neutral-300);padding:var(--space-4) var(--space-5);}
 .rs-hero.risk{border-left-color:var(--color-risk);}.rs-hero.watch{border-left-color:#D9A22B;}.rs-hero.ok{border-left-color:var(--color-success);}
+.rs-hero-actions{display:flex;gap:var(--space-2);flex-wrap:wrap;justify-content:flex-end;margin-left:auto;}
+@media (max-width:700px){.rs-hero-actions{justify-content:flex-start;width:100%;}}
 .rs-hero .rs-name{font-size:19px;font-weight:700;line-height:1.3;}
 .rs-av{width:46px;height:46px;border-radius:50%;background:var(--color-primary-100);color:var(--color-primary-700);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0;}
 .rs-av.risk{background:var(--color-risk-tint);color:var(--color-risk);}.rs-av.watch{background:var(--color-warning-tint);color:var(--color-warning);}.rs-av.ok{background:var(--color-success-tint);color:var(--color-success);}

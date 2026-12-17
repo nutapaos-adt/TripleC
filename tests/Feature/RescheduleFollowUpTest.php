@@ -190,7 +190,7 @@ class RescheduleFollowUpTest extends TestCase
     public function test_only_admin_can_amend_and_a_reason_is_required(): void
     {
         [, $plans, , $admin, $team] = $this->confirmedDecision('repeat');
-        $payload = ['nurse_decision' => 'refer', 'ai_review_confirmed' => '1', 'edit_reason' => 'เลือกผิด'];
+        $payload = ['nurse_decision' => 'refer', 'refer_facility_name' => 'รพ.สต.ทดสอบ', 'ai_review_confirmed' => '1', 'edit_reason' => 'เลือกผิด'];
 
         $this->actingAs($team)->post(route('follow-up-plans.decision.amend', $plans[0]), $payload)->assertForbidden();
 
@@ -208,7 +208,7 @@ class RescheduleFollowUpTest extends TestCase
     public function test_a_decision_can_only_be_amended_once(): void
     {
         [, $plans, , $admin] = $this->confirmedDecision('repeat');
-        $payload = ['nurse_decision' => 'refer', 'ai_review_confirmed' => '1', 'edit_reason' => 'ครั้งแรก'];
+        $payload = ['nurse_decision' => 'refer', 'refer_facility_name' => 'รพ.สต.ทดสอบ', 'ai_review_confirmed' => '1', 'edit_reason' => 'ครั้งแรก'];
 
         $this->actingAs($admin)->post(route('follow-up-plans.decision.amend', $plans[0]), $payload)->assertRedirect();
         $this->actingAs($admin)->post(route('follow-up-plans.decision.amend', $plans[0]), $payload + ['edit_reason' => 'ครั้งสอง'])->assertForbidden();
@@ -254,7 +254,7 @@ class RescheduleFollowUpTest extends TestCase
         $this->recordFor($plans[1], $team);
 
         $this->actingAs($admin)->post(route('follow-up-plans.decision.amend', $plans[0]), [
-            'nurse_decision' => 'refer', 'ai_review_confirmed' => '1', 'edit_reason' => 'x',
+            'nurse_decision' => 'refer', 'refer_facility_name' => 'รพ.สต.ทดสอบ', 'ai_review_confirmed' => '1', 'edit_reason' => 'x',
         ])->assertForbidden();
     }
 }

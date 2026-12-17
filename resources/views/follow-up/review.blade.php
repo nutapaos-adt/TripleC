@@ -7,14 +7,18 @@
         $record = $plan->record;
         $analysis = $record->ai_analysis;
         $isConfirmed = $record->isConfirmed();
+        // "ส่งต่อ" = ส่งให้สถานพยาบาลใกล้บ้าน (รพ.สต./รพ.) ลงไปเยี่ยมและดูแลต่อ — ถ้าฐานข้อมูลยังไม่พร้อมจะเป็นความหมายเดิม
+        $referFacility = \App\Models\FollowUpRecord::referFacilitySupported();
         $decisionLabels = [
             'repeat' => 'ติดตามซ้ำ',
-            'refer' => 'ส่งต่อ',
+            'refer' => $referFacility ? 'ส่งต่อสถานพยาบาล' : 'ส่งต่อ',
             'close' => 'ปิดเคส',
         ];
         $decisionDescriptions = [
             'repeat' => 'สร้างกำหนดการติดตามครั้งถัดไปโดยอัตโนมัติ ใช้เมื่อยังต้องเฝ้าดูอาการต่อเนื่องแต่ยังไม่ถึงระดับที่ต้องส่งต่อ',
-            'refer' => 'ส่งต่อให้ทีม/แผนกที่เกี่ยวข้อง (เช่น ทีมจิตสังคม, แพทย์เจ้าของไข้) ประเมินเพิ่มเติมนอกเหนือจากทีมเยี่ยมบ้าน',
+            'refer' => $referFacility
+                ? 'ส่งให้ รพ.สต./โรงพยาบาลใกล้บ้านลงไปเยี่ยมและดูแลต่อ — ทีมเราจะหยุดนัดที่เหลือและปิดเคสเป็น "ส่งต่อสถานพยาบาล" (เลือกสถานพยาบาลในขั้นถัดไป)'
+                : 'ส่งต่อให้ทีม/แผนกที่เกี่ยวข้อง (เช่น ทีมจิตสังคม, แพทย์เจ้าของไข้) ประเมินเพิ่มเติมนอกเหนือจากทีมเยี่ยมบ้าน',
             'close' => 'ยุติการติดตามต่อเนื่อง ใช้เมื่อผู้ป่วยพ้นภาวะที่ต้องติดตาม เสียชีวิต หรือย้ายออกจากพื้นที่รับผิดชอบ',
         ];
         $suggested = $analysis['suggested_decision'] ?? null;
@@ -365,6 +369,9 @@
             <p style="margin:0;font-size:14px;color:var(--color-neutral-900);">
                 การตัดสินใจ:
                 <strong>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}</strong>
+                @if ($record->nurse_decision === 'refer' && $record->referFacilityLabel())
+                    — {{ $record->referFacilityLabel() }}@if ($record->referFacilityPhone()) · โทร <a href="tel:{{ preg_replace('/[^0-9+]/', '', $record->referFacilityPhone()) }}">{{ $record->referFacilityPhone() }}</a>@endif
+                @endif
                 @if ($record->nurse_decision === 'close' && \App\Models\Referral::closeReasonSupported() && $plan->referral->close_reason)
                     — {{ \App\Models\Referral::CLOSE_REASON_LABELS[$plan->referral->close_reason] ?? $plan->referral->close_reason }}
                 @endif
@@ -395,11 +402,12 @@
                     </div>
 
                     @include('follow-up._close-reason', ['id' => 'amendCloseReason', 'selected' => old('close_reason', $plan->referral->close_reason), 'show' => old('nurse_decision', $record->nurse_decision) === 'close'])
+                    @include('follow-up._refer-facility', ['id' => 'amendReferFacility', 'show' => old('nurse_decision', $record->nurse_decision) === 'refer', 'suggestions' => $facilitySuggestions, 'selectedCode' => $record->refer_facility_code, 'selectedName' => $record->refer_facility_name, 'selectedPhone' => $record->referFacilityPhone()])
 
-                    <div class="field-group" id="amendDateField" style="margin-top:var(--space-4);" @if(old('nurse_decision', $record->nurse_decision) === 'close' && $record->nurse_decision === 'close') hidden @endif>
+                    <div class="field-group" id="amendDateField" style="margin-top:var(--space-4);" @if(old('nurse_decision', $record->nurse_decision) === 'close' && $record->nurse_decision === 'close') hidden @endif @if($referFacility && old('nurse_decision', $record->nurse_decision) === 'refer') hidden @endif>
                         <label>วันนัดครั้งต่อไป
                             <span class="hint" style="display:inline;margin:0;">
-                                @if ($record->nurse_decision === 'close') (บังคับเมื่อเปิดเคสกลับ — นัดเดิมถูกยกเลิกไปแล้ว) @else (ไม่บังคับ) @endif
+                                @if ($record->endsFollowUp()) (บังคับเมื่อเปิดเคสกลับ — นัดเดิมถูกยกเลิกไปแล้ว) @else (ไม่บังคับ) @endif
                             </span>
                         </label>
                         <x-thai-date name="next_follow_up_date" :value="old('next_follow_up_date')" :years-back="0" :years-forward="2" />
@@ -428,7 +436,7 @@
                             <input type="checkbox" id="amend_confirmed" name="ai_review_confirmed" value="1" required>
                             <label for="amend_confirmed">
                                 <span class="cb-title">ยืนยันการแก้ไข</span>
-                                <span class="cb-sub">ข้าพเจ้าตรวจสอบแล้วว่าการตัดสินใจใหม่ถูกต้อง และเข้าใจว่าจะแก้ได้เพียงครั้งเดียว (ถ้าเปลี่ยนเป็น/จาก "ปิดเคส" ระบบจะยกเลิก/เปิดนัดที่เหลือให้สอดคล้อง)</span>
+                                <span class="cb-sub">ข้าพเจ้าตรวจสอบแล้วว่าการตัดสินใจใหม่ถูกต้อง และเข้าใจว่าจะแก้ได้เพียงครั้งเดียว (ถ้าเปลี่ยนเป็น/จาก "ปิดเคส" หรือ "ส่งต่อสถานพยาบาล" ระบบจะยกเลิก/เปิดนัดที่เหลือให้สอดคล้อง)</span>
                             </label>
                         </div>
                     </div>
@@ -460,6 +468,7 @@
                 </div>
 
                 @include('follow-up._close-reason', ['id' => 'closeReasonField', 'selected' => old('close_reason'), 'show' => $selectedDecision === 'close'])
+                @include('follow-up._refer-facility', ['id' => 'referFacilityField', 'show' => $selectedDecision === 'refer', 'suggestions' => $facilitySuggestions])
 
                 <div class="field-group">
                     <div class="checkbox-row" style="background:var(--color-neutral-100);border-color:var(--color-neutral-300);">
@@ -476,7 +485,7 @@
                     $upcomingPlan = $plan->referral->followUpPlans
                         ->where('plan_number', '>', $plan->plan_number)->where('status', 'scheduled')->sortBy('plan_number')->first();
                 @endphp
-                <div class="field-group" id="nextDateField" @if($selectedDecision === 'close') hidden @endif>
+                <div class="field-group" id="nextDateField" @if($selectedDecision === 'close' || ($referFacility && $selectedDecision === 'refer')) hidden @endif>
                     <label>วันนัดครั้งต่อไป <span class="hint" style="display:inline;margin:0;">(ไม่บังคับ)</span></label>
                     <x-thai-date name="next_follow_up_date" :value="old('next_follow_up_date')" :years-back="0" :years-forward="2" />
                     <span class="hint">
@@ -535,7 +544,11 @@
         <div class="banner" style="margin-top:var(--space-4);">
             <div class="banner-text">
                 <p class="h3">จะเกิดอะไรขึ้นต่อ</p>
-                <p>หากเลือก "ติดตามซ้ำ" หรือ "ส่งต่อ" ระบบจะสร้างกำหนดการติดตามครั้งถัดไปให้อัตโนมัติ (คำนวณช่วงเวลาใหม่จาก PPS Score หากเป็นเคส Palliative, เดือนละครั้งหากเป็นกลุ่ม 3 บ้านสีแดง) — หากเลือก "ปิดเคส" ระบบจะยกเลิกกำหนดการที่เหลือทั้งหมดและปิดเคส</p>
+                @if ($referFacility)
+                    <p>หากเลือก "ติดตามซ้ำ" ระบบจะสร้างกำหนดการติดตามครั้งถัดไปให้อัตโนมัติ (คำนวณช่วงเวลาใหม่จาก PPS Score หากเป็นเคส Palliative, เดือนละครั้งหากเป็นกลุ่ม 3 บ้านสีแดง) — หากเลือก "ส่งต่อสถานพยาบาล" หรือ "ปิดเคส" ระบบจะยกเลิกกำหนดการที่เหลือทั้งหมดและปิดเคส (ส่งต่อ = ปิดเคสด้วยเหตุผล "ส่งต่อสถานพยาบาล" และบันทึกชื่อสถานพยาบาลไว้ในประวัติ)</p>
+                @else
+                    <p>หากเลือก "ติดตามซ้ำ" หรือ "ส่งต่อ" ระบบจะสร้างกำหนดการติดตามครั้งถัดไปให้อัตโนมัติ (คำนวณช่วงเวลาใหม่จาก PPS Score หากเป็นเคส Palliative, เดือนละครั้งหากเป็นกลุ่ม 3 บ้านสีแดง) — หากเลือก "ปิดเคส" ระบบจะยกเลิกกำหนดการที่เหลือทั้งหมดและปิดเคส</p>
+                @endif
             </div>
         </div>
     @endif
@@ -647,16 +660,21 @@
 
     <script>
         (function () {
+            var referFacilityOn = @json($referFacility);
             var amendCards = document.querySelectorAll('#amendForm .radio-card');
             amendCards.forEach(function (card) {
                 card.addEventListener('click', function () {
                     amendCards.forEach(function (c) { c.classList.remove('selected'); });
                     card.classList.add('selected');
                     card.querySelector('input[type="radio"]').checked = true;
+                    var endsFollowUp = card.dataset.value === 'close' || (referFacilityOn && card.dataset.value === 'refer');
                     var f = document.getElementById('amendDateField');
                     if (f) f.hidden = card.dataset.value === 'close';
+                    if (f && referFacilityOn && card.dataset.value === 'refer') f.hidden = true;
                     var cr = document.getElementById('amendCloseReason');
                     if (cr) cr.hidden = card.dataset.value !== 'close';
+                    var rf = document.getElementById('amendReferFacility');
+                    if (rf) rf.hidden = card.dataset.value !== 'refer';
                 });
             });
 
@@ -667,9 +685,11 @@
                     card.classList.add('selected');
                     card.querySelector('input[type="radio"]').checked = true;
                     var nextField = document.getElementById('nextDateField');
-                    if (nextField) nextField.hidden = card.dataset.value === 'close';
+                    if (nextField) nextField.hidden = card.dataset.value === 'close' || (referFacilityOn && card.dataset.value === 'refer');
                     var closeReason = document.getElementById('closeReasonField');
                     if (closeReason) closeReason.hidden = card.dataset.value !== 'close';
+                    var referField = document.getElementById('referFacilityField');
+                    if (referField) referField.hidden = card.dataset.value !== 'refer';
                 });
             });
         })();

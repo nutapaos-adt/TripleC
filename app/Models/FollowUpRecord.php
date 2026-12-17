@@ -40,6 +40,9 @@ class FollowUpRecord extends Model
         'risk_flag',
         'nurse_decision',
         'decision_notes',
+        'refer_facility_code',
+        'refer_facility_name',
+        'refer_facility_phone',
         'confirmed_by',
         'confirmed_at',
         'next_follow_up_plan_id',
@@ -76,6 +79,41 @@ class FollowUpRecord extends Model
         static $supported = null;
 
         return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('follow_up_records', 'self_care_note');
+    }
+
+    /**
+     * "ส่งต่อ" = ส่งให้สถานพยาบาลใกล้บ้านดูแลต่อ — ตารางสถานพยาบาลและคอลัมน์ refer_facility_* มีในฐานข้อมูลแล้วหรือยัง
+     * (production ต้องรัน SQL ก่อน — ยังไม่มี = "ส่งต่อ" ทำงานแบบเดิม ไม่ error)
+     */
+    public static function referFacilitySupported(): bool
+    {
+        return HealthFacility::supported();
+    }
+
+    /** ชื่อสถานพยาบาลที่ส่งต่อให้ (ว่าง = ไม่ใช่การส่งต่อสถานพยาบาล เช่น ข้อมูลเก่าที่ "ส่งต่อ" หมายถึงส่งทีม/แผนกอื่น) */
+    public function referFacilityLabel(): ?string
+    {
+        $name = $this->getAttribute('refer_facility_name');
+
+        return filled($name) ? $name : null;
+    }
+
+    /** เบอร์โทรสถานพยาบาลที่ส่งต่อ ณ วันที่ส่งต่อ (ว่าง = ไม่ได้กรอก) */
+    public function referFacilityPhone(): ?string
+    {
+        $phone = $this->getAttribute('refer_facility_phone');
+
+        return filled($phone) ? $phone : null;
+    }
+
+    /**
+     * การตัดสินใจนี้ยุติการติดตามของทีมเราหรือไม่ — "ปิดเคส" หรือ "ส่งต่อสถานพยาบาล"
+     * (ข้อมูลเก่าที่ "ส่งต่อ" แต่ไม่มีสถานพยาบาล = ความหมายเดิม ยังติดตามต่อ)
+     */
+    public function endsFollowUp(): bool
+    {
+        return $this->nurse_decision === self::DECISION_CLOSE
+            || ($this->nurse_decision === self::DECISION_REFER && $this->referFacilityLabel() !== null);
     }
 
     /** การแก้ที่อยู่ที่ทีมบันทึกในการเยี่ยมครั้งนี้เสนอให้เปลี่ยนเขต และพยาบาลยังไม่ได้ยืนยัน/ปฏิเสธ */

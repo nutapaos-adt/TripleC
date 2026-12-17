@@ -12,6 +12,7 @@ use App\Models\FollowUpRecord;
 use App\Models\Patient;
 use App\Models\Referral;
 use App\Services\FollowUpAnalysisRunner;
+use App\Services\HealthFacilityFinder;
 use App\Services\VisitPlanService;
 use App\Services\ZoneResolver;
 use App\Support\BarthelAdl;
@@ -623,7 +624,7 @@ class FollowUpController extends Controller
 
         return false;
     }
-    public function review(FollowUpPlan $plan, VisitPlanService $visitPlanService): View
+    public function review(FollowUpPlan $plan, VisitPlanService $visitPlanService, HealthFacilityFinder $facilityFinder): View
     {
         abort_unless($plan->referral->isVisibleTo(Auth::user()), 403, 'ไม่มีสิทธิ์เข้าถึงใบส่งต่อของหน่วยงานอื่น');
 
@@ -638,7 +639,12 @@ class FollowUpController extends Controller
             $kneeNote = $upcoming ? null : ltrim($note, ' —');
         }
 
-        return view('follow-up.review', compact('plan', 'kneeNote'));
+        // สถานพยาบาลใกล้บ้านที่เสนอให้เลือกตอนตัดสินใจ "ส่งต่อ" (จับคู่จากที่อยู่จริง/ตามทะเบียนของผู้ป่วย) — ใช้ตอนตัดสินใจ และตอนแอดมินแก้การตัดสินใจ
+        $facilitySuggestions = FollowUpRecord::referFacilitySupported() && (! $plan->record->isConfirmed() || Auth::user()->role === \App\Models\User::ROLE_ADMIN)
+            ? $facilityFinder->suggestionsFor($plan->referral->patient)
+            : null;
+
+        return view('follow-up.review', compact('plan', 'kneeNote', 'facilitySuggestions'));
     }
 
     /**
@@ -712,8 +718,12 @@ class FollowUpController extends Controller
         $old = $record->nurse_decision;
         $new = $request->validated('nurse_decision');
         $date = $request->validated('next_follow_up_date');
+        // "ปิดเคส" และ "ส่งต่อสถานพยาบาล" ต่างก็ยุติการติดตามของทีมเรา (ปิดเคส + ยกเลิกนัดที่เหลือ)
+        $wasEnded = $record->endsFollowUp();
+        $isEnded = $new === FollowUpRecord::DECISION_CLOSE || ($new === FollowUpRecord::DECISION_REFER && FollowUpRecord::referFacilitySupported());
+        $endReason = $new === FollowUpRecord::DECISION_REFER ? Referral::CLOSE_REASON_REFERRED : $request->validated('close_reason');
 
-        DB::transaction(function () use ($request, $record, $plan, $referral, $old, $new, $date, $visitPlanService) {
+        DB::transaction(function () use ($request, $record, $plan, $referral, $old, $new, $date, $visitPlanService, $wasEnded, $isEnded, $endReason) {
             $record->update([
                 'nurse_decision' => $new,
                 'decision_notes' => $request->validated('decision_notes'),
@@ -722,14 +732,15 @@ class FollowUpController extends Controller
                 'decision_edited_by' => Auth::id(),
                 'decision_edited_at' => now(),
                 'decision_edit_reason' => $request->validated('edit_reason'),
-            ]);
+            ] + $request->referFacilityPayload());
+            $request->rememberReferFacilityPhone();
 
-            $wasClosed = $old === FollowUpRecord::DECISION_CLOSE;
-            $isClosed = $new === FollowUpRecord::DECISION_CLOSE;
+            $wasClosed = $wasEnded;
+            $isClosed = $isEnded;
 
             if (! $wasClosed && $isClosed) {
                 $visitPlanService->cancelRemainingPlans($referral);
-                $referral->update(['status' => Referral::STATUS_CLOSED, 'closed_at' => now()] + (Referral::closeReasonSupported() ? ['close_reason' => $request->validated('close_reason')] : []));
+                $referral->update(['status' => Referral::STATUS_CLOSED, 'closed_at' => now()] + (Referral::closeReasonSupported() ? ['close_reason' => $endReason] : []));
                 $record->update(['next_follow_up_plan_id' => null]);
 
                 return;
@@ -759,7 +770,7 @@ class FollowUpController extends Controller
             }
 
             if ($wasClosed && $isClosed && Referral::closeReasonSupported()) {
-                $referral->update(['close_reason' => $request->validated('close_reason')]);
+                $referral->update(['close_reason' => $endReason]);
             }
 
             if (! $isClosed && $date) {
@@ -801,7 +812,7 @@ class FollowUpController extends Controller
                 ->update(['status' => FollowUpPlan::STATUS_CANCELLED]);
 
             // เคสที่ถูกปิดจากการตัดสินใจของบันทึกนี้ → คืนนัดที่ถูกยกเลิกไปตอนปิดเคส
-            if ($record->nurse_decision === FollowUpRecord::DECISION_CLOSE) {
+            if ($record->endsFollowUp()) {
                 $referral->followUpPlans()
                     ->where('plan_number', '>', $plan->plan_number)
                     ->where('status', FollowUpPlan::STATUS_CANCELLED)
@@ -860,16 +871,23 @@ class FollowUpController extends Controller
                 'risk_flag' => (bool) $request->boolean('risk_flag'),
                 'confirmed_by' => Auth::id(),
                 'confirmed_at' => now(),
-            ]);
+            ] + $request->referFacilityPayload());
+            $request->rememberReferFacilityPhone();
 
             $referral = $plan->referral;
+            $referredToFacility = $decision === FollowUpRecord::DECISION_REFER && FollowUpRecord::referFacilitySupported();
 
-            if ($decision === FollowUpRecord::DECISION_CLOSE) {
+            if ($decision === FollowUpRecord::DECISION_CLOSE || $referredToFacility) {
+                // ปิดเคส หรือ ส่งต่อสถานพยาบาล (รพ.สต./รพ. ลงไปดูแลต่อ) → ทีมเราหยุดนัดและปิดเคส
                 $visitPlanService->cancelRemainingPlans($referral);
                 $referral->update([
                     'status' => Referral::STATUS_CLOSED,
                     'closed_at' => now(),
-                ] + (Referral::closeReasonSupported() ? ['close_reason' => $request->validated('close_reason')] : []));
+                ] + (Referral::closeReasonSupported() ? ['close_reason' => $referredToFacility ? Referral::CLOSE_REASON_REFERRED : $request->validated('close_reason')] : []));
+
+                if ($referredToFacility) {
+                    $nextNote = ' — ส่งต่อให้ '.$record->fresh()->referFacilityLabel().' แล้ว ปิดเคสและยกเลิกนัดที่เหลือของทีม';
+                }
             } else {
                 $visitPlanService->generateNextPlan($record, $request->validated('next_follow_up_date'));
 

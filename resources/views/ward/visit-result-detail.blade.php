@@ -78,7 +78,7 @@
 
                         <div class="rs-sec" style="margin-top:var(--space-4);">การตัดสินใจของพยาบาล</div>
                         @if ($record->isConfirmed())
-                            <div class="rs-kv"><span>ตัดสินใจ</span><b>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}</b></div>
+                            <div class="rs-kv"><span>ตัดสินใจ</span><b>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}@if ($record->nurse_decision === 'refer' && $record->referFacilityLabel()) — {{ $record->referFacilityLabel() }}@endif @if ($record->nurse_decision === 'refer' && $record->referFacilityPhone()) · โทร {{ $record->referFacilityPhone() }}@endif</b></div>
                             @if ($record->decision_notes)
                                 <div class="rs-kv"><span>หมายเหตุ</span><b>{{ $record->decision_notes }}</b></div>
                             @endif

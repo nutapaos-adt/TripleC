@@ -53,6 +53,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/follow-up-plans', [FollowUpController::class, 'index'])->name('follow-up-plans.index');
 
+    Route::get('/health-facilities/search', [\App\Http\Controllers\HealthFacilityController::class, 'search'])
+        ->middleware('role:home_visit_team,admin')->name('health-facilities.search');
+
     Route::get('/follow-up-plans/{plan}/record', [FollowUpController::class, 'createRecord'])
         ->name('follow-up-plans.record.create');
     Route::post('/follow-up-plans/{plan}/record', [FollowUpController::class, 'storeRecord'])

@@ -40,10 +40,19 @@
                 @endif
                 <span class="chip {{ $referral->statusChipClass() }}">{{ $referral->statusLabel() }}</span>
             </div>
+            @if ($referral->isConfirmed())
+                <div class="box-label" style="margin:var(--space-2) 0 0;"><span class="dot"></span> ยืนยันแล้วโดย {{ $referral->confirmer->name }} เมื่อ {{ \App\Support\ThaiDate::dateTime($referral->confirmed_at) }}</div>
+            @endif
         </div>
-        @if ($referral->canBeEditedBy(auth()->user()))
-            <a href="{{ route('referrals.edit', $referral) }}" class="btn btn-secondary">แก้ไขข้อมูล</a>
-        @endif
+        <div class="rs-hero-actions">
+            @if ($referral->isConfirmed())
+                <a href="{{ route('referrals.care-plan', $referral) }}" class="btn btn-secondary">ดูแผนการดูแล</a>
+                <a href="{{ route('referrals.care-plan.print', $referral) }}" class="btn btn-secondary">พิมพ์แผนการดูแล + แบบบันทึกการเยี่ยม</a>
+            @endif
+            @if ($referral->canBeEditedBy(auth()->user()))
+                <a href="{{ route('referrals.edit', $referral) }}" class="btn btn-secondary">แก้ไขข้อมูล</a>
+            @endif
+        </div>
     </section>
 
     @foreach ($referral->followUpPlans->filter(fn ($p) => $p->record?->hasPendingZoneChange()) as $zonePlan)
@@ -66,16 +75,6 @@
                 <a href="{{ route('referrals.show', $old) }}">เปิดดูใบเดิม</a></p></div>
         </div>
     @endforeach
-
-    @if ($referral->isConfirmed())
-        <div class="confirmed-box" style="margin-bottom:var(--space-6);">
-            <div class="box-label"><span class="dot"></span> ยืนยันแล้วโดย {{ $referral->confirmer->name }} เมื่อ {{ \App\Support\ThaiDate::dateTime($referral->confirmed_at) }}</div>
-            <div class="btn-row">
-                <a href="{{ route('referrals.care-plan', $referral) }}" class="btn btn-secondary">ดูแผนการดูแล</a>
-                <a href="{{ route('referrals.care-plan.print', $referral) }}" class="btn btn-secondary">พิมพ์แผนการดูแล + แบบบันทึกการเยี่ยม</a>
-            </div>
-        </div>
-    @endif
 
     @php
         $age = null;
@@ -127,7 +126,7 @@
                     </div>
                 @endforeach
                 @if ($referral->status === \App\Models\Referral::STATUS_CLOSED)
-                    <div class="rs-hs"><div class="hd" style="background:var(--color-neutral-500);box-shadow:0 0 0 1.5px var(--color-neutral-500);"></div><b>{{ \App\Support\ThaiDate::date($referral->updated_at) }}</b><span>ปิดเคส</span></div>
+                    <div class="rs-hs"><div class="hd" style="background:var(--color-neutral-500);box-shadow:0 0 0 1.5px var(--color-neutral-500);"></div><b>{{ \App\Support\ThaiDate::date($referral->updated_at) }}</b><span>{{ $referral->close_reason === \App\Models\Referral::CLOSE_REASON_REFERRED ? 'ปิดเคส (ส่งต่อสถานพยาบาล)' : 'ปิดเคส' }}</span></div>
                 @endif
             </div>
         </div>
@@ -172,7 +171,7 @@
                     </div>
                     <p style="margin:var(--space-3) 0 0;font-size:14px;">
                         @if ($latestRec->isConfirmed())
-                            การตัดสินใจของพยาบาล: <strong>{{ ['repeat' => 'ติดตามซ้ำ', 'refer' => 'ส่งต่อ', 'close' => 'ปิดเคส'][$latestRec->nurse_decision] ?? $latestRec->nurse_decision }}</strong>
+                            การตัดสินใจของพยาบาล: <strong>{{ ['repeat' => 'ติดตามซ้ำ', 'refer' => 'ส่งต่อ', 'close' => 'ปิดเคส'][$latestRec->nurse_decision] ?? $latestRec->nurse_decision }}@if ($latestRec->nurse_decision === 'refer' && $latestRec->referFacilityLabel()) — {{ $latestRec->referFacilityLabel() }}@endif</strong>@if ($latestRec->nurse_decision === 'refer' && $latestRec->referFacilityPhone()) <span class="caption">· โทร <a href="tel:{{ preg_replace('/[^0-9+]/', '', $latestRec->referFacilityPhone()) }}">{{ $latestRec->referFacilityPhone() }}</a></span>@endif
                             <span class="caption">— {{ $latestRec->confirmer?->name }} · {{ \App\Support\ThaiDate::dateTime($latestRec->confirmed_at) }}</span>
                         @else
                             <span class="chip chip-method">รอพยาบาลทีมเยี่ยมบ้านยืนยันการตัดสินใจ</span>
@@ -457,7 +456,7 @@
                         </div>
                         <p style="margin:var(--space-3) 0 0;font-size:14px;color:var(--color-neutral-900);">
                             @if ($record->isConfirmed())
-                                การตัดสินใจของพยาบาล: <strong>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}</strong>
+                                การตัดสินใจของพยาบาล: <strong>{{ $decisionLabels[$record->nurse_decision] ?? $record->nurse_decision }}@if ($record->nurse_decision === 'refer' && $record->referFacilityLabel()) — {{ $record->referFacilityLabel() }}@endif</strong>@if ($record->nurse_decision === 'refer' && $record->referFacilityPhone()) <span class="caption">· โทร <a href="tel:{{ preg_replace('/[^0-9+]/', '', $record->referFacilityPhone()) }}">{{ $record->referFacilityPhone() }}</a></span>@endif
                                 <span class="caption">— ยืนยันโดย {{ $record->confirmer?->name }} เมื่อ {{ \App\Support\ThaiDate::dateTime($record->confirmed_at) }}</span>
                             @else
                                 <span class="chip chip-method">รอพยาบาลทีมเยี่ยมบ้านยืนยันการตัดสินใจ</span>

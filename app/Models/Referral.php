@@ -34,13 +34,23 @@ class Referral extends Model
     public const CLOSE_REASON_DECLINED = 'declined';
     public const CLOSE_REASON_DECEASED = 'deceased';
 
-    /** เหตุผลปิดเคสที่พยาบาลเลือกตอนตัดสินใจ "ปิดเคส" */
+    /** ตั้งอัตโนมัติเมื่อพยาบาลตัดสินใจ "ส่งต่อ" สถานพยาบาล (ไม่ได้ให้เลือกในรายการเหตุผลปิดเคส) */
+    public const CLOSE_REASON_REFERRED = 'referred';
+
+    /** เหตุผลปิดเคสทั้งหมดที่ใช้แสดงผล (รวม "ส่งต่อสถานพยาบาล" ที่ระบบตั้งให้เองตอนเลือก "ส่งต่อ") */
     public const CLOSE_REASON_LABELS = [
         self::CLOSE_REASON_RECOVERED => 'หายแล้ว/พ้นภาวะที่ต้องติดตาม',
-        self::CLOSE_REASON_TRANSFERRED => 'ย้ายที่รักษา/ส่งต่อไปดูแลที่อื่น',
+        self::CLOSE_REASON_TRANSFERRED => 'ย้ายที่รักษา/ย้ายออกนอกพื้นที่',
         self::CLOSE_REASON_DECLINED => 'ผู้ป่วย/ญาติปฏิเสธการติดตาม',
         self::CLOSE_REASON_DECEASED => 'เสียชีวิต',
+        self::CLOSE_REASON_REFERRED => 'ส่งต่อสถานพยาบาล',
     ];
+
+    /** เหตุผลที่พยาบาลเลือกได้ตอนตัดสินใจ "ปิดเคส" (ไม่รวม "ส่งต่อสถานพยาบาล" ซึ่งมาจากการตัดสินใจ "ส่งต่อ") */
+    public static function closeReasonChoices(): array
+    {
+        return array_diff_key(self::CLOSE_REASON_LABELS, [self::CLOSE_REASON_REFERRED => true]);
+    }
 
     /** ช่วงวันที่ถือว่าเป็นการกลับเข้ารักษาซ้ำ (Re-admit) หลังจำหน่าย */
     public const READMIT_WINDOW_DAYS = 28;

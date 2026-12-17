@@ -8,7 +8,7 @@
         <span class="label">เหตุผลที่ปิดเคส <span class="req">*</span></span>
         @error('close_reason')<p class="error-text" style="display:block;">{{ $message }}</p>@enderror
         <div style="display:flex;flex-direction:column;gap:6px;">
-            @foreach (\App\Models\Referral::CLOSE_REASON_LABELS as $value => $label)
+            @foreach (\App\Models\Referral::closeReasonChoices() as $value => $label)
                 <label class="choice-opt" style="display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer;">
                     <input type="radio" name="close_reason" value="{{ $value }}" @checked($selected === $value) style="width:auto;flex:none;">
                     <span>{{ $label }}</span>
