@@ -76,6 +76,18 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_WARD_STAFF);
     }
 
+    /** เจ้าหน้าที่หน่วยห้องฉุกเฉิน (ward_staff ที่ผูกกับ ward "ห้องฉุกเฉิน") — ไม่รวม ward_staff หอผู้ป่วยอื่น */
+    public function isEmergencyRoom(): bool
+    {
+        return $this->isWardStaff() && $this->ward_id !== null && $this->ward?->name === Ward::EMERGENCY_ROOM_NAME;
+    }
+
+    /** ใช้โมดูล "ติดตามผู้ป่วย Refer out" ได้: แอดมิน หรือเจ้าหน้าที่ห้องฉุกเฉิน */
+    public function canUseErRefer(): bool
+    {
+        return $this->isAdmin() || $this->isEmergencyRoom();
+    }
+
     public function roleLabel(): string
     {
         return self::ROLES[$this->role] ?? ($this->role ?? 'ไม่ระบุบทบาท');

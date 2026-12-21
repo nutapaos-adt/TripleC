@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CaseTypeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CarePlanController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ErReferController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReferralController;
@@ -114,6 +115,21 @@ Route::middleware('auth')->group(function () {
             ->name('satisfaction-surveys.store');
         Route::get('/satisfaction-surveys/{satisfactionSurvey}', [SatisfactionSurveyController::class, 'show'])
             ->name('satisfaction-surveys.show');
+    });
+
+    // ติดตามผู้ป่วย Refer out ของห้องฉุกเฉิน — แอดมิน + ward_staff ของ ward "ห้องฉุกเฉิน" เท่านั้น (คนอื่น 403)
+    Route::middleware(\App\Http\Middleware\EnsureCanUseErRefer::class)->prefix('er-refers')->name('er-refers.')->group(function () {
+        Route::get('/', [ErReferController::class, 'index'])->name('index');
+        Route::get('/create', [ErReferController::class, 'create'])->name('create');
+        Route::post('/', [ErReferController::class, 'store'])->name('store');
+        Route::get('/zone-lookup', [ErReferController::class, 'zoneLookup'])->name('zone-lookup');
+        Route::get('/print-blank', [ErReferController::class, 'printBlank'])->name('print-blank');
+        Route::get('/{erRefer}', [ErReferController::class, 'show'])->whereNumber('erRefer')->name('show');
+        Route::get('/{erRefer}/call', [ErReferController::class, 'callCreate'])->whereNumber('erRefer')->name('call.create');
+        Route::post('/{erRefer}/call', [ErReferController::class, 'callStore'])->whereNumber('erRefer')->name('call.store');
+        Route::post('/{erRefer}/second-due', [ErReferController::class, 'secondDue'])->whereNumber('erRefer')->name('second-due');
+        Route::get('/{erRefer}/print', [ErReferController::class, 'print'])->whereNumber('erRefer')->name('print');
+        Route::post('/{erRefer}/forward', [ErReferController::class, 'forward'])->whereNumber('erRefer')->name('forward');
     });
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {

@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A runnable **Laravel 12** app (framework scaffolding, `artisan`, `composer.json`, `phpunit.xml`, `.env.example`
 are all tracked). Standard commands: `php artisan serve` (single-threaded — a page that triggers the AI
 analysis blocks every other request until Ollama answers, ~85–200 s), `php artisan migrate`,
-`php artisan tinker`, `php artisan test` (≈351 feature/unit tests, SQLite in-memory — keep the suite green).
+`php artisan tinker`, `php artisan test` (≈398 feature/unit tests, SQLite in-memory — keep the suite green).
 Local dev uses SQLite; the demo user seeds are in `database/seeders/DemoUserSeeder.php` (fictional data only).
 [SETUP.md](SETUP.md) documents the original from-scratch scaffolding steps (historical).
 
@@ -47,6 +47,19 @@ Defined as constants on `App\Models\User` (`ROLE_WARD_STAFF` / `ROLE_HOME_VISIT_
 column `role`, default `ward_staff` for new signups). Enforced via the `role` middleware alias
 (`App\Http\Middleware\EnsureUserHasRole::handle`, usage: `->middleware('role:admin,home_visit_team')`) —
 only `admin` can reach the `/admin/*` routes.
+
+**ER Refer-out module** (`/er-refers`, `ErReferController` / `ErReferService` / models `ErRefer` + `ErReferCall`): a
+separate module (not a Referral case type) where the emergency-room nurse records patients referred *out* to another
+hospital and phones the destination to follow up. Access = `admin` or a `ward_staff` whose ward is `ห้องฉุกเฉิน`
+(`User::canUseErRefer()`, middleware `EnsureCanUseErRefer`); ER users also lose the "บันทึกการเยี่ยมบ้าน" menu item.
+Rules (single source: `ErRefer` + `ErReferService`): follow-up #1 due within **48 h** of `referred_at`; follow-up #2
+exists **only for `patient_status = military`** and its date is picked by the nurse (no criteria defined yet — never
+auto-overdue); "ติดต่อไม่ได้" is a `retry` call that never advances the sequence; "forward to home visit" is allowed only
+for in-area, discharged (not died), fully-followed-up, not-yet-forwarded cases and merely creates a `pending_review`
+Referral with source = ER — the home-visit nurse still confirms the plan. No AI is used. Production needs the SQL for
+`er_refers`, `er_refer_calls` and widening `referrals.patient_status` (new values `military_pensioner`,
+`military_pensioner_family`); pages degrade via `ErRefer::supported()` / `Referral::patientStatusWidened()` until then.
+Design reference: `prototypes/v8-er-refer-out/` and `docs/design/ER_REFER_OUT_VIEW_CONTRACT.md`.
 
 ### Core data flow / model relationships
 

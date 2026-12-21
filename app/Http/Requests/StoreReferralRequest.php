@@ -43,13 +43,10 @@ class StoreReferralRequest extends FormRequest
             'caregiver_phone' => ['nullable', 'string', 'max:30'],
             'caregiver_relationship' => ['nullable', 'string', 'max:255'],
 
-            'patient_status' => ['required', 'in:'.implode(',', [
-                Referral::PATIENT_STATUS_CIVILIAN,
-                Referral::PATIENT_STATUS_MILITARY,
-                Referral::PATIENT_STATUS_MILITARY_FAMILY,
-            ])],
+            // ใช้ตัวเลือกที่ฐานข้อมูลรองรับจริง (ทหารบำนาญ/ครอบครัวทหารบำนาญ ต้องรอ SQL บน production)
+            'patient_status' => ['required', 'in:'.implode(',', array_keys(Referral::patientStatusChoices()))],
             'visit_consent' => ['required', 'in:'.implode(',', array_keys(Referral::VISIT_CONSENT_LABELS))],
-            'military_unit' => ['nullable', 'required_if:patient_status,military,military_family', 'string', 'max:255'],
+            'military_unit' => ['nullable', 'required_if:patient_status,'.implode(',', Referral::militaryRelatedStatuses()), 'string', 'max:255'],
             'military_unit_other' => ['nullable', 'required_if:military_unit,other', 'string', 'max:255'],
             'coverage_type' => ['nullable', 'string', 'max:255'],
             'drug_allergy_status' => ['required', 'in:'.implode(',', array_keys(Referral::DRUG_ALLERGY_LABELS))],
@@ -119,6 +116,7 @@ class StoreReferralRequest extends FormRequest
     {
         return [
             'zone.required' => 'กรุณาเลือกเขตพื้นที่ (ระบบตรวจเขตจากตำบลไม่ได้ — กรอกตำบล/อำเภอ/จังหวัดให้ครบ หรือเลือกเขตเองจากที่อยู่)',
+            'patient_status.in' => 'สถานะผู้ป่วยไม่ถูกต้อง หรือยังไม่รองรับในฐานข้อมูลปัจจุบัน',
             'zone.in' => 'เขตพื้นที่ไม่ถูกต้อง กรุณาเลือกในเขตหรือนอกเขต',
         ];
     }

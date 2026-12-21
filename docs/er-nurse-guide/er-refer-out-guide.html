@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1200px;font-family:'Leelawadee UI','Sarabun','Tahoma',sans-serif;background:#eef5f5;color:#16302f;font-size:21px;line-height:1.45}
+.hd{background:linear-gradient(135deg,#0f6b6e,#1a8a8c);color:#fff;padding:36px 48px}
+.hd small{opacity:.85;font-size:19px}
+.hd h1{font-size:44px;margin:4px 0 6px}
+.hd p{font-size:22px;opacity:.95}
+.wrap{padding:28px 48px 36px}
+h2{font-size:27px;color:#0f6b6e;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .n{background:#0f6b6e;color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:22px}
+.card{background:#fff;border-radius:16px;padding:22px 26px;margin-bottom:22px;box-shadow:0 1px 4px rgba(15,107,110,.12)}
+.flow{display:flex;gap:10px;align-items:stretch}
+.st{flex:1;background:#e6f3f3;border-radius:12px;padding:14px 14px;text-align:center;font-size:19px;position:relative}
+.st b{display:block;font-size:21px;color:#0f6b6e;margin-bottom:4px}
+.st.k{background:#fff4d6}.st.k b{color:#9a6a00}
+.ar{align-self:center;color:#0f6b6e;font-size:28px;font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.rule{display:flex;gap:12px;margin-bottom:10px}
+.rule .ic{flex:none;width:34px;height:34px;border-radius:50%;background:#0f6b6e;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:19px}
+.rule b{color:#0f6b6e}
+.chip{display:inline-block;padding:3px 14px;border-radius:999px;font-size:18px;font-weight:600;margin:3px 6px 3px 0}
+.c-red{background:#fde2e0;color:#b3261e}.c-yel{background:#fff1c9;color:#8a5a00}.c-gray{background:#e9eef0;color:#455a5e}
+.c-blue{background:#dcebfb;color:#1b5fa6}.c-pur{background:#eadcf8;color:#6b3aa0}.c-grn{background:#d9f2e0;color:#1c7a3c}
+table{width:100%;border-collapse:collapse;font-size:19px}
+td{padding:7px 0;border-bottom:1px solid #e3ecec;vertical-align:top}
+td:first-child{width:230px}
+.warn{background:#fff4d6;border-left:6px solid #e0a400;border-radius:10px;padding:14px 18px;font-size:20px}
+.ft{text-align:center;color:#5d7a7a;font-size:17px;margin-top:6px}
+.shot{width:100%;border-radius:10px;border:1px solid #cfe0e0;display:block}.cap{font-size:18px;color:#455a5e;margin:8px 0 0}.cap b{color:#0f6b6e}.two{display:grid;grid-template-columns:1fr;gap:22px}</style></head><body>
+<div class="hd"><small>Chira Continuity Care · Triple C</small>
+<h1>ติดตามผู้ป่วย Refer out — คู่มือสำหรับพยาบาล ER</h1>
+<p>บันทึกผู้ป่วยที่ Refer ออกจาก ER แล้วโทรติดตามผลกับโรงพยาบาลปลายทาง แทนแบบฟอร์มกระดาษ</p></div>
+<div class="wrap">
+
+<div class="card"><h2><span class="n">1</span>ขั้นตอนการใช้งาน</h2>
+<div class="flow">
+<div class="st"><b>บันทึก Refer</b>เมนู "ติดตาม Refer out" → บันทึก Refer ใหม่</div><div class="ar">›</div>
+<div class="st"><b>ระบบตั้งกำหนด</b>ติดตามครั้งที่ 1 ภายใน 48 ชม. หลัง Refer</div><div class="ar">›</div>
+<div class="st"><b>โทร รพ.ปลายทาง</b>สอบถามอาการและผลการรักษา</div><div class="ar">›</div>
+<div class="st"><b>บันทึกผลติดตาม</b>ระบุผู้โทร ผู้ให้ข้อมูล และผล</div><div class="ar">›</div>
+<div class="st k"><b>ส่งต่อเยี่ยมบ้าน</b>เฉพาะเคสที่เข้าเงื่อนไข (ข้อ 3)</div>
+</div></div>
+
+<div class="card"><h2><span class="n">★</span>หน้าจอที่ใช้บ่อย (ภาพตัวอย่าง ข้อมูลสมมติ)</h2><div class="two"><div><img class="shot" src="img/create.png"><p class="cap"><b>บันทึก Refer ใหม่</b> — กรอกข้อมูลการส่งต่อ ผู้ป่วย อาการ ตามแบบฟอร์มกระดาษ</p></div><div><img class="shot" src="img/call.png"><p class="cap"><b>บันทึกผลการติดตาม</b> — เห็นกำหนดและสถานะด้านบน แล้วกรอกผลที่ได้จากการโทร</p></div></div></div>
+
+<div class="cols">
+<div class="card"><h2><span class="n">2</span>กฎที่ต้องจำ</h2>
+<div class="rule"><div class="ic">48</div><div><b>ครั้งที่ 1 ภายใน 48 ชั่วโมง</b> นับจากเวลา Refer ถ้าเกินระบบจะแจ้งเตือนสีแดง</div></div>
+<div class="rule"><div class="ic">2</div><div><b>ครั้งที่ 2 เฉพาะ "กำลังพล"</b> พยาบาลเลือกวันนัดเอง (ยังไม่มีเกณฑ์กำหนด จึงไม่แจ้งเกินกำหนด) สถานะอื่นติดตามครั้งเดียว</div></div>
+<div class="rule"><div class="ic">☎</div><div><b>ติดต่อไม่ได้</b> เลือก "ติดต่อไม่ได้" แล้วนัดโทรซ้ำ ไม่นับเป็นการติดตามครั้งที่ 1 หรือ 2</div></div>
+<div class="rule"><div class="ic">✎</div><div><b>ผู้ติดตาม</b> ระบบใส่ชื่อผู้ล็อกอินให้ก่อน เปลี่ยนได้ถ้าคนอื่นเป็นผู้โทร</div></div>
+<div class="rule"><div class="ic">+</div><div><b>Admit / ยังไม่ทราบผล</b> ต้องกำหนดวันติดตามต่อ</div></div>
+</div>
+
+<div class="card"><h2><span class="n">3</span>ส่งต่อเยี่ยมบ้านได้เมื่อ</h2>
+<div class="rule"><div class="ic">✓</div><div>ผู้ป่วยอยู่ <b>ในเขต</b> รับผิดชอบ (ดูจากตำบลในที่อยู่)</div></div>
+<div class="rule"><div class="ic">✓</div><div>ติดตามครบแล้ว (กำลังพลครบ 2 ครั้ง)</div></div>
+<div class="rule"><div class="ic">✓</div><div>ผู้ป่วย <b>จำหน่ายแล้ว</b> ไม่ใช่เสียชีวิต</div></div>
+<div class="rule"><div class="ic">✓</div><div>ยังไม่เคยส่งต่อเยี่ยมบ้าน</div></div>
+<div class="warn">กดแล้วระบบสร้างเคส "รอตรวจสอบ" ให้ทีมเยี่ยมบ้าน (แหล่งที่มา = ห้องฉุกเฉิน) พยาบาลทีมเยี่ยมบ้านจะเป็นผู้ยืนยันแผนเอง</div>
+</div></div>
+
+<div class="card"><h2><span class="n">4</span>ป้ายสถานะในรายการ</h2>
+<span class="chip c-red">เกินกำหนดติดตามครั้งที่ 1</span><span class="chip c-yel">ครบกำหนดวันนี้</span><span class="chip c-gray">รอติดตามครั้งที่ 1</span><span class="chip c-blue">รอติดต่อซ้ำ</span><span class="chip c-pur">รอติดตามครั้งที่ 2 (กำลังพล)</span><span class="chip c-blue">Admit รอติดตามซ้ำ</span><span class="chip c-grn">ติดตามครบถ้วน</span>
+<p style="margin:10px 0 14px;font-size:19px;color:#455a5e">ที่ด้านบนของรายการมีกรอบแจ้งเตือนเมื่อมีเคสเกินกำหนด และเลือกกรองตามสถานะได้ ค้นหาด้วยชื่อหรือ HN</p><img class="shot" src="img/list_top.png"><p class="cap"><b>หน้าแรก</b> — ตัวเลขแยกตามสถานะ และกรอบแจ้งเตือนเคสที่เกินกำหนด</p><img class="shot" style="margin-top:16px" src="img/list.png"><p class="cap"><b>รายการเคส</b> — แถบสีแดง = เกินกำหนด · ปุ่ม "ส่งต่อเยี่ยมบ้าน" สีเขียวขึ้นเฉพาะเคสที่เข้าเงื่อนไข</p></div>
+
+<div class="cols">
+<div class="card"><h2><span class="n">5</span>ใบสรุปและหน้าสรุปยอด</h2>
+<table>
+<tr><td><b>พิมพ์ใบสรุป A4</b></td><td>ในแต่ละเคส ใช้ตามแบบกระดาษเดิม ข้อมูลที่บันทึกแล้วถูกเติมให้</td></tr>
+<tr><td><b>พิมพ์ใบเปล่า</b></td><td>ที่หน้ารายการ สำหรับเขียนมือ</td></tr>
+<tr><td><b>สรุปการส่งต่อ</b></td><td>ยอดรวม แยกประเภท (Stroke Fast Track / STEMI / อุบัติเหตุ / อื่นๆ) และแยก รพ.ปลายทาง เลือกช่วงเดือน ไตรมาส หรือปีงบประมาณได้</td></tr>
+</table><img class="shot" style="margin-top:14px" src="img/summary.png"><p class="cap"><b>สรุปการส่งต่อ</b> — ยอด แยกประเภท และ รพ.ปลายทาง</p></div>
+
+<div class="card"><h2><span class="n">6</span>ข้อมูลที่ต้องกรอกตอน Refer</h2>
+<table>
+<tr><td><b>การส่งต่อ</b></td><td>ประเภท รพ.ปลายทาง วัน-เวลา Refer เวร แพทย์ Consult (Staff อย่างน้อย 1 คน, Intern ไม่เกิน 1 คน)</td></tr>
+<tr><td><b>ผู้ป่วย</b></td><td>HN ชื่อ อายุ สถานะ (ประชาชน / กำลังพล / ครอบครัว / ทหารบำนาญ / ครอบครัวทหารบำนาญ) แพ้ยา ที่อยู่ ญาติ เบอร์โทร</td></tr>
+<tr><td><b>อาการ</b></td><td>CC, Dx, โรคประจำตัว, เหตุผลที่ส่งต่อ</td></tr>
+</table></div></div>
+
+<div class="ft">เมนู "ติดตาม Refer out" เห็นเฉพาะพยาบาลห้องฉุกเฉินและผู้ดูแลระบบ · ระบบนี้ไม่ใช้ AI</div>
+</div></body></html>

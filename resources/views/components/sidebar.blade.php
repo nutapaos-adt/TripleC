@@ -13,12 +13,13 @@
             'chart' => '<path d="M4 20V10M11 20V4M18 20v-7"/><path d="M2 20h20"/>',
             'document' => '<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v4h4"/>',
             'star' => '<path d="m12 4 2.4 5 5.6.6-4.1 3.9 1.1 5.5L12 16l-5 3 1.1-5.5-4.1-3.9 5.6-.6L12 4Z"/>',
+            'ambulance' => '<path d="M3 16V6a1 1 0 0 1 1-1h9v11M13 9h4l3 3.5V16h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8v3M6.5 9.5h3"/>',
             'tag' => '<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.3"/>',
             default => '<circle cx="12" cy="12" r="9"/>',
         };
     };
 
-    $item = function (string $label, string $iconName, string|array $routeIs, string $href, int $badge = 0) use ($icon) {
+    $item = function (string $label, string $iconName, string|array $routeIs, string $href, int $badge = 0, ?string $badgeTitle = null) use ($icon) {
         $patterns = is_array($routeIs) ? $routeIs : [$routeIs];
         $active = false;
         foreach ($patterns as $pattern) {
@@ -27,7 +28,7 @@
                 break;
             }
         }
-        return ['label' => $label, 'active' => $active, 'href' => $href, 'svg' => $icon($iconName), 'badge' => $badge];
+        return ['label' => $label, 'active' => $active, 'href' => $href, 'svg' => $icon($iconName), 'badge' => $badge, 'badgeTitle' => $badgeTitle];
     };
 
     $mainItems = [];
@@ -38,6 +39,13 @@
         $pendingWork = \App\Models\Referral::whereNull('confirmed_at')->count() + \App\Models\FollowUpRecord::awaitingDecision()->count();
     }
 
+    // เมนู "ติดตาม Refer out" (ห้องฉุกเฉิน) — เฉพาะแอดมินและ ward_staff ของ ward ห้องฉุกเฉิน; badge = เคสเกินกำหนดติดตามครั้งที่ 1
+    // (overdueCount ตรวจว่ามีตารางก่อน query — ถ้ายังไม่ได้รัน SQL บน production เมนูยังแสดงแต่ไม่มี badge และไม่ error)
+    $erReferItem = $user?->canUseErRefer()
+        ? $item('ติดตาม Refer out', 'ambulance', 'er-refers.*', route('er-refers.index'), \App\Services\ErReferService::overdueCount(), 'เคสที่เกินกำหนดติดตามครั้งที่ 1 (เกิน 48 ชม. หลัง Refer)')
+        : null;
+    $isEr = $user?->isEmergencyRoom() ?? false;
+
     if ($role === \App\Models\User::ROLE_WARD_STAFF) {
         $mainItems = [
             $item('แดชบอร์ด', 'dashboard', 'dashboard', route('dashboard')),
@@ -47,6 +55,10 @@
             $item('สรุปข้อมูลสำคัญงานเยี่ยมบ้าน', 'chart', 'reports.visit-summary', route('reports.visit-summary')),
             $item('สรุปรายงานประจำเดือน', 'document', 'reports.monthly', route('reports.monthly')),
         ];
+        if ($isEr) {
+            // ผู้ใช้ห้องฉุกเฉินไม่ใช้ "บันทึกการเยี่ยมบ้าน" (route follow-up-plans.index ยังเข้าได้ตามเดิม แค่ไม่แสดงเมนู)
+            $mainItems = array_values(array_filter($mainItems, fn ($i) => $i['label'] !== 'บันทึกการเยี่ยมบ้าน'));
+        }
     } else {
         // home_visit_team และ admin เห็นเมนูชุดเดียวกัน (admin เห็นครบทุกอย่าง)
         $mainItems = [
@@ -61,6 +73,10 @@
         ];
     }
 
+    if ($erReferItem) {
+        $mainItems[] = $erReferItem;
+    }
+
     $adminItems = [
         $item('ประเภทเคส', 'tag', 'admin.case-types.*', route('admin.case-types.index')),
         $item('ผู้ใช้งาน', 'users', 'admin.users.*', route('admin.users.index')),
@@ -69,7 +85,7 @@
 
 @php
     // แบ่งกลุ่มเมนู: งานประจำวัน / ติดตามและรายงาน (ชื่อเมนูคงเดิมทุกข้อ)
-    $dailyLabels = ['แดชบอร์ด', 'รายการเคส', 'วิเคราะห์แผนการพยาบาล', 'บันทึกการเยี่ยมบ้าน'];
+    $dailyLabels = ['แดชบอร์ด', 'รายการเคส', 'วิเคราะห์แผนการพยาบาล', 'บันทึกการเยี่ยมบ้าน', 'ติดตาม Refer out'];
     $dailyItems = array_values(array_filter($mainItems, fn ($i) => in_array($i['label'], $dailyLabels, true)));
     $reportItems = array_values(array_filter($mainItems, fn ($i) => ! in_array($i['label'], $dailyLabels, true)));
     $navGroups = array_filter([
@@ -101,7 +117,7 @@
                     <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $navItem['svg'] !!}</svg></span>
                     <span class="nav-label">{{ $navItem['label'] }}</span>
                     @if (! empty($navItem['badge']))
-                        <span class="nav-badge" title="งานที่รอพยาบาลตรวจสอบ/ยืนยัน">{{ $navItem['badge'] }}</span>
+                        <span class="nav-badge" title="{{ $navItem['badgeTitle'] ?? 'งานที่รอพยาบาลตรวจสอบ/ยืนยัน' }}">{{ $navItem['badge'] }}</span>
                     @endif
                 </a>
             @endforeach
