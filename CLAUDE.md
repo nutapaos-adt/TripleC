@@ -2,27 +2,26 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## What this repository currently is
+## What this repository is
 
-This is **not** a runnable Laravel application yet — it's the hand-written, domain-specific slice of a
-Laravel app (migrations, models, controllers, services, views, config) with no framework scaffolding
-(`composer.json`, `artisan`, `bootstrap/`, `vendor/`, `.env.example` do not exist in this repo). Per
-[SETUP.md](SETUP.md), the intended workflow is:
+A runnable **Laravel 12** app (framework scaffolding, `artisan`, `composer.json`, `phpunit.xml`, `.env.example`
+are all tracked). Standard commands: `php artisan serve` (single-threaded — a page that triggers the AI
+analysis blocks every other request until Ollama answers, ~85–200 s), `php artisan migrate`,
+`php artisan tinker`, `php artisan test` (≈351 feature/unit tests, SQLite in-memory — keep the suite green).
+Local dev uses SQLite; the demo user seeds are in `database/seeders/DemoUserSeeder.php` (fictional data only).
+[SETUP.md](SETUP.md) documents the original from-scratch scaffolding steps (historical).
 
-1. `composer create-project laravel/laravel tmp-laravel`, then move the generated framework files into this
-   folder (never overwrite the files that already exist here — they're the actual product code).
-2. `composer require laravel/breeze --dev && php artisan breeze:install blade && npm install && npm run build`
-3. Wire `EnsureUserHasRole` as the `role` middleware alias in `bootstrap/app.php`.
-4. Configure `.env` (DB + `OLLAMA_URL`/`OLLAMA_MODEL`/`OLLAMA_TIMEOUT`, see below) and `config/catchment.php`.
-5. `php artisan migrate && php artisan db:seed` (seed via `CaseTypeSeeder`, called manually from
-   `DatabaseSeeder::run()` per SETUP.md step 5).
-
-Once scaffolded, standard Laravel commands apply: `php artisan serve`, `php artisan test` (or `phpunit`),
-`php artisan migrate`, `php artisan tinker`. There is no test suite in this repo yet — check before assuming
-`php artisan test` has anything to run.
-
-If you're asked to "run" or "test" the app and the framework scaffolding described above isn't present,
-say so rather than assuming `artisan`/`composer`/`npm` commands will work.
+**Production** (https://triplec.chiraprawat.com) is shared hosting reached only by **FTP/WinSCP + phpMyAdmin —
+no SSH, no artisan.** Consequences that shape every change:
+- DB changes can't be migrated there: give the user the **SQL in chat** (never in deploy folders), and make code
+  degrade gracefully while the new tables/columns are absent via `…Supported()` static Schema checks
+  (pattern: `Referral::closeReasonSupported()`, `HealthFacility::supported()`,
+  `FollowUpRecord::referFacilitySupported()`). Index key length is limited to 1000 bytes on that MySQL
+  (utf8mb4) — keep indexed varchar columns short; the host account can't read `information_schema`
+  (use `SHOW COLUMNS`/`SHOW TABLES` to verify).
+- Releases are hand-built upload folders `deploy/upload-YYYYMMDDx-<name>/2_ไปที่_triplec/<same paths as repo>` +
+  `README_วิธีอัป.txt` (`deploy/` is gitignored). After uploading, the user deletes every `*.php` in
+  `/triplec/storage/framework/views/`. A later folder that includes the earlier one's files supersedes it.
 
 ## What the app does
 
@@ -75,11 +74,25 @@ only `admin` can reach the `/admin/*` routes.
   `scheduled` plan already exists (the fixed_count case, pre-generated). For a `severity_group=red`
   referral with no active `VisitRule`, generates a new plan every ~30 days indefinitely.
 - `cancelRemainingPlans()` — called on "close"; cancels all still-`scheduled` plans.
-- **First-visit deadline cap** — plan #1's due date is capped to `min(rule-derived interval, severity
-  deadline)`: green ≤30 days / yellow ≤14 days / red ≤5 days (palliative has no cap, since PPS Score
+- **First-visit deadline cap** — plan #1's due date is capped to `min(now + rule-derived interval, referral
+  created_at + severity deadline)` (the deadline is counted from the **referral date**, matching the monthly
+  report's timeliness): green ≤30 days / yellow ≤14 days / red ≤5 days (palliative has no cap, since PPS Score
   already governs its interval). This cap applies to plan #1 only — for `fixed_count` rules, plan #2
   onward use the rule's raw `fixed_interval_days * plan_number` uncapped, not chained off the
   (possibly-shortened) plan #1 date. This is a deliberate, confirmed choice, not a bug.
+
+**Decision "refer" = referral to a health facility (ส่งต่อสถานพยาบาล).** The nurse picks the facility on the
+decision page (`follow-up/_refer-facility*.blade.php`): suggestions come from `HealthFacilityFinder` (registry
+`health_facilities` — 671 MOPH-hcode rows for health region 3, `database/data/health_facilities_r3.csv`,
+auto-imported on first use when the table is empty; same sub-district first, then district hospitals), a search box
+(`GET /health-facilities/search`), or a typed name. **AI is never used to find facilities** (hallucination + PHI).
+Confirming a refer (when `FollowUpRecord::referFacilitySupported()`) ends our follow-up: remaining plans cancelled,
+referral `status=closed`, `close_reason='referred'`; `FollowUpRecord::endsFollowUp()` is the single test for
+"this decision ended the case" (`close`, or `refer` with a facility). Old `refer` records without a facility keep
+the legacy meaning. `follow_up_records.refer_facility_{code,name,phone}` store the choice; the optional phone is
+remembered on `health_facilities.phone` and pre-filled next time (the registry itself has no phone numbers).
+Admin amend can flip refer↔repeat (reopens the case and requires a next date). Shared validation lives in
+`App\Http\Requests\Concerns\HasReferFacility`.
 
 `App\Services\AiService` is the only thing that talks to the LLM (self-hosted Ollama over HTTP,
 `config/ai.php` → `OLLAMA_URL`/`OLLAMA_MODEL`/`OLLAMA_TIMEOUT`). **The Ollama URL must always be an

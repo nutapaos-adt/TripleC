@@ -18,7 +18,7 @@
         };
     };
 
-    $item = function (string $label, string $iconName, string|array $routeIs, string $href) use ($icon) {
+    $item = function (string $label, string $iconName, string|array $routeIs, string $href, int $badge = 0) use ($icon) {
         $patterns = is_array($routeIs) ? $routeIs : [$routeIs];
         $active = false;
         foreach ($patterns as $pattern) {
@@ -27,17 +27,23 @@
                 break;
             }
         }
-        return ['label' => $label, 'active' => $active, 'href' => $href, 'svg' => $icon($iconName)];
+        return ['label' => $label, 'active' => $active, 'href' => $href, 'svg' => $icon($iconName), 'badge' => $badge];
     };
 
     $mainItems = [];
+
+    // ตัวเลขงานค้างของทีมเยี่ยมบ้าน (ใบส่งต่อรอยืนยันแผน + ผลเยี่ยมรอยืนยันการตัดสินใจ) — เดิมต้องเปิดหน้านั้นจึงจะรู้ว่ามี
+    $pendingWork = 0;
+    if ($role !== \App\Models\User::ROLE_WARD_STAFF) {
+        $pendingWork = \App\Models\Referral::whereNull('confirmed_at')->count() + \App\Models\FollowUpRecord::awaitingDecision()->count();
+    }
 
     if ($role === \App\Models\User::ROLE_WARD_STAFF) {
         $mainItems = [
             $item('แดชบอร์ด', 'dashboard', 'dashboard', route('dashboard')),
             $item('รายการเคส', 'list', ['referrals.index', 'referrals.create'], route('referrals.index')),
             $item('บันทึกการเยี่ยมบ้าน', 'calendar', ['follow-up-plans.index', 'follow-up-plans.record.*', 'follow-up-plans.review'], route('follow-up-plans.index')),
-            $item('ติดตามผลการเยี่ยม', 'users', 'ward.visit-results', route('ward.visit-results')),
+            $item('ติดตามผลการเยี่ยม', 'users', ['ward.visit-results', 'ward.visit-results.show'], route('ward.visit-results')),
             $item('สรุปข้อมูลสำคัญงานเยี่ยมบ้าน', 'chart', 'reports.visit-summary', route('reports.visit-summary')),
             $item('สรุปรายงานประจำเดือน', 'document', 'reports.monthly', route('reports.monthly')),
         ];
@@ -46,9 +52,9 @@
         $mainItems = [
             $item('แดชบอร์ด', 'dashboard', 'dashboard', route('dashboard')),
             $item('รายการเคส', 'list', ['referrals.index', 'referrals.create', 'referrals.show'], route('referrals.index')),
-            $item('วิเคราะห์แผนการพยาบาล', 'clipboard-check', ['care-plan.pending', 'referrals.care-plan*'], route('care-plan.pending')),
-            $item('บันทึกการเยี่ยมบ้าน', 'calendar', ['follow-up-plans.index', 'follow-up-plans.record.*', 'follow-up-plans.review'], route('follow-up-plans.index')),
-            $item('ติดตามผลการเยี่ยม', 'users', 'ward.visit-results', route('ward.visit-results')),
+            $item('วิเคราะห์แผนการพยาบาล', 'clipboard-check', ['care-plan.pending', 'referrals.care-plan*', 'follow-up-plans.review'], route('care-plan.pending'), $pendingWork),
+            $item('บันทึกการเยี่ยมบ้าน', 'calendar', ['follow-up-plans.index', 'follow-up-plans.record.*'], route('follow-up-plans.index')),
+            $item('ติดตามผลการเยี่ยม', 'users', ['ward.visit-results', 'ward.visit-results.show'], route('ward.visit-results')),
             $item('สรุปข้อมูลสำคัญงานเยี่ยมบ้าน', 'chart', 'reports.visit-summary', route('reports.visit-summary')),
             $item('สรุปรายงานประจำเดือน', 'document', 'reports.monthly', route('reports.monthly')),
             $item('ประเมินความพึงพอใจ', 'star', 'satisfaction-surveys.*', route('satisfaction-surveys.index')),
@@ -61,6 +67,18 @@
     ];
 @endphp
 
+@php
+    // แบ่งกลุ่มเมนู: งานประจำวัน / ติดตามและรายงาน (ชื่อเมนูคงเดิมทุกข้อ)
+    $dailyLabels = ['แดชบอร์ด', 'รายการเคส', 'วิเคราะห์แผนการพยาบาล', 'บันทึกการเยี่ยมบ้าน'];
+    $dailyItems = array_values(array_filter($mainItems, fn ($i) => in_array($i['label'], $dailyLabels, true)));
+    $reportItems = array_values(array_filter($mainItems, fn ($i) => ! in_array($i['label'], $dailyLabels, true)));
+    $navGroups = array_filter([
+        ['title' => 'งานประจำวัน', 'items' => $dailyItems, 'sub' => false],
+        ['title' => 'ติดตามและรายงาน', 'items' => $reportItems, 'sub' => false],
+        $user?->isAdmin() ? ['title' => 'จัดการระบบ', 'items' => $adminItems, 'sub' => true] : null,
+    ]);
+@endphp
+
 <aside class="sidebar" aria-label="เมนูหลัก">
     <div class="brand">
         <div class="brand-mark">
@@ -70,28 +88,25 @@
             <span class="full">Chira Continuity Care</span>
             <span class="sub">Triple C</span>
         </div>
+        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="พับ/ขยายเมนู" aria-expanded="true" title="พับ/ขยายเมนู">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        </button>
     </div>
 
-    <nav class="nav-section" aria-label="เมนูงานหลัก">
-        @foreach ($mainItems as $navItem)
-            <a class="nav-item @if($navItem['active']) active @endif" href="{{ $navItem['href'] }}" @if($navItem['active']) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{!! $navItem['svg'] !!}</svg>
-                {{ $navItem['label'] }}
-            </a>
-        @endforeach
-    </nav>
-
-    @if ($user?->isAdmin())
-        <div class="nav-section" aria-label="จัดการระบบ">
-            <div class="nav-heading">จัดการระบบ</div>
-            @foreach ($adminItems as $navItem)
-                <a class="nav-item sub @if($navItem['active']) active @endif" href="{{ $navItem['href'] }}" @if($navItem['active']) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{!! $navItem['svg'] !!}</svg>
-                    {{ $navItem['label'] }}
+    @foreach ($navGroups as $group)
+        <nav class="nav-section" aria-label="{{ $group['title'] }}">
+            <div class="nav-heading">{{ $group['title'] }}</div>
+            @foreach ($group['items'] as $navItem)
+                <a class="nav-item @if($group['sub']) sub @endif @if($navItem['active']) active @endif" href="{{ $navItem['href'] }}" title="{{ $navItem['label'] }}" @if($navItem['active']) aria-current="page" @endif>
+                    <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $navItem['svg'] !!}</svg></span>
+                    <span class="nav-label">{{ $navItem['label'] }}</span>
+                    @if (! empty($navItem['badge']))
+                        <span class="nav-badge" title="งานที่รอพยาบาลตรวจสอบ/ยืนยัน">{{ $navItem['badge'] }}</span>
+                    @endif
                 </a>
             @endforeach
-        </div>
-    @endif
+        </nav>
+    @endforeach
 
     <div class="sidebar-footer">{{ $user?->name }} &middot; {{ $user?->roleLabel() }}</div>
 </aside>

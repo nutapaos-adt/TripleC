@@ -46,7 +46,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => 'อีเมลหรือรหัสผ่านไม่ถูกต้อง ลองตรวจอีกครั้ง หรือกด "ลืมรหัสผ่าน?"',
             ]);
         }
 
@@ -69,10 +69,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => 'ลองเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอ '.$seconds.' วินาทีแล้วลองใหม่',
         ]);
     }
 

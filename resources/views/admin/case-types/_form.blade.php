@@ -54,7 +54,7 @@
     <label>
         <input type="radio" name="rule_type" value="milestone_based" id="rule_type_milestone" @checked($currentRuleType === 'milestone_based')>
         <strong>แบบ Milestone</strong>
-        <span>กำหนดวันครบกำหนดของแต่ละครั้งตายตัว นับจากวันที่เยี่ยมครั้งแรก (เช่น TKA/UKA)</span>
+        <span>กำหนดวันครบกำหนดของแต่ละครั้งตายตัว นับจากวันผ่าตัด (ถ้าใบส่งต่อไม่มีวันผ่าตัด นับจากวันเยี่ยมครั้งแรก) เช่น TKA/UKA</span>
     </label>
 </div>
 

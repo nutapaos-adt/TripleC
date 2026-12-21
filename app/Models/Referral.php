@@ -29,6 +29,32 @@ class Referral extends Model
         self::STATUS_CLOSED => 'ปิดเคสแล้ว',
     ];
 
+    public const CLOSE_REASON_RECOVERED = 'recovered';
+    public const CLOSE_REASON_TRANSFERRED = 'transferred';
+    public const CLOSE_REASON_DECLINED = 'declined';
+    public const CLOSE_REASON_DECEASED = 'deceased';
+
+    /** ตั้งอัตโนมัติเมื่อพยาบาลตัดสินใจ "ส่งต่อ" สถานพยาบาล (ไม่ได้ให้เลือกในรายการเหตุผลปิดเคส) */
+    public const CLOSE_REASON_REFERRED = 'referred';
+
+    /** เหตุผลปิดเคสทั้งหมดที่ใช้แสดงผล (รวม "ส่งต่อสถานพยาบาล" ที่ระบบตั้งให้เองตอนเลือก "ส่งต่อ") */
+    public const CLOSE_REASON_LABELS = [
+        self::CLOSE_REASON_RECOVERED => 'หายแล้ว/พ้นภาวะที่ต้องติดตาม',
+        self::CLOSE_REASON_TRANSFERRED => 'ย้ายที่รักษา/ย้ายออกนอกพื้นที่',
+        self::CLOSE_REASON_DECLINED => 'ผู้ป่วย/ญาติปฏิเสธการติดตาม',
+        self::CLOSE_REASON_DECEASED => 'เสียชีวิต',
+        self::CLOSE_REASON_REFERRED => 'ส่งต่อสถานพยาบาล',
+    ];
+
+    /** เหตุผลที่พยาบาลเลือกได้ตอนตัดสินใจ "ปิดเคส" (ไม่รวม "ส่งต่อสถานพยาบาล" ซึ่งมาจากการตัดสินใจ "ส่งต่อ") */
+    public static function closeReasonChoices(): array
+    {
+        return array_diff_key(self::CLOSE_REASON_LABELS, [self::CLOSE_REASON_REFERRED => true]);
+    }
+
+    /** ช่วงวันที่ถือว่าเป็นการกลับเข้ารักษาซ้ำ (Re-admit) หลังจำหน่าย */
+    public const READMIT_WINDOW_DAYS = 28;
+
     public const STATUS_CHIP_CLASSES = [
         self::STATUS_PENDING_REVIEW => 'chip-warning',
         self::STATUS_PLAN_CONFIRMED => 'chip-success',
@@ -77,6 +103,9 @@ class Referral extends Model
         self::DRUG_ALLERGY_YES => 'chip-risk',
         self::DRUG_ALLERGY_UNKNOWN => 'chip-warning',
     ];
+
+    /** คำที่ถือว่าเป็นการผ่าตัดเปลี่ยนข้อเข่า (TKA/UKA) ในช่อง "การผ่าตัดครั้งนี้" — ใช้ทั้งตรวจรายเคสและกรองรายงาน */
+    public const KNEE_REPLACEMENT_KEYWORDS = ['TKA', 'UKA', 'TKR', 'เปลี่ยนข้อเข่า', 'ข้อเข่าเทียม', 'total knee', 'knee replacement'];
 
     public const SEVERITY_GREEN = 'green';
     public const SEVERITY_YELLOW = 'yellow';
@@ -146,6 +175,9 @@ class Referral extends Model
         'zone',
         'status',
         'closed_at',
+        'superseded_by_id',
+        'close_reason',
+        'readmit_28d',
     ];
 
     protected function casts(): array
@@ -164,6 +196,7 @@ class Referral extends Model
             'encounter_date' => 'date',
             'surgery_date' => 'date',
             'opd_followup_date' => 'date',
+            'readmit_28d' => 'boolean',
         ];
     }
 
@@ -197,6 +230,25 @@ class Referral extends Model
         return $this->hasMany(ReferralAttachment::class);
     }
 
+    public function editLogs(): HasMany
+    {
+        return $this->hasMany(ReferralEditLog::class)->latest();
+    }
+
+    /**
+     * แก้ข้อมูลใบส่งต่อได้เมื่อ: เห็นเคสนี้ได้ และ (ยังไม่ยืนยันแผน — หอที่ส่งแก้ได้ หรือ ทีมเยี่ยมบ้าน/แอดมินแก้ได้ทุกสถานะ)
+     * หอผู้ป่วยแก้เองหลังยืนยันแผนไม่ได้ เพราะข้อมูลถูกใช้ตัดสินแผนและรายงานไปแล้ว — ให้ติดต่อทีมเยี่ยมบ้านแก้ให้
+     */
+    public function canBeEditedBy(User $user): bool
+    {
+        if (! $this->isVisibleTo($user)) {
+            return false;
+        }
+
+        return $this->status === self::STATUS_PENDING_REVIEW
+            || in_array($user->role, [User::ROLE_HOME_VISIT_TEAM, User::ROLE_ADMIN], true);
+    }
+
     public function ward(): BelongsTo
     {
         return $this->belongsTo(Ward::class);
@@ -217,6 +269,31 @@ class Referral extends Model
             : $query->whereRaw('1 = 0');
     }
 
+    /**
+     * ผลการเยี่ยม (หน้า "ติดตามผลการเยี่ยม" อ่านอย่างเดียว) — หอผู้ป่วยเห็นผลของผู้ป่วยที่หอตัวเองเคยส่งทุกใบ
+     * แม้การเยี่ยมจริงบันทึกไว้ที่ใบส่งต่อของแหล่งอื่น (เช่น ห้องตรวจโรคผู้ป่วยนอก) เพราะผู้ป่วยคนเดียวกันอาจมีหลายใบ
+     * ส่วนข้อมูลเคสอื่นๆ ยังจำกัดตามหอเหมือนเดิม (ดู scopeVisibleTo)
+     */
+    public function scopeResultsVisibleTo(Builder $query, User $user): Builder
+    {
+        if (! $user->isWardStaff()) {
+            return $query;
+        }
+        if (! $user->ward_id) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('ward_id', $user->ward_id)
+                ->orWhereHas('patient.referrals', fn (Builder $r) => $r->where('ward_id', $user->ward_id));
+        });
+    }
+
+    public function resultsVisibleTo(User $user): bool
+    {
+        return self::query()->whereKey($this->getKey())->resultsVisibleTo($user)->exists();
+    }
+
     public function isVisibleTo(User $user): bool
     {
         return ! $user->isWardStaff() || ($user->ward_id !== null && $user->ward_id === $this->ward_id);
@@ -230,6 +307,105 @@ class Referral extends Model
     public function isConfirmed(): bool
     {
         return $this->confirmed_at !== null;
+    }
+
+    /** ใบส่งต่อใหม่ที่เข้ามาแทนใบนี้ (ผู้ป่วย Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) */
+    public function supersededBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'superseded_by_id');
+    }
+
+    /** ใบเก่าที่ใบนี้เข้ามาแทน */
+    public function supersedes(): HasMany
+    {
+        return $this->hasMany(self::class, 'superseded_by_id');
+    }
+
+    /** คอลัมน์ superseded_by_id มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ยังไม่มี = ฟีเจอร์รวมเคสปิดอยู่ ไม่ error) */
+    public static function supersedeSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'superseded_by_id');
+    }
+
+    /**
+     * เป็นเคสแบบประคับประคองหรือไม่ — นับทั้งที่พยาบาลติ๊กกลุ่ม 4 Palliative Care และที่เลือกประเภทเคส "Palliative Care"
+     * (พยาบาลมักเลือกประเภทเคสเป็น Palliative แต่จัดกลุ่มบ้านเป็นสีแดง/เหลือง) ต้องโหลด caseType มาก่อนถ้าจะเรียกหลายใบ
+     */
+    public function isPalliative(): bool
+    {
+        return $this->severity_group === self::SEVERITY_PALLIATIVE || $this->caseType?->slug === 'palliative-care';
+    }
+
+    /** เป็นเคสหลังคลอด (แม่และทารก) หรือไม่ — ใช้แบบติดตามเยี่ยมหญิงหลังคลอดและทารกแทนช่องทั่วไป */
+    public function isPostpartum(): bool
+    {
+        return $this->caseType?->slug === 'postpartum';
+    }
+
+    /** คอลัมน์ close_reason มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ถ้ายังไม่มี ระบบทำงานเหมือนเดิม) */
+    public static function closeReasonSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'close_reason');
+    }
+
+    /** คอลัมน์ readmit_28d มีในฐานข้อมูลแล้วหรือยัง (production ต้องรัน SQL ก่อน — ถ้ายังไม่มี ระบบทำงานเหมือนเดิม) */
+    public static function readmitSupported(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= \Illuminate\Support\Facades\Schema::hasColumn('referrals', 'readmit_28d');
+    }
+
+    /**
+     * ใบส่งต่อครั้งก่อนของผู้ป่วยคนเดียวกันที่จำหน่ายไม่เกิน 28 วันก่อนวัน Admit (หรือวันที่พบผู้ป่วย/วันที่สร้างใบ) ของใบนี้
+     * — ถ้ามี พยาบาลต้องตอบตอนยืนยันแผนว่าเป็น Re-admit หรือไม่ · นับเฉพาะใบที่ตึกของเราส่งมา
+     */
+    public function readmitCandidate(): ?self
+    {
+        $base = $this->admit_date ?? $this->encounter_date ?? $this->created_at;
+        if (! $base) {
+            return null;
+        }
+        $base = $base->copy()->startOfDay();
+
+        return static::query()
+            ->where('patient_id', $this->patient_id)
+            ->where('id', '!=', $this->id)
+            ->whereNotNull('discharge_date')
+            ->whereDate('discharge_date', '<=', $base->toDateString())
+            ->whereDate('discharge_date', '>=', $base->copy()->subDays(self::READMIT_WINDOW_DAYS)->toDateString())
+            ->orderByDesc('discharge_date')
+            ->first();
+    }
+
+    /** ตัดใบที่ถูกแทนที่แล้วออก — ใช้กับรายงาน/ตัวเลขที่ต้องนับผู้ป่วยหนึ่งราย (ต่อการส่งต่อหนึ่งรอบ) เพียงครั้งเดียว */
+    public function scopeNotSuperseded(Builder $query): Builder
+    {
+        return self::supersedeSupported() ? $query->whereNull('superseded_by_id') : $query;
+    }
+
+    /**
+     * ใบส่งต่ออื่นของผู้ป่วยคนเดียวกัน (HN เดียวกัน) ที่ยังไม่ปิดและยังไม่ถูกแทนที่
+     * ใช้เตือนตอนส่งใบใหม่ และให้พยาบาลเลือกรวม/แยกตอนยืนยันแผน
+     */
+    public static function openForPatient(int $patientId, ?int $exceptId = null): Builder
+    {
+        return static::query()
+            ->when(! self::supersedeSupported(), fn (Builder $q) => $q->whereRaw('1 = 0'))
+            ->where('patient_id', $patientId)
+            ->when($exceptId, fn (Builder $q) => $q->where('id', '!=', $exceptId))
+            ->where('status', '!=', self::STATUS_CLOSED)
+            ->notSuperseded();
+    }
+
+    /** เคยมีผลเยี่ยม/โทรที่บันทึกแล้วอย่างน้อยหนึ่งครั้งหรือไม่ (ต้องโหลด followUpPlans.record มาก่อน) */
+    public function hasRecordedVisit(): bool
+    {
+        return $this->followUpPlans->contains(fn ($plan) => $plan->record !== null);
     }
 
     public function severityLabel(): ?string
@@ -287,6 +463,17 @@ class Referral extends Model
         return self::DRUG_ALLERGY_CHIP_CLASSES[$this->drug_allergy_status] ?? 'chip-neutral';
     }
 
+    /** เฉพาะใบส่งต่อที่ประวัติผ่าตัดเป็น TKA/UKA/TKR/เปลี่ยนข้อเข่า (ตรงกับ isTkaUkaCase) */
+    public function scopeKneeReplacement(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        // ตรวจทั้งช่อง "การผ่าตัดครั้งนี้" และ "การวินิจฉัย" — หอมักพิมพ์ TKA ไว้ช่องใดช่องหนึ่ง
+        $query->where(function ($q) {
+            foreach (self::KNEE_REPLACEMENT_KEYWORDS as $keyword) {
+                $q->orWhere('surgery_history', 'like', '%'.$keyword.'%')->orWhere('diagnosis', 'like', '%'.$keyword.'%');
+            }
+        });
+    }
+
     public function visitConsentLabel(): ?string
     {
         return self::VISIT_CONSENT_LABELS[$this->visit_consent] ?? null;
@@ -313,7 +500,15 @@ class Referral extends Model
      */
     public function isTkaUkaCase(): bool
     {
-        return str_contains($this->surgery_history ?? '', 'TKA')
-            || str_contains($this->surgery_history ?? '', 'UKA');
+        $text = ($this->surgery_history ?? '').' '.($this->diagnosis ?? '');
+
+        // TKA/UKA/TKR และคำไทย "เปลี่ยนข้อเข่า" — พยาบาลหอผู้ป่วยมักพิมพ์ต่างกัน ไม่ได้กดปุ่มลัดทุกครั้ง
+        foreach (self::KNEE_REPLACEMENT_KEYWORDS as $keyword) {
+            if (mb_stripos($text, $keyword) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

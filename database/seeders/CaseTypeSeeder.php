@@ -11,7 +11,7 @@ class CaseTypeSeeder extends Seeder
     /**
      * ประเภทเคส 8 แบบตามที่ตกลงไว้ใน prototype (prototypes/v1-full-coc-flow/admin-case-types-list.html —
      * แหล่งอ้างอิงหลักของรายการนี้ ตรงกับ dropdown ใน referral-create.html/care-plan-confirm.html)
-     * อายุรกรรม/ศัลยกรรม/กุมารเวชกรรม/หลังผ่าตัด ไม่มีเกณฑ์เฉพาะ — ใช้กติกาสำรองตามกลุ่ม
+     * อายุรกรรม/ศัลยกรรม/กุมารเวชกรรม/จิตเวช ไม่มีเกณฑ์เฉพาะ — ใช้กติกาสำรองตามกลุ่ม
      * ความรุนแรงใน VisitPlanService (กลุ่ม 3/แดง = เยี่ยมต่อเนื่องรายเดือน, อื่นๆ = 1 ครั้งแล้วจบ)
      * กระดูกและข้อ มีเกณฑ์ milestone_based เฉพาะเคสผ่าตัดเปลี่ยนข้อเข่า (TKA/UKA, ตรวจจับจาก
      * surgery_history — ดู Referral::isTkaUkaCase()) ส่วนเคสกระดูกและข้ออื่นๆ ยังใช้กติกาสำรองข้างต้น
@@ -66,9 +66,10 @@ class CaseTypeSeeder extends Seeder
             'case_type_id' => $palliative->id,
             'rule_type' => VisitRule::TYPE_SCORE_BASED,
             'score_rules' => [
-                ['min' => 0, 'max' => 39, 'interval_days' => 7, 'label' => 'ติดตามใกล้ชิด'],
-                ['min' => 40, 'max' => 69, 'interval_days' => 14, 'label' => 'ติดตามปานกลาง'],
-                ['min' => 70, 'max' => 100, 'interval_days' => 30, 'label' => 'ติดตามห่าง'],
+                // เกณฑ์ตามแบบประเมิน Palliative ของ CUP.เมือง: PPS 10–39 เยี่ยมทุก 1 สัปดาห์ (PPS 30 จำนวน 3 ครั้ง แล้วถ้าอาการคงที่
+                // พยาบาลเลือกวันนัดเป็นรายเดือนเอง) / PPS 40–100 เยี่ยมทุก 1 เดือน
+                ['min' => 0, 'max' => 39, 'interval_days' => 7, 'label' => 'ติดตามทุก 1 สัปดาห์'],
+                ['min' => 40, 'max' => 100, 'interval_days' => 30, 'label' => 'ติดตามทุก 1 เดือน'],
             ],
         ]);
 
@@ -86,9 +87,9 @@ class CaseTypeSeeder extends Seeder
         ]);
 
         CaseType::create([
-            'name' => 'หลังผ่าตัด',
-            'slug' => 'post-surgery',
-            'description' => 'ผู้ป่วยหลังผ่าตัดที่จำหน่ายกลับบ้านและต้องติดตามแผล/ภาวะแทรกซ้อน',
+            'name' => 'จิตเวช',
+            'slug' => 'psychiatry',
+            'description' => 'ผู้ป่วยจิตเวชที่จำหน่ายกลับบ้านและต้องติดตามอาการ การรับประทานยา และความปลอดภัยของผู้ป่วยและผู้ดูแล',
         ]);
 
         CaseType::create([

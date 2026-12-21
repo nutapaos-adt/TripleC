@@ -59,8 +59,8 @@
         <span class="hint">เลือกประเภทที่ตรงกับผู้ป่วยที่สุด — ใช้กำหนดเกณฑ์การเยี่ยม/ติดตาม</span>
     </div>
     <div class="field">
-        <label>การจำแนกผู้ป่วยตามระดับความรุนแรง</label>
-        <select name="severity_group" id="severity_group">
+        <label>การจำแนกผู้ป่วยตามระดับความรุนแรง <span class="req">*</span></label>
+        <select name="severity_group" id="severity_group" required>
             <option value="">— เลือกกลุ่ม —</option>
             @foreach (\App\Models\Referral::SEVERITY_LABELS as $value => $label)
                 <option value="{{ $value }}" @selected(old('severity_group', $referral?->severity_group) === $value)>{{ $label }}</option>
@@ -162,15 +162,18 @@
     </div>
 
     <div class="field">
-        <label>เขตพื้นที่</label>
-        <select name="zone" id="zone_select" @style(['pointer-events:none;background:var(--color-neutral-200);' => ! old('zone_override', $referral !== null)])>
-            <option value="in_area" @selected(old('zone', $referral?->zone ?? 'in_area') === 'in_area')>ในเขต</option>
+        <label>เขตพื้นที่ <span class="req">*</span></label>
+        {{-- ไม่มีค่าเริ่มต้น "ในเขต": ระบบเลือกให้เมื่อตรวจเขตจากตำบล/อำเภอ/จังหวัดได้ (ล็อกไว้) ตรวจไม่ได้ = ต้องเลือกเองอย่างชัดเจน --}}
+        <select name="zone" id="zone_select" required>
+            <option value="">— เลือกเขต —</option>
+            <option value="in_area" @selected(old('zone', $referral?->zone) === 'in_area')>ในเขต</option>
             <option value="out_area" @selected(old('zone', $referral?->zone) === 'out_area')>นอกเขต</option>
         </select>
-        <p id="zone_hint" class="hint">กรอกตำบล/แขวงด้านล่างเพื่อให้ระบบช่วยตรวจจับเขต</p>
+        <p id="zone_hint" class="hint">กรอกตำบล/อำเภอ/จังหวัดด้านล่าง ระบบจะตรวจเขตให้ — ถ้าตรวจไม่ได้ต้องเลือกเขตเอง</p>
+        <p id="zone_warn" class="hint" style="color:var(--color-risk);font-weight:700;" hidden></p>
         <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:var(--color-neutral-500);">
-            <input type="checkbox" name="zone_override" value="1" id="zone_override" @checked(old('zone_override', $referral !== null)) style="width:auto;">
-            ปรับเขตเอง (ไม่ใช้ผลตรวจจับอัตโนมัติ)
+            <input type="checkbox" name="zone_override" value="1" id="zone_override" @checked(old('zone_override', $zoneOverrideDefault ?? false))>
+            ปรับเขตเอง (ใช้เมื่อที่อยู่จริงไม่ตรงกับที่ระบบตรวจพบ)
         </label>
     </div>
 </div>
@@ -208,7 +211,39 @@
 <div class="grid-3" style="margin-bottom:var(--space-6);">
     <div class="field">
         <label>HN</label>
-        <input type="text" name="patient_hn" value="{{ old('patient_hn', $patient?->hn) }}" required>
+        <input type="text" name="patient_hn" value="{{ old('patient_hn', $patient?->hn) }}" required @if ($referral) readonly style="background:var(--color-neutral-200);" @endif>
+        @if ($referral)<span class="hint">HN แก้ไม่ได้ (ใช้ระบุผู้ป่วย) — ถ้า HN ผิดให้ติดต่อแอดมิน</span>@endif
+        @unless ($referral)
+            {{-- เตือนเมื่อ HN นี้มีใบส่งต่อเดิมที่ยังไม่ปิด (เช่น Admit ใหม่ก่อนได้เยี่ยมครั้งแรก) — เตือนเฉยๆ ไม่ขวาง; พยาบาลเป็นคนเลือกรวม/แยกตอนยืนยันแผน --}}
+            <div id="dupHnWarn" class="banner" style="margin-top:var(--space-2);background:var(--color-warning-tint);border-color:var(--color-warning);" hidden>
+                <div class="banner-text"><p id="dupHnText" style="color:var(--color-warning);margin:0;white-space:pre-line;font-size:13px;line-height:1.5;"></p></div>
+            </div>
+            <script>
+                (function () {
+                    var input = document.querySelector('input[name="patient_hn"]');
+                    var box = document.getElementById('dupHnWarn');
+                    var text = document.getElementById('dupHnText');
+                    var timer = null;
+                    function check() {
+                        var hn = input.value.trim();
+                        if (hn.length < 3) { box.hidden = true; return; }
+                        fetch(@json(route('referrals.duplicate-check')) + '?hn=' + encodeURIComponent(hn), { headers: { 'Accept': 'application/json' } })
+                            .then(function (r) { return r.ok ? r.json() : { items: [] }; })
+                            .then(function (data) {
+                                if (! data.items.length) { box.hidden = true; return; }
+                                var lines = data.items.map(function (i) {
+                                    return 'ส่งเมื่อ ' + i.date + (i.ward ? ' (' + i.ward + ')' : '') + ' · ' + i.status + ' · ' + (i.visited ? 'เยี่ยมแล้ว' : 'ยังไม่ได้เยี่ยมครั้งแรก');
+                                });
+                                text.textContent = 'HN นี้มีใบส่งต่อเดิมที่ยังไม่ปิด ' + data.items.length + ' ใบ\n' + lines.join('\n') + '\nส่งใบใหม่ได้ตามปกติ — พยาบาลจะเลือกว่ารวมกับใบเดิมหรือแยกเป็นคนละเคส';
+                                box.hidden = false;
+                            })
+                            .catch(function () { box.hidden = true; });
+                    }
+                    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 400); });
+                    if (input.value.trim() !== '') check();
+                })();
+            </script>
+        @endunless
     </div>
     <div class="field">
         <label>เลขบัตรประชาชน</label>
@@ -234,7 +269,8 @@
 
     <div class="field full" style="grid-column:1 / -1;">
         <label>ที่อยู่</label>
-        <input type="text" name="patient_address" value="{{ old('patient_address', $patient?->address) }}">
+        <input type="text" name="patient_address" id="patient_address" value="{{ old('patient_address', $patient?->address) }}" placeholder="เช่น 12/3 หมู่ 1 ถ.สายตัวอย่าง">
+        <span class="hint">ระบุหมู่ให้ชัด เช่น "หมู่ 1" หรือ "ม.1" — ระบบใช้ตรวจว่าอยู่ในเขตรับผิดชอบหรือไม่ (เขตกำหนดเป็นรายหมู่)</span>
     </div>
     <div class="field">
         <label>ตำบล/แขวง</label>
@@ -242,11 +278,11 @@
     </div>
     <div class="field">
         <label>อำเภอ/เขต</label>
-        <input type="text" name="patient_district" value="{{ old('patient_district', $patient?->district) }}">
+        <input type="text" name="patient_district" id="patient_district" value="{{ old('patient_district', $patient?->district) }}">
     </div>
     <div class="field">
         <label>จังหวัด</label>
-        <input type="text" name="patient_province" value="{{ old('patient_province', $patient?->province) }}">
+        <input type="text" name="patient_province" id="patient_province" value="{{ old('patient_province', $patient?->province) }}">
     </div>
 
     <div class="field">
@@ -307,7 +343,8 @@
             <label for="tr_none">ไม่เข้าเงื่อนไข</label>
         </div>
     </div>
-    <span class="hint">ใช้สำหรับติดตามอุบัติการณ์เฉพาะโรคในรายงานสรุปประจำเดือน — เลือกตามการวินิจฉัยจริง ไม่ได้ผูกอัตโนมัติกับช่อง "การวินิจฉัยโรค" ด้านบน</span>
+    <span class="hint">ใช้สำหรับติดตามอุบัติการณ์เฉพาะโรคในรายงานสรุปประจำเดือน — เลือกตามการวินิจฉัยจริง ระบบไม่ติ๊กให้เอง แต่จะเตือนเมื่อพบคำที่เกี่ยวข้องในการวินิจฉัย/ข้อความ (ช่อง "ไม่เข้าเงื่อนไข" ถูกติ๊กไว้ล่วงหน้าเมื่อยังไม่ได้เลือก tracer ใด)</span>
+    <div id="tracer_hint" style="margin-top:var(--space-2);display:flex;flex-direction:column;gap:6px;" hidden></div>
 </div>
 
 @php $selectedCaseType = $caseTypes->firstWhere('id', (int) old('case_type_id', $referral?->case_type_id)); @endphp
@@ -387,7 +424,7 @@
 </div>
 
 <div class="field">
-    <label>ข้อความสรุปอาการ / สถานการณ์ผู้ป่วย (raw_notes)</label>
+    <label>ข้อความสรุปอาการ / สถานการณ์ผู้ป่วย</label>
     <span class="hint">พิมพ์เป็นข้อความอิสระ — AI จะช่วยอ่านสรุปและประเมินความเสี่ยงในขั้นตอนถัดไป</span>
     <textarea name="raw_notes" rows="5" required style="margin-top:6px;">{{ old('raw_notes', $referral?->raw_notes) }}</textarea>
 </div>

@@ -33,6 +33,7 @@ class StoreReferralRequest extends FormRequest
             'patient_district' => ['nullable', 'string', 'max:255'],
             'patient_province' => ['nullable', 'string', 'max:255'],
 
+            // ไม่มีค่าเริ่มต้น "ในเขต" — ถ้าระบบตรวจเขตจากตำบลไม่ได้ ต้องเลือกเขตเองอย่างชัดเจน
             'zone' => ['required', 'in:in_area,out_area'],
             'zone_override' => ['nullable', 'boolean'],
             'case_type_id' => ['required', 'exists:case_types,id'],
@@ -79,8 +80,8 @@ class StoreReferralRequest extends FormRequest
             'opd_followup_date' => ['nullable', 'date'],
             'attending_physician' => ['nullable', 'string', 'max:255'],
 
-            // ไม่บังคับ (ตาม referral-create.html — เว้นว่างได้) แต่ VisitPlanService รองรับกรณีไม่ระบุอยู่แล้ว
-            'severity_group' => ['nullable', 'in:'.implode(',', [
+            // บังคับเลือกทุกใบส่งต่อ (กำหนดโดยทีม 2026-10-19) — ใช้กำหนดเพดานวันเยี่ยมครั้งแรกและกระทบยอดรายงานประจำเดือน
+            'severity_group' => ['required', 'in:'.implode(',', [
                 Referral::SEVERITY_GREEN,
                 Referral::SEVERITY_YELLOW,
                 Referral::SEVERITY_RED,
@@ -101,6 +102,7 @@ class StoreReferralRequest extends FormRequest
             'raw_notes' => 'ข้อความสรุปอาการ/สถานการณ์',
             'zone' => 'เขตพื้นที่',
             'visit_consent' => 'ความยินยอมในการเยี่ยมบ้าน',
+            'severity_group' => 'การจำแนกผู้ป่วยตามระดับความรุนแรง',
             'drug_allergy_status' => 'ประวัติแพ้ยา',
             'drug_allergy_detail' => 'รายละเอียดการแพ้ยา',
             'discharge_vitals.pain' => 'Pain score',
@@ -110,6 +112,14 @@ class StoreReferralRequest extends FormRequest
             'discharge_vitals.rr' => 'อัตราการหายใจ (RR)',
             'discharge_vitals.temp' => 'อุณหภูมิ (Temp)',
             'discharge_vitals.spo2' => 'SpO2',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'zone.required' => 'กรุณาเลือกเขตพื้นที่ (ระบบตรวจเขตจากตำบลไม่ได้ — กรอกตำบล/อำเภอ/จังหวัดให้ครบ หรือเลือกเขตเองจากที่อยู่)',
+            'zone.in' => 'เขตพื้นที่ไม่ถูกต้อง กรุณาเลือกในเขตหรือนอกเขต',
         ];
     }
 }

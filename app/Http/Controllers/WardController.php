@@ -26,12 +26,9 @@ class WardController extends Controller
 
         $referrals = Referral::query()
             ->whereHas('followUpPlans.record')
-            ->visibleTo($user)
+            ->resultsVisibleTo($user)
             ->when($q !== '', function ($query) use ($q) {
-                $query->whereHas('patient', function ($patientQuery) use ($q) {
-                    $patientQuery->where('name', 'like', "%{$q}%")
-                        ->orWhere('hn', 'like', "%{$q}%");
-                });
+                $query->whereHas('patient', fn ($patientQuery) => $patientQuery->search($q));
             })
             ->with(['patient', 'caseType', 'followUpPlans.record'])
             ->get();
@@ -40,17 +37,19 @@ class WardController extends Controller
         $rows = $referrals
             ->map(function (Referral $referral) {
                 $latestRecord = $this->latestRecord($referral);
-                $isRisk = $latestRecord?->risk_flag === true;
+                $points = $latestRecord?->attentionPoints() ?? [];
+                $isRisk = $latestRecord?->risk_flag === true || collect($points)->contains('level', 'critical');
                 $isClosed = $referral->status === Referral::STATUS_CLOSED;
 
                 return [
                     'referral' => $referral,
                     'latest_record' => $latestRecord,
                     'latest_plan' => $latestRecord?->plan,
+                    'next_plan' => $referral->followUpPlans->where('status', 'scheduled')->sortBy('due_date')->first(),
                     'latest_visited_at' => $latestRecord?->visited_at,
                     'is_risk' => $isRisk,
                     'is_closed' => $isClosed,
-                    'outcome' => $isRisk ? 'risk' : ($isClosed ? 'closed' : 'normal'),
+                    'outcome' => $isRisk ? 'risk' : ($isClosed ? 'closed' : ($points !== [] ? 'watch' : 'normal')),
                 ];
             })
             ->filter(fn (array $row) => $row['latest_visited_at'] !== null)
@@ -62,11 +61,12 @@ class WardController extends Controller
         $counts = [
             'all' => $rows->count(),
             'risk' => $rows->where('outcome', 'risk')->count(),
+            'watch' => $rows->where('outcome', 'watch')->count(),
             'normal' => $rows->where('outcome', 'normal')->count(),
             'closed' => $rows->where('outcome', 'closed')->count(),
         ];
 
-        if (in_array($outcome, ['risk', 'normal', 'closed'], true)) {
+        if (in_array($outcome, ['risk', 'watch', 'normal', 'closed'], true)) {
             $rows = $rows->where('outcome', $outcome)->values();
         }
 
@@ -88,6 +88,28 @@ class WardController extends Controller
             'month' => $month,
             'q' => $q,
         ]);
+    }
+
+    /**
+     * ผลการเยี่ยม/โทรติดตามทุกครั้งของเคสหนึ่ง เรียงจากล่าสุด — หน้าอ่านอย่างเดียวไว้สื่อสารอาการผู้ป่วยหลังได้รับการเยี่ยมระหว่างหอผู้ป่วยกับทีมเยี่ยมบ้าน
+     * ไม่แสดงร่างวิเคราะห์ของ AI และไม่มีปุ่มตัดสินใจ (การตัดสินใจเป็นของพยาบาลทีมเยี่ยมบ้านที่หน้าผลติดตาม)
+     */
+    public function showResults(Referral $referral): View
+    {
+        abort_unless($referral->resultsVisibleTo(auth()->user()), 403, 'ไม่มีสิทธิ์เข้าถึงผลการเยี่ยมของผู้ป่วยหน่วยงานอื่น');
+
+        $referral->load(['patient', 'caseType', 'ward', 'followUpPlans.record.performer', 'followUpPlans.record.confirmer']);
+
+        $visits = $referral->followUpPlans
+            ->filter(fn ($plan) => $plan->record)
+            ->sortByDesc(fn ($plan) => $plan->record->visited_at)
+            ->values();
+
+        abort_if($visits->isEmpty(), 404, 'เคสนี้ยังไม่มีผลการเยี่ยม');
+
+        $nextPlan = $referral->followUpPlans->where('status', 'scheduled')->sortBy('due_date')->first();
+
+        return view('ward.visit-result-detail', compact('referral', 'visits', 'nextPlan'));
     }
 
     private function latestRecord(Referral $referral): ?FollowUpRecord
