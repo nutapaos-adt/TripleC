@@ -27,6 +27,19 @@ class DemoUserSeeder extends Seeder
             ]
         );
 
+        // พยาบาลห้องฉุกเฉิน — เห็นเมนู "ติดตาม Refer out" (role เดียวกับหอผู้ป่วย แต่ผูกกับ ward ห้องฉุกเฉิน)
+        $erWard = Ward::where('name', Ward::EMERGENCY_ROOM_NAME)->first();
+        User::firstOrCreate(
+            ['email' => 'er@example.com'],
+            [
+                'name' => 'พว.ศิริพร ใจดี (ER)',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_WARD_STAFF,
+                'ward_id' => $erWard?->id,
+                'email_verified_at' => now(),
+            ]
+        );
+
         User::firstOrCreate(
             ['email' => 'homevisit@example.com'],
             [

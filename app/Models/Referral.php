@@ -65,12 +65,65 @@ class Referral extends Model
     public const PATIENT_STATUS_CIVILIAN = 'civilian';
     public const PATIENT_STATUS_MILITARY = 'military';
     public const PATIENT_STATUS_MILITARY_FAMILY = 'military_family';
+    public const PATIENT_STATUS_MILITARY_PENSIONER = 'military_pensioner';
+    public const PATIENT_STATUS_MILITARY_PENSIONER_FAMILY = 'military_pensioner_family';
 
     public const PATIENT_STATUS_LABELS = [
         self::PATIENT_STATUS_CIVILIAN => 'ประชาชน',
         self::PATIENT_STATUS_MILITARY => 'กำลังพล',
         self::PATIENT_STATUS_MILITARY_FAMILY => 'ครอบครัวกำลังพล',
+        self::PATIENT_STATUS_MILITARY_PENSIONER => 'ทหารบำนาญ',
+        self::PATIENT_STATUS_MILITARY_PENSIONER_FAMILY => 'ครอบครัวทหารบำนาญ',
     ];
+
+    /** สถานะที่เพิ่มทีหลัง — ต้องรอ SQL ขยายคอลัมน์ patient_status บน production (เดิมเป็น enum 3 ค่า) */
+    public const PATIENT_STATUSES_NEEDING_WIDE_COLUMN = [
+        self::PATIENT_STATUS_MILITARY_PENSIONER,
+        self::PATIENT_STATUS_MILITARY_PENSIONER_FAMILY,
+    ];
+
+    /** สถานะผู้ป่วยทั้งหมดที่ไม่ใช่ประชาชน (ต้องระบุหน่วยต้นสังกัด) */
+    public static function militaryRelatedStatuses(): array
+    {
+        return array_values(array_diff(array_keys(self::PATIENT_STATUS_LABELS), [self::PATIENT_STATUS_CIVILIAN]));
+    }
+
+    /**
+     * คอลัมน์ patient_status ถูกขยายจาก enum เป็น VARCHAR แล้วหรือยัง (production ต้องรัน SQL ก่อน)
+     * ถ้ายังเป็น enum เดิม จะเสนอ/รับเฉพาะ 3 ค่าเดิม — กัน error 500 ตอนบันทึกค่าใหม่
+     */
+    public static function patientStatusWidened(): bool
+    {
+        static $widened = null;
+        if ($widened !== null) {
+            return $widened;
+        }
+
+        try {
+            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                $row = \Illuminate\Support\Facades\DB::selectOne("SHOW COLUMNS FROM `referrals` LIKE 'patient_status'");
+                $type = strtolower((string) ($row->Type ?? $row->type ?? ''));
+
+                return $widened = ! str_starts_with($type, 'enum');
+            }
+
+            return $widened = true;
+        } catch (\Throwable) {
+            return $widened = false;
+        }
+    }
+
+    /**
+     * ตัวเลือกสถานะผู้ป่วยที่เลือก/บันทึกได้จริงตอนนี้ [ค่า => ป้าย] — ฟอร์มและ validation ควรใช้ตัวนี้แทน PATIENT_STATUS_LABELS
+     * (ป้ายในค่าคงที่ครบทุกค่าไว้ใช้แสดงผลข้อมูลที่มีอยู่)
+     */
+    public static function patientStatusChoices(): array
+    {
+        return self::patientStatusWidened()
+            ? self::PATIENT_STATUS_LABELS
+            : array_diff_key(self::PATIENT_STATUS_LABELS, array_flip(self::PATIENT_STATUSES_NEEDING_WIDE_COLUMN));
+    }
 
     public const VISIT_CONSENT_HOME = 'home_visit';
     public const VISIT_CONSENT_PHONE_ONLY = 'phone_only';

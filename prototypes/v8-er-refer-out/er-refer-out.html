@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triple C — ติดตามผู้ป่วย Refer out (ห้องฉุกเฉิน) — ตัวอย่างออกแบบ</title>
+<!-- ฟอนต์เดียวกับหน้าจริง (Sarabun จาก bunny.net) — ถ้าโหลดไม่ได้จะใช้ฟอนต์ระบบตาม fallback ด้านล่าง -->
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=sarabun:400,500,600,700,800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   คัดลอกจาก resources/css/design-system.css (ของจริง) — tokens แนว B petrol teal
+   ===================================================================== */
+:root{
+  --color-primary-900:#0B3C47;--color-primary-800:#14606E;--color-primary-700:#17707F;--color-primary-600:#1F8596;
+  --color-primary-500:#3D9DAD;--color-primary-300:#A7D3DB;--color-primary-100:#DFF0F3;--color-primary-50:#F1F6F7;
+  --color-neutral-900:#12262C;--color-neutral-700:#3F5760;--color-neutral-500:#58707A;--color-neutral-300:#B9CBD2;
+  --color-neutral-200:#D9E4E8;--color-neutral-100:#EBF2F4;--color-surface:#FFFFFF;
+  --color-risk:#B42318;--color-risk-tint:#FDECEA;--color-warning:#8F5F0A;--color-warning-tint:#FEF1D6;
+  --color-success:#1F7A3A;--color-success-tint:#E2F5E8;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;
+  --radius-sm:8px;--radius-md:10px;--radius-lg:14px;--radius-pill:999px;
+  --shadow-sm:0 1px 2px rgba(18,38,44,0.06),0 2px 8px rgba(18,38,44,0.05);
+  --shadow-md:0 2px 4px rgba(18,38,44,0.06),0 10px 24px rgba(18,38,44,0.11);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',system-ui,sans-serif;background:var(--color-primary-50);color:var(--color-neutral-900);font-size:15px;line-height:24px;-webkit-font-smoothing:antialiased;}
+a{color:inherit;text-decoration:none;}
+:focus-visible{outline:2px solid var(--color-primary-700);outline-offset:2px;border-radius:var(--radius-sm);}
+h1,h2,h3{margin:0;}
+button{font-family:inherit;}
+.h1{font-size:26px;line-height:34px;font-weight:800;letter-spacing:-.01em;}
+.h2{font-size:20px;line-height:28px;font-weight:700;}
+.h3{font-size:16px;line-height:24px;font-weight:700;}
+.caption{font-size:12.5px;line-height:18px;font-weight:500;color:var(--color-neutral-500);}
+.hide{display:none!important;}
+
+/* ---- Layout + Sidebar ---- */
+.app{display:flex;min-height:100vh;align-items:flex-start;}
+.sidebar{width:248px;flex-shrink:0;background:linear-gradient(180deg,#1F7A89 0%,#17606E 100%);color:#F1FAFB;display:flex;flex-direction:column;padding:var(--space-5) var(--space-3);gap:var(--space-5);position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;align-self:flex-start;transition:width .2s ease;scrollbar-width:thin;}
+.brand{display:flex;align-items:center;gap:var(--space-2);padding:0 40px 0 var(--space-2);margin-bottom:var(--space-2);position:relative;}
+.brand-mark{width:38px;height:38px;flex-shrink:0;border-radius:var(--radius-md);background:#fff;display:flex;align-items:center;justify-content:center;}
+.brand-mark svg{width:30px;height:22px;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text .full{font-weight:700;font-size:14px;color:#F4F8FA;}
+.brand-text .sub{font-size:12px;color:#BFE0E6;}
+.sidebar-toggle{position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s ease;}
+.sidebar-toggle:hover{background:rgba(255,255,255,.26);}
+.sidebar-toggle svg{width:18px;height:18px;transition:transform .2s ease;}
+.nav-section{display:flex;flex-direction:column;gap:3px;}
+.nav-heading{padding:var(--space-1) var(--space-3);font-size:12px;font-weight:700;letter-spacing:.06em;color:#BFE0E6;text-transform:uppercase;}
+.nav-item{position:relative;display:flex;align-items:center;gap:12px;padding:7px 10px;min-height:46px;border-radius:var(--radius-md);color:#F1FAFB;font-weight:600;font-size:14.5px;cursor:pointer;transition:background .15s ease,transform .1s ease;}
+.nav-item:hover{background:rgba(255,255,255,.12);}
+.nav-item:active{transform:scale(.985);}
+.nav-item:focus-visible{outline-color:#fff;}
+.nav-ico{width:34px;height:34px;flex:none;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;transition:background .15s ease,color .15s ease;}
+.nav-ico svg{width:19px;height:19px;}
+.nav-item:hover .nav-ico{background:rgba(255,255,255,.24);}
+.nav-item.active{background:rgba(255,255,255,.2);color:#fff;}
+.nav-item.active .nav-ico{background:#fff;color:#17707F;}
+.nav-item.sub{font-weight:500;font-size:13.5px;}
+.nav-label{min-width:0;white-space:normal;line-height:20px;}
+.nav-badge{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:#F2C14E;color:#3A2700;font-size:12px;font-weight:800;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:var(--space-3);font-size:12px;color:#BFE0E6;}
+.is-collapsed .sidebar{width:84px;padding-left:var(--space-2);padding-right:var(--space-2);}
+.is-collapsed .brand{padding-right:0;flex-direction:column;gap:10px;}
+.is-collapsed .brand-text,.is-collapsed .nav-label,.is-collapsed .nav-heading,.is-collapsed .sidebar-footer{display:none;}
+.is-collapsed .sidebar-toggle{position:static;transform:none;}
+.is-collapsed .sidebar-toggle svg{transform:rotate(180deg);}
+.is-collapsed .nav-item{justify-content:center;padding:6px;}
+.is-collapsed .nav-badge{position:absolute;top:2px;right:6px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px;}
+
+/* ---- Topbar ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:12px var(--space-6);background:var(--color-surface);border-bottom:1px solid var(--color-neutral-200);position:sticky;top:0;z-index:10;}
+.topbar-left{min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+.topbar-crumb{font-size:12px;font-weight:700;color:var(--color-neutral-500);letter-spacing:.04em;}
+.topbar-title{font-size:18px;font-weight:800;overflow-wrap:anywhere;}
+.topbar-search{position:relative;flex:1 1 260px;max-width:440px;margin-left:auto;}
+.topbar-search input[type="search"]{width:100%;min-height:44px;padding:9px 16px 9px 44px;border:1.5px solid var(--color-neutral-200);border-radius:999px;background:var(--color-neutral-100);font-family:inherit;font-size:15px;color:var(--color-neutral-900);-webkit-appearance:none;appearance:none;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;}
+.topbar-search input[type="search"]:focus{outline:none;background:#fff;border-color:var(--color-primary-700);box-shadow:0 0 0 4px rgba(23,112,127,.22);}
+.search-ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--color-neutral-500);pointer-events:none;}
+.topbar-right{display:flex;align-items:center;gap:var(--space-3);flex:none;}
+.bell{position:relative;}
+.bell>summary{list-style:none;}
+.bell>summary::-webkit-details-marker{display:none;}
+.bell-btn{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid var(--color-neutral-200);background:#fff;color:var(--color-neutral-700);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-sm);transition:background .15s ease,border-color .15s ease;}
+.bell-btn:hover,.bell[open] .bell-btn{background:var(--color-primary-100);border-color:var(--color-primary-700);color:#115C69;}
+.bell-btn svg{width:22px;height:22px;}
+.bell-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--color-risk);color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center;border:2px solid #fff;}
+.bell-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:330px;background:#fff;border:1px solid var(--color-neutral-200);border-radius:14px;box-shadow:var(--shadow-md);overflow:hidden;animation:popin .15s ease;}
+@keyframes popin{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+.bell-head{padding:12px 16px;font-weight:800;border-bottom:1px solid var(--color-neutral-200);background:var(--color-neutral-100);}
+.bell-item{display:flex;flex-direction:column;gap:2px;padding:11px 16px;border-bottom:1px solid var(--color-neutral-100);transition:background .12s ease;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;cursor:pointer;}
+.bell-item:hover{background:var(--color-primary-50);}
+.bell-name{font-weight:700;}
+.bell-sub{font-size:12.5px;color:var(--color-neutral-500);}
+.bell-empty{padding:18px 16px;color:var(--color-neutral-500);text-align:center;}
+.bell-all{display:block;width:100%;padding:12px 16px;text-align:center;font-weight:700;color:#115C69;background:none;border:0;cursor:pointer;}
+.bell-all:hover{background:var(--color-primary-100);}
+.user-chip{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-3);border:1px solid var(--color-neutral-200);border-radius:var(--radius-pill);background:var(--color-surface);box-shadow:var(--shadow-sm);}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--color-primary-700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+.user-chip .who{display:flex;flex-direction:column;line-height:1.2;}
+.user-chip .who .name{font-weight:600;font-size:13px;color:var(--color-neutral-900);}
+.role-badge{display:inline-block;margin-top:1px;font-size:11px;font-weight:700;padding:1px var(--space-2);border-radius:var(--radius-pill);background:var(--color-primary-100);color:var(--color-primary-700);width:fit-content;}
+
+.content{padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-6);max-width:1280px;width:100%;}
+.view{display:none;flex-direction:column;gap:var(--space-6);}
+.view.on{display:flex;}
+.page-head{display:flex;flex-direction:column;gap:2px;}
+.page-head .sub{color:var(--color-neutral-700);font-size:15px;}
+.crumb{font-size:13px;color:var(--color-neutral-700);margin-bottom:4px;}
+.crumb a{color:var(--color-primary-700);font-weight:700;}
+.crumb a:hover{text-decoration:underline;}
+
+/* ---- Buttons ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:var(--radius-md);padding:12px 22px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .1s ease;}
+.btn:active:not(:disabled){transform:translateY(1px);}
+.btn svg{width:18px;height:18px;flex:none;}
+.btn-primary{background:var(--color-primary-700);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.14),0 4px 12px rgba(23,112,127,.28);}
+.btn-primary:hover{background:#115C69;box-shadow:0 2px 4px rgba(0,0,0,.16),0 8px 18px rgba(23,112,127,.34);}
+.btn-primary:active{background:#0D4A55;}
+.btn-secondary{background:#fff;color:var(--color-neutral-900);border-color:var(--color-neutral-300);box-shadow:var(--shadow-sm);}
+.btn-secondary:hover{background:var(--color-primary-100);border-color:var(--color-primary-700);color:#115C69;}
+.btn-sm{padding:7px 14px;font-size:13.5px;min-height:38px;}
+.btn-lg{min-height:52px;font-size:16px;padding:12px 28px;}
+.btn-row{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;margin-top:var(--space-2);}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;}
+.linkbtn:hover{text-decoration:underline;text-underline-offset:3px;}
+
+/* ---- Card ---- */
+.card{background:var(--color-surface);border:1px solid var(--color-neutral-200);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:var(--space-5) var(--space-5) var(--space-3);gap:var(--space-3);flex-wrap:wrap;}
+.card-head .h2{font-size:18px;}
+.card-head .sub{color:var(--color-neutral-500);font-size:13.5px;margin-top:2px;}
+.card-body{padding:0 var(--space-5) var(--space-5);}
+
+/* ---- Chips ---- */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:3px 11px;border-radius:var(--radius-pill);white-space:nowrap;}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.chip-today{background:var(--color-warning-tint);color:var(--color-warning);}
+.chip-overdue,.chip-risk{background:var(--color-risk-tint);color:var(--color-risk);}
+.chip-done,.chip-success{background:var(--color-success-tint);color:var(--color-success);}
+.chip-primary,.chip-method,.chip-inzone{background:var(--color-primary-100);color:var(--color-primary-700);}
+.chip-inprogress{background:var(--color-primary-100);color:var(--color-primary-700);border:1px solid var(--color-primary-300);}
+.chip-neutral{background:var(--color-neutral-100);color:var(--color-neutral-700);}
+.chip-mil{background:#E8F0FA;color:#2B6CB0;border:1px solid #C5D8F0;}
+.alg-tag{display:inline-flex;align-items:center;font-size:11.5px;line-height:18px;font-weight:700;padding:0 8px;border-radius:var(--radius-pill);background:var(--color-risk-tint);color:var(--color-risk);border:1px solid #F3C1BB;overflow-wrap:anywhere;}
+.mil-tag{display:inline-flex;align-items:center;font-size:11.5px;line-height:18px;font-weight:700;padding:0 8px;border-radius:var(--radius-pill);background:#E8F0FA;color:#2B6CB0;border:1px solid #C5D8F0;white-space:nowrap;}
+.chip-outzone{background:var(--color-neutral-100);color:var(--color-neutral-700);} /* เหมือน design-system.css ของจริง */
+.patient-name{font-weight:600;color:var(--color-neutral-900);}
+.patient-hn{font-size:12.5px;color:var(--color-neutral-500);font-variant-numeric:tabular-nums;}
+
+/* ---- Hero ---- */
+.dash-hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 30px;color:#fff;background:linear-gradient(120deg,#145F6C 0%,#1B7A89 55%,#2B93A6 100%);box-shadow:var(--shadow-md);}
+.hero-rings{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:420px;max-width:60%;height:auto;pointer-events:none;}
+.hero-body{position:relative;display:flex;flex-direction:column;gap:6px;max-width:680px;}
+.hero-date{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;background:rgba(255,255,255,.16);padding:4px 12px;border-radius:999px;width:fit-content;}
+.hero-date svg{width:16px;height:16px;}
+.hero-title{font-size:30px;line-height:40px;font-weight:800;letter-spacing:-.01em;color:#fff;margin:4px 0 0;}
+.hero-greet{margin:0;font-size:16px;line-height:26px;color:#E3F4F6;}
+.hero-actions{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap;margin-top:12px;}
+.btn.hero-cta{background:#fff;color:#115C69;padding:11px 24px;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+.btn.hero-cta:hover{background:#E3F4F6;}
+.hero-note{font-size:14px;color:#D2EBEF;}
+
+/* ---- KPI tiles ---- */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4);}
+.kpi-tile{background:var(--color-surface);border:1px solid var(--color-neutral-200);border-radius:16px;padding:var(--space-5);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:var(--space-2);text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;transition:box-shadow .2s ease,transform .15s ease;}
+.kpi-tile:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.kpi-tile.sel{outline:3px solid rgba(23,112,127,.35);outline-offset:1px;}
+.kpi-top{display:flex;align-items:center;gap:10px;margin-bottom:2px;}
+.kpi-top .caption{font-size:13px;font-weight:600;color:var(--color-neutral-700);}
+.kpi-ico{width:38px;height:38px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:#17707F;}
+.kpi-ico svg{width:20px;height:20px;}
+.kpi-value{font-size:34px;line-height:42px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-neutral-900);}
+.kpi-value small{font-size:14px;font-weight:600;}
+.kpi-tile .hint{font-size:12.5px;color:var(--color-neutral-500);}
+.kpi-split-row{display:flex;flex-direction:column;}
+.kpi-split-item{padding:var(--space-2) 0;}
+.kpi-split-item+.kpi-split-item{border-top:1px solid var(--color-neutral-200);}
+.kpi-split-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);}
+.kpi-split-label{font-size:13px;font-weight:600;color:var(--color-neutral-700);}
+.kpi-split-value{font-size:20px;line-height:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-neutral-900);}
+.k-teal{background:linear-gradient(180deg,#EAF6F8,#fff 70%);border-color:#CDE8ED;} .k-teal .kpi-ico{background:#17707F;}
+.k-amber{background:linear-gradient(180deg,#FEF3D7,#fff 70%);border-color:#F5DDA0;} .k-amber .kpi-ico{background:#B7791F;}
+.k-green{background:linear-gradient(180deg,#E6F5EA,#fff 70%);border-color:#BFE3C9;} .k-green .kpi-ico{background:#1F7A3A;}
+.k-blue{background:linear-gradient(180deg,#E8F0FA,#fff 70%);border-color:#C5D8F0;} .k-blue .kpi-ico{background:#2B6CB0;}
+.k-red{background:linear-gradient(180deg,#FDECEA,#fff 70%);border-color:#F3C1BB;} .k-red .kpi-ico{background:#C8321F;}
+.k-red .kpi-value{color:var(--color-risk);}
+
+/* ---- Alerts ---- */
+.wb-alerts{display:flex;flex-direction:column;gap:var(--space-2);}
+.wb-alert{display:flex;align-items:center;gap:var(--space-3);padding:12px var(--space-4);border:1px solid;border-left-width:6px;border-radius:14px;font-size:15px;box-shadow:var(--shadow-sm);flex-wrap:wrap;}
+.wb-alert.risk{background:var(--color-risk-tint);border-color:var(--color-risk);}
+.wb-alert.warn{background:var(--color-warning-tint);border-color:var(--color-warning);}
+.wb-alert .txt{flex:1;min-width:200px;font-weight:700;}
+.wb-alert .ico{width:22px;height:22px;flex-shrink:0;}
+.wb-alert.risk .ico{color:var(--color-risk);} .wb-alert.warn .ico{color:var(--color-warning);}
+.banner{display:flex;align-items:center;gap:var(--space-4);background:var(--color-primary-100);border:1px solid var(--color-primary-300);border-radius:var(--radius-lg);padding:var(--space-4) var(--space-5);}
+.banner-text{flex:1;}
+.banner-text p{margin:2px 0 0;color:var(--color-primary-700);font-size:14px;}
+.banner-text .h3{color:var(--color-primary-900);}
+.note{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:14px;line-height:22px;margin-top:var(--space-3);}
+.note.info{background:var(--color-primary-100);color:var(--color-primary-800);}
+.note.ok{background:var(--color-success-tint);color:var(--color-success);}
+.note.risk{background:var(--color-risk-tint);color:var(--color-risk);}
+.note.warn{background:var(--color-warning-tint);color:var(--color-warning);}
+
+/* ---- Filter + pills ---- */
+.filter-card .card-body{padding:var(--space-4) var(--space-5);display:flex;flex-direction:column;gap:var(--space-3);}
+.filter-title{font-weight:800;}
+.filter-title span{font-weight:500;color:var(--color-neutral-700);}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+.pill{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border:1.5px solid var(--color-neutral-300);border-radius:999px;background:#fff;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;cursor:pointer;color:inherit;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease;}
+.pill:hover{background:var(--color-primary-100);border-color:var(--color-primary-700);color:#115C69;}
+.pill:active{transform:scale(.97);}
+.pill.is-on{background:var(--color-primary-700);border-color:var(--color-primary-700);color:#fff;box-shadow:0 2px 8px rgba(23,112,127,.3);}
+.filter-rows{display:flex;gap:var(--space-5);flex-wrap:wrap;align-items:flex-end;}
+.filter-rows .field{margin:0;flex:1;min-width:240px;}
+
+/* ---- Work list (การ์ดผู้ป่วย) ---- */
+.wb-list{list-style:none;margin:0;padding:0 var(--space-5) var(--space-5);display:flex;flex-direction:column;gap:12px;}
+.wb-list>li{border:1px solid var(--color-neutral-200);border-radius:16px;overflow:hidden;background:#fff;}
+.wb-list>li.wb-empty{display:flex;align-items:center;justify-content:center;gap:10px;padding:var(--space-6);color:var(--color-neutral-700);background:var(--color-neutral-100);border-style:dashed;text-align:center;}
+.wb-empty svg{width:24px;height:24px;color:var(--color-primary-700);}
+.wb-row{border-left:6px solid var(--color-neutral-300);background:#fff;transition:box-shadow .15s ease;}
+.wb-row:hover{box-shadow:var(--shadow-sm);}
+.wb-row.sev-red{border-left-color:#D92D20;background:#FFF7F6;}
+.wb-row.sev-yellow{border-left-color:#E5A00D;background:#FFFBF0;}
+.wb-row.sev-green{border-left-color:#2E9E4F;background:#F5FBF7;}
+.wb-row.sev-palliative{border-left-color:#17707F;background:#F2F9FA;}
+.wb-row.late{box-shadow:inset 0 0 0 1px rgba(217,45,32,.25);}
+.wb-sum{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(380px,1.3fr) minmax(0,1fr) 300px;align-items:stretch;padding:0;}
+.wb-sum::-webkit-details-marker{display:none;}
+.wb-z{padding:var(--space-3) var(--space-4);min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;}
+.wb-z+.wb-z{border-left:1px solid var(--color-neutral-200);}
+.wb-z1{flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--space-3);}
+.wb-avatar{flex:none;}
+.wb-z3{align-items:flex-end;gap:8px;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-content:center;}
+.wb-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;}
+.wb-sub{font-size:13px;color:var(--color-neutral-500);font-variant-numeric:tabular-nums;}
+.wb-hosp{font-weight:700;font-size:14.5px;overflow-wrap:anywhere;}
+.wb-dxl{font-size:13.5px;color:var(--color-neutral-700);overflow-wrap:anywhere;}
+.wb-inl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--color-neutral-700);font-variant-numeric:tabular-nums;width:fit-content;}
+.wb-inl svg{width:14px;height:14px;flex:none;color:var(--color-primary-700);}
+a.wb-inl:hover{color:#115C69;text-decoration:underline;text-underline-offset:3px;}
+.wb-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+.zone-note{font-size:13px;font-weight:600;color:var(--color-neutral-700);}
+.btn-hv{background:var(--color-success);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.14),0 4px 12px rgba(31,122,58,.28);}
+.btn-hv:hover{background:#186230;}
+.btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;}
+.hv-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.wb-avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:#fff;border:2.5px solid var(--color-neutral-300);color:var(--color-neutral-700);}
+.sev-red .wb-avatar{border-color:#D92D20;color:#B42318;background:#FDECEA;}
+.sev-yellow .wb-avatar{border-color:#E5A00D;color:#7A4F08;background:#FEF3D7;}
+.sev-green .wb-avatar{border-color:#2E9E4F;color:#1B6B33;background:#E2F5E8;}
+.sev-palliative .wb-avatar{border-color:#17707F;color:#115C69;background:#DFF0F3;}
+.wb-main{min-width:0;}
+.wb-l1,.wb-l2{display:flex;flex-wrap:wrap;align-items:center;gap:3px var(--space-2);min-width:0;}
+.wb-l1 .patient-name{font-size:16.5px;font-weight:800;}
+.wb-l2{font-size:14px;color:var(--color-neutral-700);margin-top:4px;}
+.wb-no{font-size:13px;font-weight:700;color:var(--color-neutral-700);}
+.wb-right{display:flex;align-items:center;gap:var(--space-2);}
+.wb-method{width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid var(--color-neutral-200);color:var(--color-primary-700);display:flex;align-items:center;justify-content:center;}
+.wb-method svg{width:20px;height:20px;}
+.wb-chev{width:36px;height:36px;border-radius:10px;border:1px solid var(--color-neutral-300);background:#fff;color:var(--color-neutral-700);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .15s ease,background .15s ease;}
+.wb-sum:hover .wb-chev{background:var(--color-primary-100);}
+details[open]>.wb-sum .wb-chev{transform:rotate(180deg);}
+.wb-calls{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2);}
+.wb-callbtn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:6px var(--space-4);border-radius:14px;background:var(--color-primary-100);color:#115C69;border:1px solid var(--color-primary-300);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;line-height:18px;transition:background .15s ease,box-shadow .15s ease;}
+.wb-callbtn svg{width:20px;height:20px;flex:none;}
+.wb-callbtn span{display:flex;flex-direction:column;}
+.wb-callbtn small{font-size:12px;font-weight:500;color:var(--color-neutral-700);}
+a.wb-callbtn:hover{background:#fff;box-shadow:var(--shadow-sm);}
+.wb-detail{padding:var(--space-4) var(--space-5);background:#fff;border-top:1px dashed var(--color-neutral-300);animation:popin .2s ease;}
+.wb-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3) var(--space-6);margin:0 0 var(--space-3);}
+.wb-dl .full{grid-column:1/-1;}
+.wb-dl dt{font-size:13px;font-weight:700;color:var(--color-neutral-500);}
+.wb-dl dd{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere;}
+.wb-foot{margin:0 var(--space-5) var(--space-5);padding:12px var(--space-4);border-radius:12px;background:var(--color-neutral-100);font-size:14px;color:var(--color-neutral-700);}
+
+/* ---- Forms ---- */
+.field{margin-bottom:22px;}
+.field:last-child{margin-bottom:0;}
+.field label,.field .label{display:block;font-size:13.5px;font-weight:700;color:var(--color-neutral-900);margin-bottom:var(--space-2);}
+.hint{display:block;font-size:12.5px;font-weight:500;color:var(--color-neutral-500);margin:4px 0 0;}
+.req{color:var(--color-risk);}
+select,textarea,input[type="text"],input[type="search"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="number"],input[type="tel"]{width:100%;background:#fff;border:1.5px solid var(--color-neutral-300);border-radius:var(--radius-md);padding:11px 14px;font-family:inherit;font-size:15px;color:var(--color-neutral-900);resize:vertical;transition:border-color .15s ease,box-shadow .15s ease;}
+select,input[type="text"],input[type="search"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="number"],input[type="tel"]{min-height:46px;box-sizing:border-box;line-height:1.4;}
+input[type="time"],input[type="date"],input[type="datetime-local"]{-webkit-appearance:none;appearance:none;display:block;}
+input[type="time"]::-webkit-datetime-edit,input[type="date"]::-webkit-datetime-edit,input[type="datetime-local"]::-webkit-datetime-edit{padding:0;}
+input[type="time"]::-webkit-calendar-picker-indicator,input[type="date"]::-webkit-calendar-picker-indicator,input[type="datetime-local"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.7;}
+/* ---- รายการแพทย์เวร Consult ---- */
+.doc-list{display:flex;flex-direction:column;gap:var(--space-3);margin-bottom:var(--space-3);}
+.doc-head,.doc-row{display:grid;grid-template-columns:190px minmax(0,1fr) 46px;gap:var(--space-3);align-items:center;}
+.doc-head{font-size:12.5px;font-weight:700;color:var(--color-neutral-500);margin-bottom:-4px;}
+.doc-row select{border-left-width:5px;}
+.doc-row.r-staff select{border-left-color:var(--color-primary-700);}
+.doc-row.r-intern select{border-left-color:#2B6CB0;}
+.doc-del{width:46px;height:46px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid var(--color-neutral-300);border-radius:var(--radius-md);color:var(--color-neutral-700);cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease;}
+.doc-del svg{width:20px;height:20px;}
+.doc-del:hover:not(:disabled){background:var(--color-risk-tint);border-color:var(--color-risk);color:var(--color-risk);}
+.doc-del:focus-visible{outline:3px solid var(--color-primary-700);outline-offset:2px;}
+.doc-del:disabled{opacity:.4;cursor:not-allowed;}
+.doc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);}
+.doc-foot .hint{margin:0;}
+@media (max-width:700px){
+ .doc-head{display:none;}
+ .doc-row{grid-template-columns:minmax(0,1fr) 46px;padding:var(--space-3);border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);background:var(--color-neutral-100);}
+ .doc-row select{grid-column:1/2;}
+ .doc-row .doc-del{grid-column:2/3;grid-row:1;}
+ .doc-row input{grid-column:1/-1;}
+}
+select:hover,input:hover,textarea:hover{border-color:var(--color-neutral-500);}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--color-primary-700);box-shadow:0 0 0 4px rgba(23,112,127,.26);}
+textarea{min-height:76px;line-height:1.55;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4) var(--space-5);}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4) var(--space-5);}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4) var(--space-5);}
+.grid-2 .field,.grid-3 .field,.grid-4 .field{margin-bottom:0;}
+.span2{grid-column:span 2;} .span-all{grid-column:1/-1;}
+.form-sec{padding:var(--space-5);border-top:1px solid var(--color-neutral-200);}
+.form-sec:first-child{border-top:0;}
+.form-sec>.h3{display:flex;align-items:center;gap:10px;margin-bottom:var(--space-4);}
+.qn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--color-primary-700);color:#fff;font-size:13px;font-weight:800;flex:none;}
+.choice-row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;}
+.choice-opt{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--color-neutral-900);cursor:pointer;}
+.choice-opt.box{border:1.5px solid var(--color-neutral-300);border-radius:var(--radius-md);padding:8px 14px;background:#fff;}
+.choice-opt.box:has(input:checked){border-color:var(--color-primary-700);background:var(--color-primary-100);color:#115C69;font-weight:700;}
+input[type="checkbox"],input[type="radio"]{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:22px;height:22px;border:2px solid var(--color-neutral-300);background-color:#fff;cursor:pointer;display:inline-block;vertical-align:middle;padding:0;box-shadow:none;transition:background-color .15s ease,border-color .15s ease;}
+input[type="checkbox"]{border-radius:7px;}
+input[type="radio"]{border-radius:50%;}
+input[type="checkbox"]:checked{background:var(--color-primary-700) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.6l3.2 3.2 6.4-7' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat;border-color:var(--color-primary-700);}
+input[type="radio"]:checked{background:var(--color-primary-700);border-color:var(--color-primary-700);box-shadow:inset 0 0 0 4px #fff;}
+input[type="checkbox"]:hover,input[type="radio"]:hover{border-color:var(--color-primary-700);}
+input[type="checkbox"]:focus-visible,input[type="radio"]:focus-visible{outline:3px solid var(--color-primary-700);outline-offset:2px;box-shadow:none;}
+.hint-note{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--color-primary-700);background:var(--color-primary-100);padding:4px 10px;border-radius:var(--radius-pill);margin-bottom:10px;}
+.sched{background:var(--color-primary-50);border:1px solid var(--color-primary-300);border-radius:var(--radius-lg);padding:var(--space-5);margin:var(--space-5);}
+.sched .h3{margin-bottom:var(--space-3);}
+.action-bar{position:sticky;bottom:0;z-index:5;display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:center;padding:12px var(--space-5);background:#fff;border-top:1px solid var(--color-neutral-200);box-shadow:0 -3px 10px rgba(18,38,44,.05);border-radius:0 0 var(--radius-lg) var(--radius-lg);}
+.action-bar .btn-lg{min-height:48px;}
+
+/* ---- Nurse-decision box + radio-cards ---- */
+.radio-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3);}
+.radio-card{position:relative;border:1.5px solid var(--color-neutral-300);background:#fff;border-radius:var(--radius-md);padding:var(--space-4);cursor:pointer;display:block;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease,transform .1s ease;}
+.radio-card input[type="radio"]{position:absolute;top:var(--space-3);right:var(--space-3);}
+.radio-card .rc-title{font-size:15px;font-weight:700;margin-bottom:var(--space-1);padding-right:var(--space-6);}
+.radio-card .rc-desc{font-size:12.5px;line-height:18px;color:var(--color-neutral-700);}
+.radio-card:hover{background:var(--color-neutral-100);border-color:var(--color-primary-500);}
+.radio-card:active{transform:scale(.99);}
+.radio-card:has(input:checked){border-color:var(--color-primary-700);background:var(--color-primary-100);box-shadow:0 0 0 1px var(--color-primary-700);}
+.radio-card:has(input:checked) .rc-title{color:var(--color-primary-700);}
+.radio-card.danger:has(input:checked){border-color:var(--color-risk);background:var(--color-risk-tint);box-shadow:0 0 0 1px var(--color-risk);}
+.radio-card.danger:has(input:checked) .rc-title{color:var(--color-risk);}
+.radio-card:has(input:focus-visible){outline:2px solid var(--color-primary-700);outline-offset:2px;}
+
+/* ---- Summary strip (call/timeline) ---- */
+.strip{padding:var(--space-4) var(--space-5);display:flex;flex-direction:column;gap:var(--space-4);border-left:6px solid var(--color-primary-700);}
+.strip-head{display:flex;align-items:center;gap:var(--space-4);}
+.strip-head .t{font-weight:800;font-size:17px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;}
+.strip-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--color-neutral-200);border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);overflow:hidden;}
+.sg{background:var(--color-primary-50);padding:10px 14px;min-width:0;}
+.sg .l{font-size:12.5px;color:var(--color-neutral-500);font-weight:600;line-height:18px;}
+.sg .v{font-weight:700;font-size:15px;overflow-wrap:anywhere;}
+.sg .caption{margin-top:2px;}
+.strip-reason{font-size:14px;color:var(--color-neutral-700);}
+/* ---- โครงฟอร์ม (ตามใบส่งต่อเคสจริง: section-title + grid) ---- */
+.grid-2,.grid-3,.grid-4{align-items:start;}
+.sec-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;line-height:26px;font-weight:700;margin:0 0 var(--space-4);}
+.sec-tag{font-size:12px;font-weight:700;padding:2px 10px;border-radius:var(--radius-pill);background:var(--color-primary-100);color:var(--color-primary-700);}
+.field input[readonly]{background:var(--color-neutral-100);color:var(--color-neutral-700);}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.proto-bar{background:var(--color-warning-tint);color:var(--color-warning);border-bottom:1px dashed var(--color-warning);padding:6px var(--space-6);font-size:12.5px;font-weight:700;line-height:18px;}
+
+/* ---- ประเภทการส่งต่อ (chip) ---- */
+:root{--t-stroke:#17707F;--t-stemi:#2B6CB0;--t-trauma:#B7791F;--t-other:#58707A;}
+.chip-t-stroke{background:var(--color-primary-100);color:var(--color-primary-700);}
+.chip-t-stemi{background:#E8F0FA;color:#2B6CB0;}
+.chip-t-trauma{background:var(--color-warning-tint);color:var(--color-warning);}
+.chip-t-other{background:var(--color-neutral-100);color:var(--color-neutral-700);}
+
+/* ---- สรุปการส่งต่อ ---- */
+.sum-ctl{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;}
+.sum-ctl .pill{min-height:38px;padding:0 14px;font-size:14px;}
+.sum-body{display:flex;flex-direction:column;gap:var(--space-5);}
+.sum-tiles{display:grid;grid-template-columns:1.1fr repeat(4,minmax(0,1fr));gap:var(--space-3);}
+.sum-tile{--tc:var(--color-neutral-500);border:1px solid var(--color-neutral-200);border-top:4px solid var(--tc);border-radius:14px;padding:12px 16px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.sum-tile.total{background:var(--color-primary-50);--tc:var(--color-primary-900);}
+.sum-lbl{font-size:13.5px;font-weight:700;color:var(--color-neutral-700);}
+.sum-num{font-size:30px;line-height:38px;font-weight:800;font-variant-numeric:tabular-nums;}
+.sum-num small{font-size:14px;font-weight:600;color:var(--color-neutral-700);}
+.sum-bar{height:8px;border-radius:999px;background:var(--color-neutral-100);overflow:hidden;margin-top:4px;}
+.sum-bar>i{display:block;height:100%;background:var(--tc);border-radius:999px;}
+.sum-h{font-weight:700;font-size:15px;margin-bottom:var(--space-2);}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--color-neutral-700);margin-bottom:var(--space-2);}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.lg-dot{width:12px;height:12px;border-radius:3px;display:inline-block;}
+.hbar-row{display:grid;grid-template-columns:minmax(150px,240px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:5px 0;}
+.hbar-name{font-size:14px;font-weight:600;overflow-wrap:anywhere;}
+.hbar-track{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--color-neutral-100);}
+.hbar-seg{height:100%;border-right:2px solid #fff;}
+.hbar-seg:last-child{border-right:0;}
+.hbar-val{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;}
+.sum-det summary{cursor:pointer;font-weight:700;font-size:15px;padding:6px 0;}
+.tbl-wrap{overflow-x:auto;margin-top:var(--space-2);border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);}
+.xt{width:100%;border-collapse:collapse;font-size:14px;min-width:560px;}
+.xt th,.xt td{padding:9px 12px;border-bottom:1px solid var(--color-neutral-100);text-align:left;}
+.xt thead th{background:var(--color-primary-50);font-weight:700;color:var(--color-neutral-700);font-size:13px;}
+.xt .num{text-align:right;font-variant-numeric:tabular-nums;}
+.xt tfoot td{font-weight:800;background:var(--color-neutral-100);border-bottom:0;}
+.xt tbody tr:last-child td{border-bottom:0;}
+
+/* ---- หน้าบันทึกผลการติดตาม ---- */
+.call-steps{display:flex;flex-direction:column;gap:var(--space-5);}
+.q-card .card-head{padding-bottom:var(--space-4);border-bottom:1px solid var(--color-neutral-100);}
+.q-card .card-head .h2{display:flex;align-items:center;gap:10px;}
+.qn.sq{border-radius:8px;width:28px;height:28px;}
+.q-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-6);padding:var(--space-5);}
+.q-item{min-width:0;}
+.q-item.full{grid-column:1/-1;}
+.q-item.sep{border-top:1px solid var(--color-neutral-200);padding-top:var(--space-5);}
+.q-title{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin-bottom:var(--space-3);}
+.status-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);}
+.status-cards .radio-card{min-height:84px;}
+.callbox .by{font-size:13px;color:var(--color-neutral-700);margin-top:2px;}
+.sub-panel{margin-top:var(--space-4);padding:var(--space-4);background:var(--color-primary-50);border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);}
+
+/* ---- ฟอร์ม Refer: grid 12 คอลัมน์ + กลุ่มย่อย ---- */
+.g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--space-5) var(--space-5);padding:var(--space-5);align-items:start;}
+.fgroup .g12{padding-top:0;}
+.g12 .field{margin:0;min-width:0;}
+.g12 .c2{grid-column:span 2;}.g12 .c3{grid-column:span 3;}.g12 .c4{grid-column:span 4;}.g12 .c6{grid-column:span 6;}.g12 .c8{grid-column:span 8;}.g12 .c12{grid-column:1/-1;}
+.g12 .end{align-self:end;}
+.g12 .end .btn{width:100%;min-height:46px;}
+.fgroup{padding-bottom:var(--space-2);}
+.fgroup+.fgroup{border-top:1px solid var(--color-neutral-100);padding-top:var(--space-4);}
+.fg-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 var(--space-5);margin-bottom:var(--space-4);font-size:13px;font-weight:800;letter-spacing:.03em;color:var(--color-primary-700);}
+.fgroup:first-of-type{padding-top:var(--space-4);}
+.q-card .g12>.c12>.banner{margin:0;}
+.seg-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.seg-row .choice-opt.box{justify-content:flex-start;min-height:46px;padding:8px 12px;font-size:14px;}
+.form-actions{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:center;padding:var(--space-2) 0 var(--space-6);}
+#referForm .tag-row .btn{min-height:34px;padding:4px 10px;font-size:13px;}
+@media (max-width:1100px){.g12 .c3,.g12 .c4,.g12 .c8{grid-column:span 6;}.g12 .c2{grid-column:span 3;}}
+@media (max-width:700px){.g12{gap:var(--space-4);padding:var(--space-4);}.fgroup .g12{padding-top:0;}.fg-h{padding:0 var(--space-4);}.g12 .c2,.g12 .c3,.g12 .c4,.g12 .c6,.g12 .c8{grid-column:1/-1;}.seg-row{grid-template-columns:1fr;}.form-actions .btn{width:100%;}}
+
+/* ---- prototype-only tools + modal + 403 ---- */
+.proto-switch{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1.5px dashed var(--color-warning);background:var(--color-warning-tint);border-radius:var(--radius-md);font-size:12px;color:var(--color-warning);font-weight:700;line-height:16px;}
+.proto-switch select{width:auto;padding:4px 8px;font-size:13px;border-radius:var(--radius-sm);border-width:1px;}
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:var(--space-4);}
+.modal-back{position:absolute;inset:0;background:rgba(18,38,44,.55);}
+.modal-box{position:relative;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#fff;border:1px solid var(--color-neutral-200);border-radius:var(--radius-lg);padding:var(--space-6);box-shadow:var(--shadow-md);}
+.modal-box .h2{margin-bottom:var(--space-3);}
+.err403{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-3);padding:var(--space-10) var(--space-4);}
+.err403 .code{font-size:72px;line-height:80px;font-weight:800;color:var(--color-neutral-300);}
+.zone-box{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--color-neutral-100);font-size:14px;}
+.pill-label{font-size:13px;font-weight:700;color:var(--color-neutral-700);align-self:center;min-width:44px;}
+.calls{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);padding:0 var(--space-5) var(--space-5);}
+.callbox{border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);background:#fff;}
+.callbox.fut{border-style:dashed;border-color:var(--color-neutral-500);background:var(--color-neutral-100);}
+.callbox .row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;}
+
+/* ---- Timeline ---- */
+.timeline{position:relative;margin:var(--space-5) var(--space-5) var(--space-5) var(--space-6);padding-left:var(--space-6);border-left:2px solid var(--color-neutral-300);}
+.timeline-item{position:relative;padding-bottom:var(--space-6);}
+.timeline-item:last-child{padding-bottom:0;}
+.timeline-dot{position:absolute;left:-33px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--color-primary-700);}
+.timeline-dot.risk{border-color:var(--color-risk);}
+.timeline-dot.ok{border-color:var(--color-success);}
+.timeline-dot.future{border:2px dashed var(--color-neutral-500);background:var(--color-primary-50);}
+.timeline-date{font-size:12.5px;font-weight:500;color:var(--color-neutral-500);margin-bottom:2px;font-variant-numeric:tabular-nums;}
+.timeline-title{font-size:15px;font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.timeline-title.future{color:var(--color-neutral-500);font-weight:600;}
+.info-list{display:flex;flex-direction:column;margin-top:var(--space-2);background:var(--color-primary-50);border:1px solid var(--color-neutral-200);border-radius:var(--radius-md);padding:2px var(--space-4);}
+.info-row{display:flex;gap:var(--space-4);padding:var(--space-2) 0;border-bottom:1px solid var(--color-neutral-100);}
+.info-row:last-child{border-bottom:none;}
+.info-row .info-label{width:170px;flex-shrink:0;font-size:13px;font-weight:600;color:var(--color-neutral-700);}
+.info-row .info-value{flex:1;font-size:14.5px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--color-primary-900);color:#F1FAFB;padding:12px 20px;border-radius:var(--radius-md);font-size:14px;box-shadow:var(--shadow-md);z-index:50;max-width:92vw;}
+.demo-note{font-size:12.5px;color:var(--color-neutral-500);padding:0 var(--space-6) var(--space-6);}
+
+/* ---- ใบสรุปสำหรับพิมพ์ (A4 แนวตั้ง ขาว-ดำ) ---- */
+.pm-box{max-width:940px;padding:0;display:flex;flex-direction:column;overflow:hidden;}
+.pm-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;padding:14px var(--space-5);border-bottom:1px solid var(--color-neutral-200);background:#fff;}
+.pm-bar .h2{margin:0;font-size:18px;}
+.pm-bar .btn-row{margin:0;}
+.pm-scroll{overflow:auto;background:var(--color-neutral-200);padding:var(--space-4);}
+.sheet{font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',sans-serif;color:#000;background:#fff;font-size:10pt;line-height:1.45;width:100%;max-width:210mm;margin:0 auto;padding:13mm 14mm;box-shadow:0 2px 14px rgba(0,0,0,.25);}
+.sheet *{color:#000;}
+.sheet h2.sh-title{margin:0;text-align:center;font-size:15pt;line-height:1.3;font-weight:800;}
+.sh-sub{text-align:center;font-size:9.5pt;margin-bottom:6px;}
+.sh-line{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin:3px 0;}
+.sh-line .it{display:flex;align-items:baseline;gap:4px;flex:1 1 auto;min-width:0;}
+.sh-line .it.g1{flex:1 1 16%;}.sh-line .it.g2{flex:2 1 36%;}.sh-line .it.g3{flex:3 1 48%;}.sh-line .it.full{flex:1 1 100%;}
+.sh-l{font-weight:700;white-space:nowrap;}
+.fv{flex:1;min-width:16mm;border-bottom:1px dotted #000;padding:0 3px;min-height:1.45em;overflow-wrap:anywhere;}
+.cbi{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;margin-right:6px;}
+.cb{display:inline-block;width:3.2mm;height:3.2mm;border:1px solid #000;position:relative;top:.4mm;flex:none;}
+.cb.on::after{content:"\2713";position:absolute;left:0;top:-1.6mm;font-size:11pt;font-weight:800;line-height:1;}
+.sh-sec{font-weight:800;margin:7px 0 3px;padding-bottom:1px;border-bottom:1.5px solid #000;}
+.sh-tab{width:100%;border-collapse:collapse;font-size:9.5pt;table-layout:fixed;}
+.sh-tab th,.sh-tab td{border:1px solid #000;padding:3px 6px;vertical-align:top;text-align:left;}
+.sh-tab thead th{font-weight:800;text-align:center;}
+.sh-tab thead th small{display:block;font-weight:500;font-size:8.5pt;}
+.sh-tab tbody th{width:27%;font-weight:700;}
+.sh-tab tr{page-break-inside:avoid;break-inside:avoid;}
+.sh-tab .fill{min-height:5.5mm;border-bottom:1px dotted #000;overflow-wrap:anywhere;}
+.wl{height:6mm;border-bottom:1px dotted #000;}
+.sh-sign{display:flex;gap:10mm;margin-top:8mm;page-break-inside:avoid;break-inside:avoid;}
+.sh-sign>div{flex:1;text-align:center;}
+.sh-sign .sl{border-bottom:1px dotted #000;height:9mm;margin:0 6mm 2px;}
+.sh-foot{margin-top:8mm;padding-top:3px;border-top:1px solid #000;font-size:8.5pt;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+@media print{
+  @page{size:A4 portrait;margin:13mm;}
+  html,body{background:#fff!important;}
+  body.is-printing #appShell,body.is-printing #hvModal,body.is-printing #toast{display:none!important;}
+  body.is-printing #prModal{position:static!important;display:block!important;padding:0!important;}
+  body.is-printing .modal-back,body.is-printing .pm-bar{display:none!important;}
+  body.is-printing .pm-box{max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important;border-radius:0!important;display:block!important;}
+  body.is-printing .pm-scroll{overflow:visible!important;padding:0!important;background:#fff!important;}
+  body.is-printing .sheet{box-shadow:none!important;padding:0!important;max-width:none!important;width:auto!important;font-size:10pt;}
+}
+@media (max-width:700px){.sheet{padding:8mm 6mm;font-size:9.5pt;}.sh-sign{flex-direction:column;gap:6mm;}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;}}
+@media (max-width:1180px){
+  .wb-sum{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .wb-z3{grid-column:1/-1;border-left:0!important;border-top:1px solid var(--color-neutral-200);min-width:0;justify-content:space-between;flex-wrap:wrap;}
+}
+@media (max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr);}.radio-cards,.grid-4,.status-cards{grid-template-columns:repeat(2,1fr);}.sum-tiles{grid-template-columns:repeat(3,minmax(0,1fr));}.sum-tile.total{grid-column:1/-1;}}
+@media (max-width:860px){.q-grid{grid-template-columns:minmax(0,1fr);}.proto-bar{padding:6px var(--space-4);}}
+@media (max-width:700px){.hbar-row{grid-template-columns:minmax(0,1fr) 40px;gap:4px 10px;}.hbar-name{grid-column:1/-1;}.sum-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:860px){
+  .app{flex-direction:column;align-items:stretch;}
+  .sidebar{position:sticky;top:0;z-index:20;height:auto;width:100%;flex-direction:row;align-items:center;overflow-y:hidden;overflow-x:auto;align-self:stretch;padding:var(--space-3);gap:var(--space-3);}
+  .brand{margin-bottom:0;padding-right:0;}
+  .sidebar-toggle,.nav-heading,.sidebar-footer{display:none;}
+  .nav-section{flex-direction:row;gap:var(--space-1);}
+  .nav-item{white-space:nowrap;min-height:44px;}
+  .nav-label{white-space:nowrap;}
+  .is-collapsed .sidebar{width:100%;}
+  .is-collapsed .brand-text,.is-collapsed .nav-label{display:block;}
+  .is-collapsed .nav-item{justify-content:flex-start;padding:7px 10px;}
+  .topbar{position:static;flex-wrap:wrap;gap:var(--space-2) var(--space-3);padding:var(--space-3) var(--space-4);}
+  .topbar-left{flex:1 1 100%;}
+  .topbar-search{order:2;flex:1 1 100%;max-width:none;margin-left:0;}
+  .topbar-right{order:1;flex:1 1 100%;justify-content:space-between;}
+  .bell-pop{position:fixed;left:var(--space-4);right:var(--space-4);top:auto;width:auto;margin-top:10px;}
+  .content{padding:var(--space-4);}
+  .dash-hero{padding:20px 18px;} .hero-title{font-size:24px;line-height:32px;} .hero-rings{opacity:.45;max-width:80%;}
+  .grid-2,.grid-3{grid-template-columns:1fr;} .span2{grid-column:auto;}
+  .calls{grid-template-columns:1fr;}
+  .card-head{flex-direction:column;align-items:flex-start;gap:var(--space-2);}
+  .strip-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .info-row{flex-direction:column;gap:2px;}
+}
+@media (max-width:700px){
+  .wb-sum{grid-template-columns:minmax(0,1fr);}
+  .wb-z+.wb-z{border-left:0;border-top:1px solid var(--color-neutral-200);}
+  .wb-z3{justify-content:flex-start;}
+  .wb-acts{justify-content:flex-start;}
+  .wb-dl{grid-template-columns:minmax(0,1fr);}
+  .modal-box{padding:var(--space-4);}
+  .wb-list{padding:0 var(--space-3) var(--space-4);}
+  .user-chip .who .role-badge{display:none;}
+  .btn-lg{width:100%;}
+}
+@media (max-width:520px){.kpi-grid,.radio-cards,.grid-4,.status-cards{grid-template-columns:1fr;}.strip-grid{grid-template-columns:1fr;}.sum-tiles{grid-template-columns:minmax(0,1fr);}}
+</style>
+</head>
+<body>
+<div class="app" id="appShell">
+
+<!-- ================= Sidebar (คัดจาก components/sidebar.blade.php) ================= -->
+<aside class="sidebar" aria-label="เมนูหลัก">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 30 22"><circle cx="8" cy="11" r="6" fill="none" stroke="#3E7CA6" stroke-width="3"/><circle cx="15" cy="11" r="6" fill="none" stroke="#1F7A3A" stroke-width="3"/><circle cx="22" cy="11" r="6" fill="none" stroke="#C9932E" stroke-width="3"/></svg></div>
+    <div class="brand-text"><span class="full">Chira Continuity Care</span><span class="sub">Triple C</span></div>
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="พับ/ขยายเมนู" aria-expanded="true" title="พับ/ขยายเมนู"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+  </div>
+
+  <nav class="nav-section" aria-label="งานประจำวัน">
+    <div class="nav-heading">งานประจำวัน</div>
+    <a class="nav-item" href="#list" data-stub title="แดชบอร์ด"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h8V3H3v10Zm10 8h8V11h-8v10ZM3 21h8v-6H3v6ZM13 3v6h8V3h-8Z"/></svg></span><span class="nav-label">แดชบอร์ด</span></a>
+    <a class="nav-item" href="#list" data-stub title="รายการเคส"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="3.5" cy="18" r="1.5"/></svg></span><span class="nav-label">รายการเคส</span></a>
+    <a class="nav-item" href="#list" data-stub title="วิเคราะห์แผนการพยาบาล"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span><span class="nav-label">วิเคราะห์แผนการพยาบาล</span><span class="nav-badge" title="งานที่รอพยาบาลตรวจสอบ/ยืนยัน">3</span></a>
+    <a class="nav-item" href="#list" data-stub title="บันทึกการเยี่ยมบ้าน"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="nav-label">บันทึกการเยี่ยมบ้าน</span></a>
+    <a class="nav-item active" href="#list" id="navMain" aria-current="page" title="ติดตาม Refer out"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/><path d="M15 3h6v6M21 3l-6 6"/></svg></span><span class="nav-label">ติดตาม Refer out</span><span class="nav-badge" id="navBadge" title="เคสที่เกินกำหนดติดตามครั้งที่ 1 (เกิน 48 ชม. หลัง Refer)">0</span></a>
+  </nav>
+
+  <nav class="nav-section" aria-label="ติดตามและรายงาน">
+    <div class="nav-heading">ติดตามและรายงาน</div>
+    <a class="nav-item" href="#list" data-stub title="ติดตามผลการเยี่ยม"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6.5 4.5 2.6 4.5 5.3"/></svg></span><span class="nav-label">ติดตามผลการเยี่ยม</span></a>
+    <a class="nav-item" href="#list" data-stub title="สรุปข้อมูลสำคัญงานเยี่ยมบ้าน"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M11 20V4M18 20v-7"/><path d="M2 20h20"/></svg></span><span class="nav-label">สรุปข้อมูลสำคัญงานเยี่ยมบ้าน</span></a>
+    <a class="nav-item" href="#list" data-stub title="สรุปรายงานประจำเดือน"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v4h4"/></svg></span><span class="nav-label">สรุปรายงานประจำเดือน</span></a>
+    <a class="nav-item" href="#list" data-stub title="ประเมินความพึงพอใจ"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 2.4 5 5.6.6-4.1 3.9 1.1 5.5L12 16l-5 3 1.1-5.5-4.1-3.9 5.6-.6L12 4Z"/></svg></span><span class="nav-label">ประเมินความพึงพอใจ</span></a>
+  </nav>
+
+  <nav class="nav-section" aria-label="จัดการระบบ">
+    <div class="nav-heading">จัดการระบบ</div>
+    <a class="nav-item sub" href="#list" data-stub title="ประเภทเคส"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.3"/></svg></span><span class="nav-label">ประเภทเคส</span></a>
+    <a class="nav-item sub" href="#list" data-stub title="ผู้ใช้งาน"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6.5 4.5 2.6 4.5 5.3"/></svg></span><span class="nav-label">ผู้ใช้งาน</span></a>
+  </nav>
+
+  <div class="sidebar-footer" id="sbFoot">พว.ศิริพร ใจดี (สมมติ) &middot; พยาบาล ER</div>
+</aside>
+
+<div class="main">
+  <div class="proto-bar" role="note">แถบ prototype (ไม่ใช่ UI จริง): ข้อมูลทั้งหมดในหน้านี้เป็นข้อมูลสมมติ ไม่ใช่ข้อมูลผู้ป่วยจริง · ไม่ใช้ AI ในโมดูลนี้ · ตัวเลือกสถานะผู้ป่วย "ทหารบำนาญ" และ "ครอบครัวทหารบำนาญ" เพิ่มใหม่จากใบ ER จริง</div>
+  <!-- ================= Topbar (คัดจาก layouts/app.blade.php) ================= -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-crumb">Triple C</div>
+      <div class="topbar-title" id="topTitle">ติดตาม Refer out</div>
+    </div>
+    <form class="topbar-search" id="topSearch" role="search" onsubmit="return false">
+      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="topQ" placeholder="ค้นหาชื่อผู้ป่วยหรือ HN" aria-label="ค้นหาผู้ป่วยด้วยชื่อ HN หรือ รพ.ปลายทาง" maxlength="60">
+    </form>
+    <div class="topbar-right">
+      <label class="proto-switch" title="เครื่องมือของ prototype เท่านั้น — ไม่ใช่ UI จริงของระบบ"><span>มุมมองตัวอย่างของ prototype<br>(ไม่ใช่ UI จริง)</span>
+        <select id="roleSel" aria-label="สลับบทบาทผู้ใช้ตัวอย่าง (เครื่องมือของ prototype)">
+          <option value="er">พยาบาล ER</option><option value="admin">แอดมิน</option><option value="ward">พยาบาลหอผู้ป่วยอื่น</option><option value="hv">ทีมเยี่ยมบ้าน</option>
+        </select></label>
+      <details class="bell" id="bellMenu">
+        <summary class="bell-btn" id="bellBtn" aria-label="แจ้งเตือน">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+          <span class="bell-badge" id="bellBadge">0</span>
+        </summary>
+        <div class="bell-pop">
+          <div class="bell-head">เคส Refer out ที่เกินกำหนดติดตามครั้งที่ 1 (เกิน 48 ชม.)</div>
+          <div id="bellItems"></div>
+          <button type="button" class="bell-all" data-go="list" id="bellAll">ดูรายการทั้งหมด</button>
+        </div>
+      </details>
+      <a class="user-chip" href="#list" data-stub>
+        <div class="user-avatar" id="uAvatar">ศ</div>
+        <div class="who"><span class="name" id="uName">พว.ศิริพร ใจดี</span><span class="role-badge" id="uBadge">พยาบาล ER</span></div>
+      </a>
+      <button type="button" class="btn btn-secondary btn-sm" data-stub>ออกจากระบบ</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+<!-- ============ 1) LIST ============ -->
+<section class="view on" id="v-list" aria-label="ติดตามผู้ป่วย Refer out">
+  <section class="dash-hero">
+    <svg class="hero-rings" viewBox="0 0 320 170" aria-hidden="true">
+      <circle cx="95" cy="95" r="62" fill="none" stroke="#6DB0D6" stroke-width="20" opacity=".55"/>
+      <circle cx="170" cy="75" r="62" fill="none" stroke="#5CCB97" stroke-width="20" opacity=".5"/>
+      <circle cx="245" cy="95" r="62" fill="none" stroke="#F0BC55" stroke-width="20" opacity=".55"/>
+    </svg>
+    <div class="hero-body">
+      <div class="hero-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>วันนี้ 21 ธ.ค. 2569 · 14:30</div>
+      <h1 class="hero-title">ติดตามผู้ป่วย Refer out</h1>
+      <p class="hero-greet" id="heroGreet"></p>
+      <div class="hero-actions">
+        <button class="btn hero-cta" data-go="form">+ บันทึก Refer ใหม่</button>
+        <span class="hero-note" id="heroNote"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="kpi-grid" id="kpis" role="group" aria-label="สรุปจำนวนเคสตามสถานะ (กดเพื่อกรอง)"></div>
+
+  <div class="wb-alerts" id="alerts"></div>
+
+  <section class="card" aria-labelledby="sumTitle">
+    <div class="card-head">
+      <div>
+        <div class="h2" id="sumTitle">สรุปการส่งต่อ</div>
+        <div class="sub" id="sumSub"></div>
+      </div>
+      <div class="sum-ctl">
+        <div class="pill-row" id="sumPeriod" role="group" aria-label="เลือกช่วงเวลา"></div>
+        <span class="chip chip-neutral" id="sumBadge">ข้อมูลตัวอย่าง</span>
+      </div>
+    </div>
+    <div class="card-body sum-body" id="sumBody"></div>
+  </section>
+
+  <div class="card filter-card">
+    <div class="card-body">
+      <div class="filter-title">ค้นหาและกรองรายการ</div>
+      <div class="filter-rows">
+        <div class="field"><label for="q">ค้นหา</label><input type="search" id="q" placeholder="ชื่อผู้ป่วย, HN, รพ.ปลายทาง หรือ Dx เช่น สมชาย, 6900123, มหาราช"></div>
+      </div>
+      <div class="pill-row" id="fSt" role="group" aria-label="กรองตามสถานะ"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="h2">เคส Refer out ที่ต้องติดตาม <span class="caption" id="count"></span></div>
+        <div class="sub">เรียงเคสที่เกินกำหนดติดตามไว้บนสุด — กดแถวเพื่อดูรายละเอียดและพิมพ์ใบสรุป กดชื่อเพื่อดูไทม์ไลน์</div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-print="0">พิมพ์ใบเปล่า (เขียนด้วยมือ)</button>
+    </div>
+    <ul class="wb-list" id="tbody"></ul>
+  </div>
+</section>
+
+<!-- ============ 2) FORM ============ -->
+<section class="view" id="v-form" aria-label="บันทึกการ Refer ผู้ป่วยออกจาก ER">
+  <div class="page-head">
+    <div class="crumb"><a href="#list">ติดตาม Refer out</a> / บันทึก Refer ใหม่</div>
+    <h1 class="h1">บันทึกการ Refer ผู้ป่วยออกจาก ER</h1>
+    <div class="sub">ใช้โครงเดียวกับใบส่งต่อเคส — ส่วนที่มีป้าย "เฉพาะ Refer out" เป็นข้อมูลตามแบบฟอร์มกระดาษของห้องฉุกเฉิน ช่องที่มี <span class="req">*</span> จำเป็นต้องกรอก</div>
+  </div>
+
+  <form id="referForm" class="call-steps" autocomplete="off">
+
+    <!-- 1) ข้อมูลการส่งต่อ -->
+    <section class="card q-card" aria-labelledby="fa-t">
+      <div class="card-head"><div><div class="h2" id="fa-t"><span class="qn sq">1</span>ข้อมูลการส่งต่อ <span class="sec-tag">เฉพาะ Refer out</span></div><div class="sub">ประเภท โรงพยาบาลปลายทาง และเวลาตามแบบฟอร์มกระดาษของ ER</div></div></div>
+      <div class="g12">
+        <div class="field c4"><label for="f-type">ประเภทการส่งต่อ <span class="req">*</span></label>
+          <select id="f-type"><option value="">— เลือกประเภทการส่งต่อ —</option><option value="stroke">Stroke Fast Track</option><option value="stemi" selected>STEMI</option><option value="trauma">อุบัติเหตุ-บาดเจ็บ (Trauma)</option><option value="other">อื่นๆ</option></select></div>
+        <div class="field c4"><label for="f-hosp">รพ.ปลายทาง <span class="req">*</span></label>
+          <input type="text" id="f-hosp" list="hosps" value="รพ.มหาราชนครราชสีมา"><datalist id="hosps"><option>รพ.มหาราชนครราชสีมา</option><option>รพ.สระบุรี</option><option>รพ.พุทธชินราช พิษณุโลก</option><option>รพ.ขอนแก่น</option><option>รพ.ปากช่องนานา</option><option>รพ.บุรีรัมย์</option></datalist></div>
+        <div class="field c4"><label for="f-rt">วัน-เวลา Refer <span class="req">*</span></label><input type="datetime-local" id="f-rt"></div>
+        <div class="field c4"><label for="f-shift">เวรที่ Visit ER <span class="req">*</span></label>
+          <select id="f-shift"><option>เวรบ่าย</option><option>เวรดึก</option><option>เวรเช้า</option></select></div>
+        <div class="field c4"><label for="f-vt">เวลาที่ Visit ER <span class="req">*</span></label><input type="time" id="f-vt" value="12:40"></div>
+        <div class="field c12" role="group" aria-labelledby="doc-l">
+          <span class="label" id="doc-l">แพทย์เวร Consult <span class="req">*</span></span>
+          <div class="doc-list" id="docList"></div>
+          <div class="doc-foot"><button type="button" class="btn btn-secondary btn-sm" id="addDoc">+ เพิ่มแพทย์</button>
+            <span class="hint" id="docHint">มี Intern ได้ 1 คน และต้องมี Staff อย่างน้อย 1 คน (เพิ่ม Staff ได้หลายคน)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2) ข้อมูลผู้ป่วย -->
+    <section class="card q-card" aria-labelledby="fb-t">
+      <div class="card-head"><div><div class="h2" id="fb-t"><span class="qn sq">2</span>ข้อมูลผู้ป่วย</div><div class="sub">ระบุตัวตน สถานะและสิทธิการรักษา ที่อยู่ และผู้ติดต่อ</div></div></div>
+
+      <div class="fgroup">
+        <div class="fg-h">ระบุตัวตน</div>
+        <div class="g12">
+          <div class="field c3"><label for="f-hn">HN <span class="req">*</span></label><input type="text" id="f-hn" value="6901234"></div>
+          <div class="field c3"><label for="f-cid">เลขบัตรประชาชน</label><input type="text" id="f-cid" value="3-1099-00000-00-0" inputmode="numeric"></div>
+          <div class="field c4"><label for="f-name">ชื่อ-นามสกุล <span class="req">*</span></label><input type="text" id="f-name" value="นายทดสอบ ตัวอย่างหนึ่ง"></div>
+          <div class="field c2"><label for="f-age">อายุ (ปี)</label><input type="number" id="f-age" min="0" max="120" inputmode="numeric" value="58"></div>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="fg-h">สถานะและสิทธิการรักษา</div>
+        <div class="g12">
+          <div class="field c4"><label for="f-status">สถานะผู้ป่วย</label>
+            <select id="f-status"><option value="civilian" selected>ประชาชน</option><option value="military">กำลังพล</option><option value="military_family">ครอบครัวกำลังพล</option><option value="retired">ทหารบำนาญ (เพิ่มใหม่จากใบจริง)</option><option value="retired_family">ครอบครัวทหารบำนาญ (เพิ่มใหม่จากใบจริง)</option></select></div>
+          <div class="field c4 hide" id="unitField"><label for="f-unit">หน่วยต้นสังกัด</label>
+            <select id="f-unit"><option value="">— เลือกหน่วยต้นสังกัด —</option></select>
+            <input type="text" id="f-unit-other" placeholder="ระบุหน่วยต้นสังกัด" style="margin-top:var(--space-2)" hidden>
+            <span class="hint" id="unitHint">ระบุหน่วยต้นสังกัดของผู้ป่วย</span></div>
+          <div class="field c4"><label for="f-right">สิทธิการรักษา</label>
+            <select id="f-right"><option value="">— เลือกสิทธิการรักษา —</option><option>บัตรทอง (สิทธิหลักประกันสุขภาพแห่งชาติ)</option><option>ประกันสังคม</option><option selected>ข้าราชการ/รัฐวิสาหกิจ</option><option>ชำระเงินเอง</option><option>ประกันเอกชน</option><option>อื่นๆ</option></select></div>
+          <div class="field c4"><label for="f-alg">ประวัติแพ้ยา <span class="req">*</span></label>
+            <select id="f-alg"><option value="none" selected>ไม่มีประวัติแพ้ยา</option><option value="yes">แพ้ยา</option><option value="unknown">ไม่ทราบประวัติแพ้ยา</option></select>
+            <span class="hint">ต้องเลือกทุกครั้ง — ถ้าไม่ทราบให้เลือก "ไม่ทราบประวัติแพ้ยา"</span></div>
+          <div class="field c8 hide" id="algField"><label for="f-alg-d">ชื่อยาและอาการที่แพ้ <span class="req">*</span></label>
+            <input type="text" id="f-alg-d" maxlength="255" placeholder="ระบุชื่อยา และอาการที่แพ้ เช่น Penicillin — ผื่นขึ้น"></div>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="fg-h">ที่อยู่และเขตรับผิดชอบ</div>
+        <div class="g12">
+          <div class="field c12"><label for="f-house">ที่อยู่</label><input type="text" id="f-house" value="99/9 หมู่ 9" placeholder="เช่น 12/3 หมู่ 1 ถ.สายตัวอย่าง">
+            <span class="hint">ระบุหมู่ให้ชัด เช่น "หมู่ 1" หรือ "ม.1" — ระบบใช้ตรวจว่าอยู่ในเขตรับผิดชอบหรือไม่</span></div>
+          <div class="field c4"><label for="f-sub">ตำบล/แขวง <span class="req">*</span></label><input type="text" id="f-sub" list="tambons" placeholder="พิมพ์หรือเลือกตำบล"><datalist id="tambons"></datalist></div>
+          <div class="field c4"><label for="f-amp">อำเภอ/เขต</label><input type="text" id="f-amp"></div>
+          <div class="field c4"><label for="f-prov">จังหวัด</label><input type="text" id="f-prov"></div>
+          <div class="c12">
+            <div class="zone-box" id="zoneBox" aria-live="polite" style="margin-top:0"></div>
+            <div class="hide" id="zoneManual" style="margin-top:var(--space-3)">
+              <span class="label" id="lbZm" style="font-size:13.5px;font-weight:700;display:block;margin-bottom:var(--space-2)">เลือกเขตเอง <span class="req">*</span></span>
+              <div class="choice-row" role="radiogroup" aria-labelledby="lbZm">
+                <label class="choice-opt box"><input type="radio" name="zm" value="in_area"> ในเขต</label>
+                <label class="choice-opt box"><input type="radio" name="zm" value="out_area"> นอกเขต</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <div class="fg-h">ญาติ/ผู้ติดต่อ</div>
+        <div class="g12">
+          <div class="field c4"><label for="f-cg">ชื่อญาติ/ผู้ติดต่อ</label><input type="text" id="f-cg" value="นางตัวอย่าง ตัวอย่างหนึ่ง"></div>
+          <div class="field c4"><label for="f-rel">ความสัมพันธ์กับผู้ป่วย</label>
+            <select id="f-rel"><option value="">— เลือกความสัมพันธ์ —</option><option>บุตร/ธิดา</option><option selected>คู่สมรส</option><option>บิดา/มารดา</option><option>พี่/น้อง</option><option>ญาติ</option><option>ผู้ดูแลจ้าง/ไม่ใช่ญาติ</option><option>อื่นๆ</option></select></div>
+          <div class="field c4"><label for="f-tel">เบอร์โทรศัพท์ที่ติดต่อได้ <span class="req">*</span></label><input type="tel" id="f-tel" value="081-000-0001"><span class="hint">เบอร์ของญาติหรือผู้ป่วย — ใช้แสดงในรายการติดตาม</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) อาการและการรักษา -->
+    <section class="card q-card" aria-labelledby="fc-t">
+      <div class="card-head"><div><div class="h2" id="fc-t"><span class="qn sq">3</span>อาการและการรักษา</div><div class="sub">อาการสำคัญ การวินิจฉัย สถานะการรักษาเดิม และเหตุผลการส่งต่อ</div></div></div>
+      <div class="fgroup">
+        <div class="fg-h">อาการและการวินิจฉัย</div>
+        <div class="g12">
+          <div class="field c12"><label for="f-cc">อาการสำคัญ (CC) <span class="req">*</span></label><input type="text" id="f-cc" value="เจ็บแน่นหน้าอก 2 ชม. ก่อนมา รพ."></div>
+          <div class="field c6"><label for="f-dx">การวินิจฉัยโรค (Dx) <span class="req">*</span></label><input type="text" id="f-dx" value="Acute STEMI (Inferior)" placeholder="เช่น Acute STEMI, Acute ischemic stroke"></div>
+          <div class="field c6"><label for="f-ud">โรคประจำตัว (U/D)</label><input type="text" id="f-ud" value="HT, DLP" placeholder="เว้นว่างได้หากไม่มี">
+            <div class="tag-row"><button type="button" class="btn btn-secondary btn-sm ud-tag" data-tag="เบาหวาน (DM)">เบาหวาน (DM)</button><button type="button" class="btn btn-secondary btn-sm ud-tag" data-tag="ความดันโลหิตสูง (HT)">ความดันโลหิตสูง (HT)</button><button type="button" class="btn btn-secondary btn-sm ud-tag" data-tag="ไขมันในเลือดสูง (DLP)">ไขมันในเลือดสูง (DLP)</button><button type="button" class="btn btn-secondary btn-sm ud-tag" data-tag="โรคหัวใจ">โรคหัวใจ</button></div></div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <div class="fg-h">สถานะการรักษาเดิมและเหตุผลการส่งต่อ <span class="sec-tag">เฉพาะ Refer out</span></div>
+        <div class="g12">
+          <div class="field c6"><label for="f-oh">รักษาที่ รพ. ใด</label>
+            <input type="text" id="f-oh" value="รพ.สต.บ้านตัวอย่าง"></div>
+          <div class="field c6"><span class="label" id="lbTx">ลักษณะการรักษา</span>
+            <div class="seg-row" role="radiogroup" aria-labelledby="lbTx">
+              <label class="choice-opt box"><input type="radio" name="tx" value="0" checked> รักษาสม่ำเสมอ</label>
+              <label class="choice-opt box"><input type="radio" name="tx" value="1"> ขาดยา</label>
+              <label class="choice-opt box"><input type="radio" name="tx" value="2"> Loss F/U</label>
+            </div></div>
+          <div class="field c12"><label for="f-why">เหตุผลการส่งต่อ <span class="req">*</span></label>
+            <textarea id="f-why">ต้องการ Primary PCI — เกินศักยภาพ รพ. (ไม่มีห้อง Cath Lab)</textarea></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4) กำหนดติดตามครั้งที่ 1 -->
+    <section class="card q-card" aria-labelledby="fd-t">
+      <div class="card-head"><div><div class="h2" id="fd-t"><span class="qn sq">4</span>กำหนดติดตามครั้งที่ 1 <span class="sec-tag">เฉพาะ Refer out</span></div><div class="sub">ระบบตั้งให้อัตโนมัติ แก้ไขได้ตามความเหมาะสม</div></div></div>
+      <div class="g12">
+        <div class="c12"><div class="banner">
+          <div class="banner-text"><div class="h3">ระบบจะตั้งกำหนดติดตามครั้งที่ 1 ภายใน 48 ชม. หลัง Refer</div><p>แจ้งเตือนในหน้ารายการเมื่อเกินกำหนด — พยาบาล ER ติดต่อ รพ.ปลายทางและบันทึกผลการติดตามด้วยตนเอง</p></div>
+        </div></div>
+        <div class="field c4"><label for="f-due">วัน-เวลากำหนดติดตามครั้งที่ 1 (แก้ไขได้)</label><input type="datetime-local" id="f-due"><span class="hint" id="dueHint">ค่าเริ่มต้น = เวลา Refer + 48 ชม.</span></div>
+        <div class="field c4 end"><button type="button" class="btn btn-secondary" id="resetDue">ตั้งกลับเป็น Refer + 48 ชม.</button></div>
+        <div class="c12 hide" id="milNote"><div class="note info" style="margin:0"><b>ผู้ป่วยกำลังพล — มีติดตามครั้งที่ 2 ด้วย</b> หลังบันทึกผลติดตามครั้งที่ 1 พยาบาลเลือกวัน-เวลานัดติดตามครั้งที่ 2 เอง (ยังไม่มีเกณฑ์กำหนด ระบบไม่คำนวณกำหนดและไม่แจ้งเกินกำหนดให้) ผู้ป่วยสถานะอื่นติดตามครั้งเดียว</div></div>
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-lg">บันทึก Refer และตั้งกำหนดติดตาม</button>
+      <button type="button" class="btn btn-secondary btn-lg" data-go="list">ยกเลิก</button>
+    </div>
+  </form>
+</section>
+
+<!-- ============ 3) CALL ============ -->
+<section class="view" id="v-call" aria-label="บันทึกผลการติดตาม">
+  <div class="page-head">
+    <div class="crumb"><a href="#list">ติดตาม Refer out</a> / บันทึกผลการติดตาม</div>
+    <h1 class="h1">บันทึกผลการติดตาม</h1>
+  </div>
+  <div class="card strip" id="callStrip"></div>
+
+  <div class="card">
+    <div class="card-head"><div class="h2">ประวัติการติดตาม</div></div>
+    <div class="calls" id="callCalls"></div>
+  </div>
+
+  <div id="callOffer"></div>
+
+  <form class="call-steps" id="callForm" autocomplete="off">
+    <div class="note info" id="roundNote" style="margin:0"></div>
+    <section class="card q-card" aria-labelledby="qa-t">
+      <div class="card-head"><div><div class="h2" id="qa-t"><span class="qn sq">A</span>ผู้ติดตามและผู้ให้ข้อมูล</div><div class="sub">ระบุผู้ที่ติดตามและผู้ให้ข้อมูลจาก รพ.ปลายทาง</div></div></div>
+      <div class="q-grid">
+        <div class="field"><label for="c-by">ผู้ติดตาม (ผู้โทร) <span class="req">*</span></label><select id="c-by"></select>
+          <span class="hint">ค่าเริ่มต้นคือผู้ใช้ที่เข้าสู่ระบบ — เลือกบุคลากรอื่นในทีม ER ได้</span></div>
+        <div class="field"><label for="c-at">วัน-เวลาที่ติดตาม <span class="req">*</span></label><input type="datetime-local" id="c-at"></div>
+        <div class="field"><label for="c-tel">ช่องทางติดต่อ รพ.ปลายทาง (เบอร์โทร)</label><input type="tel" id="c-tel" placeholder="0xx-xxx-xxxx"></div>
+        <div class="field"><label for="c-who">ชื่อ-ตำแหน่งผู้ให้ข้อมูล</label><input type="text" id="c-who" placeholder="เช่น พว.ตัวอย่าง ห้องฉุกเฉิน"></div>
+      </div>
+    </section>
+
+    <section class="card q-card" aria-labelledby="qb-t">
+      <div class="card-head"><div><div class="h2" id="qb-t"><span class="qn sq">B</span>ผลการติดตาม</div><div class="sub">กรอกตามข้อมูลที่ได้จาก รพ.ปลายทาง — ช่องที่ยังไม่ทราบเว้นว่างไว้ได้</div></div></div>
+      <div class="q-grid">
+        <div class="q-item">
+          <div class="q-title"><span class="qn">1</span>การวินิจฉัยหลังส่งต่อ</div>
+          <div class="field"><label for="c-dx">Dx ที่ รพ.ปลายทางวินิจฉัย</label><input type="text" id="c-dx" placeholder="ถ้ายังไม่ทราบ เว้นว่างไว้ได้"></div>
+        </div>
+        <div class="q-item">
+          <div class="q-title"><span class="qn">2</span>ความปลอดภัยระหว่างส่งต่อ</div>
+          <div class="choice-row" role="radiogroup" aria-label="ความปลอดภัยระหว่างส่งต่อ">
+            <label class="choice-opt box"><input type="radio" name="safe" value="ok" checked> ปลอดภัยดี</label>
+            <label class="choice-opt box"><input type="radio" name="safe" value="bad"> มีเหตุการณ์ผิดปกติ</label>
+          </div>
+          <div id="safeBox" class="field hide" style="margin-top:14px"><label for="c-safe">รายละเอียดเหตุการณ์ผิดปกติ <span class="req">*</span></label><textarea id="c-safe" placeholder="เช่น ความดันตก/หยุดหายใจระหว่างนำส่ง และการแก้ไข"></textarea></div>
+        </div>
+        <div class="q-item full sep">
+          <div class="q-title"><span class="qn">3</span>การรักษาที่ได้รับ</div>
+          <div class="field"><label for="c-tx">การรักษา/หัตถการที่ รพ.ปลายทางให้</label><textarea id="c-tx" placeholder="เช่น ทำ Primary PCI, ให้ยาละลายลิ่มเลือด, ผ่าตัด"></textarea></div>
+        </div>
+        <div class="q-item full sep" id="q4">
+          <div class="q-title"><span class="qn">4</span>สถานะผู้ป่วยปัจจุบัน <span class="req">*</span></div>
+          <div class="status-cards" role="radiogroup" aria-label="สถานะผู้ป่วยปัจจุบัน">
+            <label class="radio-card"><input type="radio" name="pst" value="admit"><div class="rc-title">Admit</div><div class="rc-desc">รับไว้รักษาในโรงพยาบาล</div></label>
+            <label class="radio-card"><input type="radio" name="pst" value="dc"><div class="rc-title">จำหน่าย</div><div class="rc-desc">กลับบ้าน / ส่งกลับ รพ.ต้นทาง</div></label>
+            <label class="radio-card danger"><input type="radio" name="pst" value="dead"><div class="rc-title">เสียชีวิต</div><div class="rc-desc">เสียชีวิตหลังส่งต่อ</div></label>
+            <label class="radio-card"><input type="radio" name="pst" value="unk"><div class="rc-title">ยังไม่ทราบ</div><div class="rc-desc">รพ.ปลายทางยังให้ข้อมูลไม่ได้</div></label>
+          </div>
+          <div id="pstAdmit" class="sub-panel hide">
+            <div class="grid-2">
+              <div class="field"><label for="c-ward">หอผู้ป่วย</label><input type="text" id="c-ward" placeholder="เช่น CCU, ICU อายุรกรรม, ศัลยกรรมชาย"></div>
+              <div class="field"><span class="label">การติดตามต่อ</span><label class="choice-opt box" style="font-weight:600"><input type="checkbox" id="c-recall"> ติดตามซ้ำภายหลัง (จนกว่าจะจำหน่าย)</label></div>
+            </div>
+            <span class="hint" style="margin-top:8px" id="admitHint">ถ้าไม่เลือก "ติดตามซ้ำภายหลัง" ระบบจะปิดการติดตามเมื่อบันทึก</span>
+            <div class="grid-2 hide" id="recallDue" style="margin-top:var(--space-3)"><div class="field"><label for="c-recalldt">กำหนดติดตามซ้ำ</label><input type="datetime-local" id="c-recalldt"></div></div>
+          </div>
+          <div id="pstDc" class="note ok hide"><b>จำหน่าย — ปิดการติดตามอัตโนมัติ</b> เมื่อบันทึก เคสนี้จะเปลี่ยนเป็น "ติดตามครบถ้วน" และไม่มีการแจ้งเตือนติดตามอีก</div>
+          <div id="pstDead" class="note risk hide"><b>เสียชีวิต — ปิดการติดตามอัตโนมัติ</b> เมื่อบันทึก เคสนี้จะเปลี่ยนเป็น "ติดตามครบถ้วน" (เสียชีวิต) และไม่มีการแจ้งเตือนติดตามอีก</div>
+          <div id="pstUnk" class="note warn hide"><b>ยังไม่ทราบ</b> — ยังปิดการติดตามไม่ได้ กรุณากด "ติดต่อ รพ.ปลายทางไม่ได้ — นัดติดต่อซ้ำ" เพื่อเลือกวัน-เวลาติดต่อใหม่ (ไม่นับเป็นติดตามครั้งที่ 2)</div>
+          <div id="mil2Box" class="sub-panel hide">
+            <div class="q-title" style="font-size:15px;margin-bottom:var(--space-2)"><span class="mil-tag">กำลังพล</span> นัดติดตามครั้งที่ 2</div>
+            <div class="grid-2"><div class="field"><label for="m2-dt">วัน-เวลานัดติดตามครั้งที่ 2</label><input type="datetime-local" id="m2-dt"><span class="hint">ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวันเอง · เว้นว่างไว้เพื่อนัดภายหลังได้</span></div></div>
+          </div>
+        </div>
+        <div class="q-item full sep">
+          <div class="q-title"><span class="qn">5</span>ปัญหาในการ Refer / Feedback</div>
+          <div class="choice-row" role="radiogroup" aria-label="ปัญหาในการ Refer">
+            <label class="choice-opt box"><input type="radio" name="prob" value="no" checked> ไม่มีปัญหา</label>
+            <label class="choice-opt box"><input type="radio" name="prob" value="yes"> มีปัญหา</label>
+          </div>
+          <div id="probBox" class="field hide" style="margin-top:14px"><label for="c-prob">รายละเอียดปัญหา/ข้อเสนอแนะ <span class="req">*</span></label><textarea id="c-prob" placeholder="เช่น ประสานเตียงล่าช้า, ข้อมูลส่งต่อไม่ครบ, รถ Refer มาช้า"></textarea></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="resched" class="sched hide" style="margin:0">
+      <div class="h3" id="reschedT">นัดติดต่อซ้ำ</div>
+      <div class="note info" style="margin:0 0 var(--space-3)">ใช้ได้กับผู้ป่วยทุกสถานะ — การติดต่อไม่ได้ไม่นับเป็นติดตามครั้งที่ 2</div>
+      <div class="grid-3">
+        <div class="field"><label for="r-dt">เลือกวัน-เวลาติดต่อซ้ำ <span class="req">*</span></label><input type="datetime-local" id="r-dt"></div>
+        <div class="field"><label for="r-why">เหตุผล</label><select id="r-why"><option>ติดต่อไม่ได้ / ไม่มีผู้รับสาย</option><option>ผู้รับสายไม่ใช่ผู้ที่ให้ข้อมูลได้</option><option>รพ.ปลายทางขอให้ติดต่อกลับภายหลัง</option><option>ยังไม่ทราบผล</option></select></div>
+        <div class="field btn-row" style="align-self:end;margin:0"><button type="button" class="btn btn-primary" id="reschedOk">ยืนยันนัดติดต่อซ้ำ</button><button type="button" class="btn btn-secondary" id="reschedNo">ยกเลิก</button></div>
+      </div>
+    </div>
+
+    <div class="card"><div class="action-bar">
+      <button type="submit" class="btn btn-primary btn-lg">บันทึกผลการติดตาม</button>
+      <button type="button" class="btn btn-secondary btn-lg" id="btnNoAnswer">ติดต่อ รพ.ปลายทางไม่ได้ — นัดติดต่อซ้ำ</button>
+      <button type="button" class="btn btn-secondary" data-go="list">กลับรายการ</button>
+    </div></div>
+  </form>
+</section>
+
+<!-- ============ 4) TIMELINE ============ -->
+<section class="view" id="v-tl" aria-label="ไทม์ไลน์เคส">
+  <div class="page-head">
+    <div class="crumb"><a href="#list">ติดตาม Refer out</a> / ไทม์ไลน์เคส</div>
+    <h1 class="h1">ไทม์ไลน์เคส</h1>
+  </div>
+  <div class="card strip" id="tlStrip"></div>
+  <div class="btn-row" style="margin-top:0"><button class="btn btn-primary hide" id="tlCall" data-go="call">บันทึกผลการติดตาม</button><span class="hv-line" id="tlHv"></span><button class="btn btn-secondary" data-go="list">กลับรายการ</button></div>
+  <div class="card">
+    <div class="card-head"><div class="h2">ลำดับเหตุการณ์</div></div>
+    <div class="timeline" id="tlList"></div>
+  </div>
+</section>
+
+<!-- ============ 403 ============ -->
+<section class="view" id="v-403" aria-label="ไม่มีสิทธิ์เข้าถึง">
+  <div class="card err403" role="alert">
+    <div class="code">403</div>
+    <h1 class="h1">ไม่มีสิทธิ์เข้าถึง</h1>
+    <p style="max-width:520px;margin:0;color:var(--color-neutral-700)" id="err403Txt"></p>
+    <div class="btn-row"><button class="btn btn-secondary" data-stub>กลับหน้าแดชบอร์ด</button></div>
+    <p class="caption">เฉพาะ prototype: สลับเป็น "พยาบาล ER" หรือ "แอดมิน" ที่กล่องสีเหลืองมุมบนขวาเพื่อกลับเข้าหน้านี้</p>
+  </div>
+</section>
+
+  </div>
+  <div class="demo-note"><b>ตัวอย่างออกแบบ v8</b> — โมดูลติดตามผู้ป่วย Refer out ของห้องฉุกเฉิน · เวลาปัจจุบันในตัวอย่าง 21 ธ.ค. 2569 14:30</div>
+</div>
+</div>
+<div class="modal hide" id="hvModal" role="dialog" aria-modal="true" aria-labelledby="hvTitle">
+  <div class="modal-back" id="hvBack"></div>
+  <div class="modal-box">
+    <h2 class="h2" id="hvTitle">ยืนยันการส่งต่อเยี่ยมบ้าน</h2>
+    <div id="hvBody"></div>
+    <div class="note info"><b>เคสจะเข้าสู่สถานะรอตรวจสอบของทีมเยี่ยมบ้าน</b> — พยาบาลทีมเยี่ยมบ้านเป็นผู้ยืนยันแผนดูแล ยังไม่มีการนัดเยี่ยมจนกว่าทีมเยี่ยมบ้านจะยืนยัน</div>
+    <div class="btn-row" style="margin-top:var(--space-4)"><button type="button" class="btn btn-hv btn-lg" id="hvOk">ยืนยันส่งต่อ</button><button type="button" class="btn btn-secondary btn-lg" id="hvNo">ยกเลิก</button></div>
+  </div>
+</div>
+<div class="modal hide" id="prModal" role="dialog" aria-modal="true" aria-labelledby="prTitle">
+  <div class="modal-back" id="prBack"></div>
+  <div class="modal-box pm-box">
+    <div class="pm-bar">
+      <div><h2 class="h2" id="prTitle">ตัวอย่างก่อนพิมพ์ — ใบสรุปติดตามผู้ป่วย Refer out</h2><div class="caption" id="prSub"></div></div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" id="prPrint">พิมพ์</button><button type="button" class="btn btn-secondary" id="prClose">ปิด</button></div>
+    </div>
+    <div class="pm-scroll"><div class="sheet" id="sheet"></div></div>
+  </div>
+</div>
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- เวลาอ้างอิง (สมมติ) ---------- */
+const NOW = new Date(2026,11,21,14,30);
+const H = 3600000;
+const MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const at = h => new Date(NOW.getTime()+h*H);
+const p2 = n => String(n).padStart(2,'0');
+const fmt = d => `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()+543} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const fmtS = d => `${d.getDate()} ${MON[d.getMonth()]} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const toLocal = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const dur = h => { h=Math.abs(h); const t=Math.round(h*10)/10; if(t>=24){const d=Math.floor(t/24),r=Math.round(t-d*24);return r?`${d} วัน ${r} ชม.`:`${d} วัน`;} return `${Number.isInteger(t)?t:t.toFixed(1)} ชม.`; };
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const initials = n => { const core=n.replace(/^(นางสาว|น\.ส\.|นาง|นาย|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|พระ)\s*/u,'').trim(); return (core||n).slice(0,2); };
+const PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>';
+const WARN = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>';
+const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+/* ---------- ข้อมูลสมมติ ---------- */
+let cases = [
+ {id:1,name:'นายสมชาย ใจดี',age:67,hn:'6900123',hosp:'รพ.มหาราชนครราชสีมา',dx:'Acute STEMI (Inferior)',shift:'ดึก',referH:62,dueH:-14,st:'overdue',reason:'ต้องการ Primary PCI — ไม่มี Cath Lab',calls:[],tel:'081-000-0101'},
+ {id:2,name:'นางสาวมาลี รุ่งเรือง',age:34,hn:'6900456',hosp:'รพ.สระบุรี',dx:'Acute appendicitis with peritonitis',shift:'บ่าย',referH:54,dueH:-6,st:'overdue',reason:'ต้องการศัลยแพทย์ผ่าตัดฉุกเฉิน',calls:[],tel:'081-000-0102'},
+ {id:3,name:'ด.ช.ธนกฤต สุขสม',age:7,hn:'6900788',hosp:'รพ.ปากช่องนานา',dx:'Head injury (GCS 13)',shift:'เช้า',referH:49.5,dueH:-1.5,st:'overdue',reason:'ต้องการ CT Brain และประเมินศัลยกรรมประสาท',calls:[],tel:'081-000-0103'},
+ {id:4,name:'นางบุญเรือง แก้วมณี',age:72,hn:'6800911',hosp:'รพ.มหาราชนครราชสีมา',dx:'Acute ischemic stroke',shift:'เช้า',referH:44,dueH:4,st:'today',reason:'อยู่ใน window ให้ rt-PA ได้ — ส่งต่อ Stroke Unit',calls:[],tel:'081-000-0104'},
+ {id:5,name:'นายวิชัย พึ่งพา',age:55,hn:'6901002',hosp:'รพ.ขอนแก่น',dx:'Open fracture femur',shift:'บ่าย',referH:39,dueH:9,st:'today',reason:'ต้องการศัลยกรรมกระดูกและข้อ',calls:[],tel:'081-000-0105'},
+ {id:6,name:'นางสมหวัง ทองดี',age:61,hn:'6900377',hosp:'รพ.สระบุรี',dx:'DKA with AKI',shift:'ดึก',referH:32,dueH:2,st:'retry',reason:'ต้องการ ICU',calls:[{n:1,h:-8,res:'fail',note:'ไม่มีผู้รับสาย (โทร 2 ครั้ง)'}],tel:'081-000-0106'},
+ {id:7,name:'นายประยูร มั่นคง',age:48,hn:'6900650',hosp:'รพ.พุทธชินราช พิษณุโลก',dx:'Acute pancreatitis (severe)',shift:'บ่าย',referH:34,dueH:5,st:'retry',reason:'ต้องการ ICU/ศัลยกรรมตับอ่อน',calls:[{n:1,h:-9,res:'fail',note:'หอผู้ป่วยแจ้งให้โทรกลับ ผู้รับผิดชอบไม่อยู่'}],tel:'081-000-0107'},
+ {id:8,name:'นายอนันต์ ชัยชนะ',age:80,hn:'6900990',hosp:'รพ.มหาราชนครราชสีมา',dx:'Severe pneumonia, resp. failure',shift:'เช้า',referH:50,dueH:20,st:'recall',reason:'ต้องการเครื่องช่วยหายใจ',calls:[{n:1,h:-26,res:'ok',admit:true,ward:'ICU อายุรกรรม',dx:'Severe CAP with ARDS',tx:'Intubation, on ventilator',who:'พว.ตัวอย่าง หอผู้ป่วย ICU',tel:'044-000-001',recall:true}],tel:'081-000-0108'},
+ {id:9,name:'นางสาวพิมพ์ใจ ศรีสุข',age:29,hn:'6900233',hosp:'รพ.ขอนแก่น',dx:'Severe preeclampsia',shift:'ดึก',referH:70,dueH:-22,st:'done',doneKind:'จำหน่าย',reason:'ต้องการ NICU และสูติแพทย์ที่ดูแลครรภ์เสี่ยงสูง',tel:'081-000-0109',
+   calls:[{n:1,h:-46,res:'fail',note:'ติดต่อไม่ได้ — ห้องคลอดแจ้งผู้ดูแลติดทำหัตถการ'},{n:1,h:-40,res:'ok',admit:false,ward:'',dx:'Severe preeclampsia, C/S แล้ว',tx:'MgSO4, ผ่าตัดคลอด (C/S) ทารกเข้า NICU',who:'พว.ตัวอย่าง ห้องคลอด รพ.ขอนแก่น',tel:'043-000-002',safe:'ปลอดภัยดี',prob:'ไม่มีปัญหา',status:'จำหน่าย'},
+              {n:2,h:-10,res:'ok',admit:false,ward:'',dx:'Severe preeclampsia, post C/S — อาการคงที่',tx:'ติดตามความดันโลหิตและแผลผ่าตัด ทารกออกจาก NICU แล้ว',who:'พว.ตัวอย่าง หอผู้ป่วยสูติกรรม รพ.ขอนแก่น',tel:'043-000-002',safe:'ปลอดภัยดี',prob:'ไม่มีปัญหา',status:'จำหน่าย'}]},
+ {id:10,name:'นายสุรเดช เก่งกาจ',age:63,hn:'6800541',hosp:'รพ.สระบุรี',dx:'Ruptured AAA',shift:'บ่าย',referH:60,dueH:-12,st:'done',doneKind:'เสียชีวิต',reason:'ต้องการศัลยแพทย์หลอดเลือดฉุกเฉิน',tel:'081-000-0110',
+   calls:[{n:1,h:-34,res:'ok',admit:false,ward:'',dx:'Ruptured AAA',tx:'ผ่าตัดฉุกเฉิน',who:'พว.ตัวอย่าง ห้องผ่าตัด',tel:'036-000-003',safe:'มีเหตุการณ์ผิดปกติ — ความดันตกระหว่างนำส่ง แก้ไขด้วย fluid/vasopressor',prob:'มีปัญหา — รถ Refer ล่าช้า 40 นาที',status:'เสียชีวิต'}]},
+ {id:11,name:'นายประสิทธิ์ วงศ์สว่าง',age:59,hn:'6900812',hosp:'รพ.มหาราชนครราชสีมา',dx:'Acute STEMI (Anterior)',shift:'เช้า',referH:96,dueH:-48,st:'mil2',due2H:null,reason:'ต้องการ Primary PCI — ไม่มี Cath Lab',tel:'081-000-0111',
+   calls:[{n:1,h:-72,res:'ok',admit:false,ward:'',dx:'Acute anterior STEMI s/p Primary PCI (LAD)',tx:'Primary PCI ใส่ stent 1 ตำแหน่ง ติดตาม CCU 2 วัน',who:'พว.ตัวอย่าง CCU รพ.มหาราช',tel:'044-000-011',safe:'ปลอดภัยดี',prob:'ไม่มีปัญหา',status:'จำหน่าย'}]},
+ {id:12,name:'นางละมูล เพ็งพิมพ์',age:70,hn:'6800388',hosp:'รพ.ขอนแก่น',dx:'Acute ischemic stroke',shift:'บ่าย',referH:150,dueH:-102,st:'done',doneKind:'จำหน่าย',reason:'ต้องการ Stroke Unit และ rt-PA',tel:'081-000-0112',fwdAt:at(-5),fwdBy:'พว.ศิริพร ใจดี',
+   calls:[{n:1,h:-126,res:'ok',admit:false,ward:'',dx:'Acute ischemic stroke (Rt MCA) — แขนขาซ้ายอ่อนแรงเล็กน้อย',tx:'ให้ rt-PA ภายใน window, ทำกายภาพบำบัดเบื้องต้น',who:'พว.ตัวอย่าง Stroke Unit รพ.ขอนแก่น',tel:'043-000-012',safe:'ปลอดภัยดี',prob:'ไม่มีปัญหา',status:'จำหน่าย'}]},
+ {id:13,name:'นายเฉลิม ปานทอง',age:52,hn:'6900701',hosp:'รพ.สระบุรี',dx:'Open fracture tibia',shift:'ดึก',referH:110,dueH:-62,st:'done',doneKind:'จำหน่าย',reason:'ต้องการศัลยกรรมกระดูกและข้อ',tel:'081-000-0113',
+   calls:[{n:1,h:-88,res:'ok',admit:false,ward:'',dx:'Open fracture tibia (Gustilo II)',tx:'ผ่าตัดล้างแผลและ ORIF',who:'พว.ตัวอย่าง หอผู้ป่วยศัลยกรรมกระดูก',tel:'036-000-013',safe:'ปลอดภัยดี',prob:'ไม่มีปัญหา',status:'จำหน่าย'}]},
+ {id:14,name:'นายธวัช เรืองศรี',age:66,hn:'6901188',hosp:'รพ.ขอนแก่น',dx:'Acute ischemic stroke (Lt MCA)',shift:'บ่าย',referH:18,dueH:30,st:'wait1',reason:'อยู่ใน window ให้ rt-PA ได้ — ส่งต่อ Stroke Unit',calls:[],tel:'081-000-0114'}
+];
+/* แพทย์เวร Consult — Intern 1 คน + Staff 1 คนขึ้นไป (ชื่อสมมติ) */
+const DOCS={
+ 1:[['Staff','นพ.อนุชา วงศ์ทอง'],['Staff','พญ.กัญญา ศรีสมบูรณ์'],['Intern','นพ.ปกรณ์ แสงทอง']],
+ 2:[['Staff','นพ.ธีรพงษ์ ชัยมงคล'],['Intern','พญ.ณัฐธิดา เพชรดี']],
+ 3:[['Staff','พญ.วรรณา สุขใจ'],['Staff','นพ.สมภพ รักษ์ไทย'],['Intern','นพ.ภูมิพัฒน์ ทองคำ']],
+ 4:[['Staff','นพ.อนุชา วงศ์ทอง'],['Intern','พญ.ปาริชาติ ใจเย็น']],
+ 5:[['Staff','นพ.ชัยวัฒน์ พงษ์เพชร'],['Intern','นพ.กิตติ มีสุข']],
+ 6:[['Staff','พญ.กัญญา ศรีสมบูรณ์'],['Staff','นพ.ธีรพงษ์ ชัยมงคล'],['Intern','พญ.ศศิธร อินทร์แก้ว']],
+ 7:[['Staff','นพ.สมภพ รักษ์ไทย'],['Intern','นพ.ปกรณ์ แสงทอง']],
+ 8:[['Staff','พญ.วรรณา สุขใจ'],['Intern','พญ.ณัฐธิดา เพชรดี']],
+ 9:[['Staff','พญ.กัญญา ศรีสมบูรณ์'],['Staff','พญ.วรรณา สุขใจ'],['Intern','นพ.ภูมิพัฒน์ ทองคำ']],
+ 10:[['Staff','นพ.ชัยวัฒน์ พงษ์เพชร'],['Intern','นพ.กิตติ มีสุข']],
+ 11:[['Staff','นพ.อนุชา วงศ์ทอง'],['Intern','พญ.ปาริชาติ ใจเย็น']],
+ 12:[['Staff','นพ.ธีรพงษ์ ชัยมงคล'],['Staff','นพ.สมภพ รักษ์ไทย'],['Intern','พญ.ศศิธร อินทร์แก้ว']],
+ 13:[['Staff','นพ.ชัยวัฒน์ พงษ์เพชร'],['Staff','พญ.วรรณา สุขใจ'],['Intern','นพ.ปกรณ์ แสงทอง']],
+ 14:[['Staff','นพ.อนุชา วงศ์ทอง'],['Intern','พญ.ศศิธร อินทร์แก้ว']]
+};
+cases.forEach(c=>{c.docs=(DOCS[c.id]||[]).map(([role,name])=>({role,name}));});
+/* แสดงเป็นบรรทัดเดียว: "Staff: นพ.A, พญ.B · Intern: นพ.C" */
+function docLine(c){
+  const d=(c.docs||[]).filter(x=>x.name);
+  const by=r=>d.filter(x=>x.role===r).map(x=>x.name).join(', ');
+  return [['Staff',by('Staff')],['Intern',by('Intern')]].filter(p=>p[1]).map(p=>p[0]+': '+p[1]).join(' · ');
+}
+/* ---- ฟอร์ม: รายการแพทย์ที่เพิ่ม/ลบแถวได้ ---- */
+let docRows=[{role:'Intern',name:'นพ.ตัวอย่าง หนึ่ง'},{role:'Staff',name:'นพ.ตัวอย่าง ใจดี'}];
+const TRASH=ico('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
+function renderDocs(){
+  const list=document.getElementById('docList');
+  const staffN=docRows.filter(r=>r.role==='Staff').length, internN=docRows.filter(r=>r.role==='Intern').length;
+  list.innerHTML='<div class="doc-head" aria-hidden="true"><span>ตำแหน่ง</span><span>ชื่อแพทย์</span><span></span></div>'+docRows.map((r,i)=>{
+    const lockStaff=r.role==='Staff'&&staffN<=1;
+    return `<div class="doc-row r-${r.role.toLowerCase()}">
+      <select data-i="${i}" aria-label="ตำแหน่งแพทย์ คนที่ ${i+1}">
+        <option value="Staff"${r.role==='Staff'?' selected':''}>Staff (อาจารย์/แพทย์ประจำ)</option>
+        <option value="Intern"${r.role==='Intern'?' selected':''}${r.role!=='Intern'&&internN>=1?' disabled':''}>Intern${r.role!=='Intern'&&internN>=1?' (มีแล้ว 1 คน)':''}</option>
+      </select>
+      <input type="text" data-i="${i}" value="${esc(r.name)}" placeholder="เช่น นพ.สมชาย ใจดี" aria-label="ชื่อแพทย์ คนที่ ${i+1}">
+      <button type="button" class="doc-del" data-i="${i}" aria-label="ลบแพทย์คนที่ ${i+1}"${lockStaff?' disabled title="ต้องมี Staff อย่างน้อย 1 คน"':' title="ลบแถว"'}>${TRASH}</button>
+    </div>`;}).join('');
+  document.getElementById('addDoc').disabled=docRows.length>=8;
+  document.getElementById('docHint').textContent=internN?'มี Intern ครบ 1 คนแล้ว — แถวที่เพิ่มต่อไปเป็น Staff · ต้องมี Staff อย่างน้อย 1 คน':'ยังไม่มี Intern — เปลี่ยนตำแหน่งเป็น Intern ได้ 1 แถว · ต้องมี Staff อย่างน้อย 1 คน';
+}
+document.getElementById('docList').addEventListener('input',e=>{ if(e.target.matches('input[data-i]')) docRows[+e.target.dataset.i].name=e.target.value; });
+document.getElementById('docList').addEventListener('change',e=>{
+  if(!e.target.matches('select[data-i]')) return;
+  const i=+e.target.dataset.i, role=e.target.value;
+  const prev=docRows[i].role;
+  if(role==='Intern'&&docRows.some((r,j)=>j!==i&&r.role==='Intern')) toast('มี Intern ได้ไม่เกิน 1 คน');
+  else{
+    docRows[i].role=role;
+    if(!docRows.some(r=>r.role==='Staff')){docRows[i].role=prev;toast('ต้องมี Staff อย่างน้อย 1 คน');}
+  }
+  renderDocs(); document.querySelector(`#docList select[data-i="${i}"]`).focus();
+});
+document.getElementById('docList').addEventListener('click',e=>{
+  const b=e.target.closest('.doc-del'); if(!b||b.disabled) return;
+  docRows.splice(+b.dataset.i,1); renderDocs(); (document.getElementById('addDoc')).focus();
+});
+document.getElementById('addDoc').addEventListener('click',()=>{
+  docRows.push({role:'Staff',name:''}); renderDocs();
+  const ins=document.querySelectorAll('#docList input[data-i]'); ins[ins.length-1].focus();
+});
+renderDocs();
+/* ตำบลในเขตรับผิดชอบ (สมมติ ตามแนว config/catchment.php → in_area_sub_districts) — ZoneResolver เทียบตำบลกับรายการนี้ */
+const TAMBON = {
+ 'ในเมือง':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'in_area'},'สุรนารี':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'in_area'},
+ 'ไชยมงคล':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'in_area'},'โคกกรวด':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'in_area'},
+ 'หนองจะบก':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'in_area'},
+ 'จอหอ':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'out_area'},'หนองไผ่ล้อม':{amp:'เมืองนครราชสีมา',prov:'นครราชสีมา',zone:'out_area'},
+ 'ปากช่อง':{amp:'ปากช่อง',prov:'นครราชสีมา',zone:'out_area'},'กลางดง':{amp:'ปากช่อง',prov:'นครราชสีมา',zone:'out_area'},
+ 'สีคิ้ว':{amp:'สีคิ้ว',prov:'นครราชสีมา',zone:'out_area'},'ในเมือง (ขอนแก่น)':{amp:'เมืองขอนแก่น',prov:'ขอนแก่น',zone:'out_area'}
+};
+const OTHER_SUB='__other';
+const SEED_SUB={1:'ในเมือง',2:'จอหอ',3:'ปากช่อง',4:'สุรนารี',5:'ในเมือง (ขอนแก่น)',6:'ไชยมงคล',7:'หนองไผ่ล้อม',8:'สีคิ้ว',9:'โคกกรวด',10:'หนองจะบก',11:'สุรนารี',12:'ในเมือง',13:'กลางดง',14:'ในเมือง'};
+/* ประเภทการส่งต่อ + ผู้ติดตาม (สมมติ) */
+const TYPES=[{k:'stroke',t:'Stroke Fast Track',s:'Stroke Fast Track'},{k:'stemi',t:'STEMI',s:'STEMI'},{k:'trauma',t:'อุบัติเหตุ-บาดเจ็บ (Trauma)',s:'อุบัติเหตุ-บาดเจ็บ'},{k:'other',t:'อื่นๆ',s:'อื่นๆ'}];
+const TYPE_COL={stroke:'var(--t-stroke)',stemi:'var(--t-stemi)',trauma:'var(--t-trauma)',other:'var(--t-other)'};
+const typeOf = k => TYPES.find(t=>t.k===k)||TYPES[3];
+const typeChip = c => `<span class="chip chip-t-${typeOf(c.type).k}">${esc(typeOf(c.type).s)}</span>`;
+const SEED_TYPE={1:'stemi',2:'other',3:'trauma',4:'stroke',5:'trauma',6:'other',7:'other',8:'other',9:'other',10:'other',11:'stemi',12:'stroke',13:'trauma',14:'stroke'};
+const TEAM=['พว.ศิริพร ใจดี','พว.วรรณา สุขใจ','พว.ปิยะนุช แสงทอง','พว.รัตนา มั่นเจริญ'];
+/* ข้อมูลผู้ป่วยเพิ่มเติม (สมมติ) — pstat: civilian|military|military_family|retired|retired_family; alg: none|yes|unknown; tx: 0 สม่ำเสมอ/1 ขาดยา/2 Loss F/U/-1 ไม่ระบุ */
+const RT_GOLD='บัตรทอง (สิทธิหลักประกันสุขภาพแห่งชาติ)', RT_GOV='ข้าราชการ/รัฐวิสาหกิจ', RT_SSO='ประกันสังคม';
+const PX={
+ 1:{pstat:'civilian',right:RT_GOLD,cid:'3-1099-00000-01-1',cc:'เจ็บแน่นหน้าอก ร้าวไปกราม 2 ชม. ก่อนมา รพ.',ud:'HT, DLP',cg:'นางสมศรี ใจดี',rel:'คู่สมรส',house:'12/3 หมู่ 1',oh:'รพ.สต.บ้านตัวอย่าง',tx:0,alg:'none'},
+ 2:{pstat:'civilian',right:RT_SSO,cid:'3-1099-00000-02-2',cc:'ปวดท้องด้านขวาล่าง 1 วัน ไข้สูง',ud:'ไม่มี',cg:'นางสาวนภา รุ่งเรือง',rel:'พี่/น้อง',house:'45 หมู่ 5',oh:'คลินิกเอกชนใกล้บ้าน',tx:0,alg:'yes',algD:'Penicillin — ผื่นขึ้น'},
+ 3:{pstat:'military_family',unit:'ร.4 พัน.1',right:RT_GOV,cid:'1-1099-00000-03-3',cc:'ศีรษะกระแทกพื้นจากการตกจักรยาน ซึมลง อาเจียน',ud:'ไม่มี',cg:'นางจิตรา สุขสม',rel:'บิดา/มารดา',house:'77 หมู่ 7',oh:'-',tx:-1,alg:'none'},
+ 4:{pstat:'retired_family',unit:'มทบ.31',right:RT_GOV,cid:'3-1099-00000-04-4',cc:'แขนขาซ้ายอ่อนแรง พูดไม่ชัด 1.5 ชม.',ud:'HT, AF',cg:'นายบุญมา แก้วมณี',rel:'คู่สมรส',house:'8/1 หมู่ 3',oh:'รพ.สต.บ้านตัวอย่าง',tx:1,alg:'none'},
+ 5:{pstat:'military',unit:'ร.4 พัน.2',right:RT_GOV,cid:'3-1099-00000-05-5',cc:'ปวดขาขวามาก กระดูกโผล่ จากรถล้ม',ud:'ไม่มี',cg:'นางพรทิพย์ พึ่งพา',rel:'คู่สมรส',house:'บ้านพักรับราชการ 5/2',oh:'-',tx:-1,alg:'none'},
+ 6:{pstat:'retired',unit:'ร.4 พัน.2',right:RT_GOV,cid:'3-1099-00000-06-6',cc:'คลื่นไส้อาเจียน หอบเหนื่อย 2 วัน',ud:'DM, HT',cg:'นางสุดา ทองดี',rel:'บุตร/ธิดา',house:'15 หมู่ 2',oh:'รพ.สต.บ้านตัวอย่าง',tx:1,alg:'none'},
+ 7:{pstat:'military',unit:'ป.4 พัน.4',right:RT_GOV,cid:'3-1099-00000-07-7',cc:'ปวดท้องรุนแรงร้าวไปหลัง อาเจียน',ud:'ไม่มี (ดื่มสุราเป็นประจำ)',cg:'นางลำดวน มั่นคง',rel:'คู่สมรส',house:'31 หมู่ 6',oh:'รพ.ค่ายจิรประวัติ',tx:0,alg:'yes',algD:'NSAIDs — หอบเหนื่อย'},
+ 8:{pstat:'retired',unit:'ร.4',right:RT_GOV,cid:'3-1099-00000-08-8',cc:'ไข้ ไอ หอบเหนื่อย 3 วัน',ud:'COPD, HT',cg:'นายอนุรักษ์ ชัยชนะ',rel:'บุตร/ธิดา',house:'102 หมู่ 4',oh:'รพ.ค่ายจิรประวัติ',tx:0,alg:'unknown'},
+ 9:{pstat:'military',unit:'ร้อย.สห.มทบ.31',right:RT_GOV,cid:'3-1099-00000-09-9',cc:'ปวดศีรษะ ตาพร่ามัว ความดันสูง ครรภ์ 34 สัปดาห์',ud:'ครรภ์แรก',cg:'นายภาคิน ศรีสุข',rel:'คู่สมรส',house:'9 หมู่ 8',oh:'ฝากครรภ์ รพ.ค่ายจิรประวัติ',tx:0,alg:'none'},
+ 10:{pstat:'military',unit:'ข.พัน.4 พล.ร.4',right:RT_GOV,cid:'3-1099-00000-10-0',cc:'ปวดท้องรุนแรงเฉียบพลัน ความดันตก',ud:'HT',cg:'นางสุนิสา เก่งกาจ',rel:'คู่สมรส',house:'66 หมู่ 10',oh:'-',tx:-1,alg:'none'},
+ 11:{pstat:'military',unit:'ร.4 พัน.1',right:RT_GOV,cid:'3-1099-00000-11-1',cc:'เจ็บแน่นหน้าอก 1 ชม. เหงื่อออก',ud:'DM, DLP',cg:'นางปราณี วงศ์สว่าง',rel:'คู่สมรส',house:'21 หมู่ 5',oh:'รพ.ค่ายจิรประวัติ',tx:0,alg:'none'},
+ 12:{pstat:'retired_family',unit:'มทบ.31',right:RT_GOV,cid:'3-1099-00000-12-2',cc:'ปากเบี้ยว แขนขาซ้ายอ่อนแรง 2 ชม.',ud:'HT, DM',cg:'นายสำราญ เพ็งพิมพ์',rel:'คู่สมรส',house:'5 หมู่ 1',oh:'รพ.สต.บ้านตัวอย่าง',tx:0,alg:'yes',algD:'Sulfa — ผื่นแดง ตาบวม'},
+ 13:{pstat:'civilian',right:RT_GOLD,cid:'3-1099-00000-13-3',cc:'กระดูกขาโผล่จากอุบัติเหตุมอเตอร์ไซค์',ud:'ไม่มี',cg:'นางรัชนี ปานทอง',rel:'คู่สมรส',house:'88 หมู่ 3',oh:'-',tx:-1,alg:'none'},
+ 14:{pstat:'civilian',right:RT_SSO,cid:'3-1099-00000-14-4',cc:'พูดไม่ชัด มุมปากตก 1 ชม.',ud:'HT',cg:'นางศรีนวล เรืองศรี',rel:'คู่สมรส',house:'14 หมู่ 2',oh:'คลินิกใกล้บ้าน',tx:0,alg:'none'}
+};
+const shiftOf = h => (h>=8&&h<16)?'เช้า':(h>=16?'บ่าย':'ดึก');
+cases.forEach(c=>{ Object.assign(c,PX[c.id]||{}); const vd=at(-c.referH-1.5); c.vt=p2(vd.getHours())+':'+p2(vd.getMinutes()); c.shift=shiftOf(vd.getHours()); });
+cases.forEach(c=>{ c.sub=SEED_SUB[c.id]; const t=TAMBON[c.sub]; c.amp=t.amp; c.prov=t.prov; c.zone=t.zone; c.type=SEED_TYPE[c.id]; c.calls.forEach((x,i)=>{ x.by=TEAM[(c.id+i)%TEAM.length]; }); });
+const subName = s => s.replace(/ \(.*\)$/,'');
+const addrOf = c => `ต.${subName(c.sub)} อ.${c.amp} จ.${c.prov}`;
+const zoneChip = c => c.zone==='in_area'?'<span class="chip chip-inzone">ในเขต</span>':'<span class="chip chip-outzone">นอกเขต</span>';
+
+/* ---------- บทบาท (เครื่องมือของ prototype เท่านั้น) ---------- */
+/* menu = ชุดเมนูตาม components/sidebar.blade.php: ward_staff | home_visit_team | admin  (ER = ward_staff ที่ผูกกับหน่วยห้องฉุกเฉิน) */
+const ROLES = {
+ er:{name:'พว.ศิริพร ใจดี',badge:'พยาบาล ER',ini:'ศ',access:true,menu:'ward_staff',refer:true,extraHide:['บันทึกการเยี่ยมบ้าน']},
+ admin:{name:'คุณสมศักดิ์ มั่นคง',badge:'แอดมิน',ini:'ส',access:true,menu:'admin',refer:true},
+ ward:{name:'พว.อรทัย สายสุข',badge:'พยาบาลหอผู้ป่วย',ini:'อ',access:false,menu:'ward_staff',refer:false},
+ hv:{name:'พว.กนกวรรณ ดีงาม',badge:'ทีมเยี่ยมบ้าน',ini:'ก',access:false,menu:'home_visit_team',refer:false}
+};
+/* เมนูที่แต่ละ role เห็นจริง (อ่านจาก sidebar.blade.php) — ward_staff ไม่เห็น "วิเคราะห์แผนการพยาบาล" และ "ประเมินความพึงพอใจ"; เมนูจัดการระบบเฉพาะ admin */
+const NAV_HIDE = {
+ ward_staff:['วิเคราะห์แผนการพยาบาล','ประเมินความพึงพอใจ','ประเภทเคส','ผู้ใช้งาน'],
+ home_visit_team:['ประเภทเคส','ผู้ใช้งาน'],
+ admin:[]
+};
+function applySidebar(){
+  const r=ROLES[role], hide=NAV_HIDE[r.menu].concat(r.extraHide||[]);
+  document.querySelectorAll('.sidebar .nav-item').forEach(a=>{
+    const t=a.getAttribute('title');
+    const off = a.id==='navMain' ? !r.refer : hide.includes(t);
+    a.classList.toggle('hide',off);
+  });
+  document.querySelectorAll('.sidebar .nav-section').forEach(s=>{
+    s.classList.toggle('hide',!s.querySelector('.nav-item:not(.hide)'));
+  });
+}
+let role='er';
+const canAccess = () => ROLES[role].access;
+const FIRST_H = 48; /* เกณฑ์ติดตามครั้งที่ 1 = Refer + 48 ชม. */
+const ST = {
+ overdue:{t:'เกินกำหนดติดตามครั้งที่ 1',s:'เกินกำหนด',c:'chip-overdue',sev:'sev-red'}, today:{t:'ครบกำหนดติดตามครั้งที่ 1 วันนี้',s:'ครบกำหนดวันนี้',c:'chip-today',sev:'sev-yellow'},
+ wait1:{t:'รอติดตามครั้งที่ 1',s:'รอติดตามครั้งที่ 1',c:'chip-neutral',sev:''},
+ retry:{t:'รอติดต่อซ้ำ',s:'รอติดต่อซ้ำ',c:'chip-inprogress',sev:'sev-palliative'},
+ mil2:{t:'รอติดตามครั้งที่ 2 (กำลังพล)',s:'รอติดตามครั้งที่ 2 (กำลังพล)',c:'chip-mil',sev:'sev-palliative'},
+ recall:{t:'อยู่ระหว่างรักษา (Admit) — รอติดตามซ้ำ',s:'Admit รอติดตามซ้ำ',c:'chip-neutral',sev:''}, done:{t:'ติดตามครบถ้วน',s:'ติดตามครบถ้วน',c:'chip-done',sev:'sev-green'}
+};
+const ORDER = {overdue:0,today:1,wait1:2,retry:3,mil2:4,recall:5,done:6};
+let selId = 1, fSt = 'all', sumP = 'month';
+const byId = id => cases.find(c=>c.id===id);
+/* ครั้งที่ของการติดตาม = จำนวนครั้งที่ "ได้ข้อมูลและไม่ใช่การติดตามซ้ำระหว่าง Admit" + 1 — การติดต่อไม่ได้ไม่นับ */
+const callNo = c => c.calls.filter(x=>x.res==='ok'&&!x.recall).length+1;
+const PSTAT = {civilian:'ประชาชน',military:'กำลังพล',military_family:'ครอบครัวกำลังพล',retired:'ทหารบำนาญ',retired_family:'ครอบครัวทหารบำนาญ'};
+const isMil = c => c.pstat==='military';
+const milTag = c => isMil(c)?'<span class="mil-tag">กำลังพล</span>':'';
+const algText = c => c.alg==='yes'?('แพ้ยา: '+(c.algD||'ไม่ระบุรายละเอียด')):c.alg==='unknown'?'ไม่ทราบประวัติแพ้ยา':'ไม่มีประวัติแพ้ยา';
+const algTag = c => c.alg==='yes'?`<span class="alg-tag" title="ประวัติแพ้ยา">${esc(algText(c))}</span>`:'';
+const dueOf = c => c.st==='mil2'?(c.due2H==null?null:c.due2H):c.dueH;
+const stOfDue = h => h<0?'overdue':(h<=9.5?'today':'wait1');
+const PRINT_ICO = ico('<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>');
+
+/* ---------- นำทาง ---------- */
+const views = ['list','form','call','tl'];
+const TITLES = {list:'ติดตาม Refer out',form:'บันทึก Refer ใหม่',call:'บันทึกผลการติดตาม',tl:'ไทม์ไลน์เคส'};
+function show(v){
+  if(!views.includes(v)) v='list';
+  if(!canAccess()){
+    views.forEach(x=>document.getElementById('v-'+x).classList.remove('on'));
+    document.getElementById('v-403').classList.add('on');
+    document.getElementById('topTitle').textContent='ไม่มีสิทธิ์เข้าถึง';
+    document.getElementById('err403Txt').textContent=`บัญชีของคุณ (${ROLES[role].badge}) ไม่ได้รับสิทธิ์ใช้งานเมนู "ติดตาม Refer out" — เมนูนี้ใช้ได้เฉพาะผู้ใช้หน่วยห้องฉุกเฉินและผู้ดูแลระบบเท่านั้น`;
+    window.scrollTo(0,0); return;
+  }
+  document.getElementById('v-403').classList.remove('on');
+  views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));
+  document.getElementById('topTitle').textContent=TITLES[v];
+  if(v==='list') renderList(); if(v==='call') renderCall(); if(v==='tl') renderTl(); if(v==='form') initForm();
+  window.scrollTo(0,0);
+}
+function go(v){ if(location.hash!=='#'+v) location.hash=v; else show(v); }
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'); if(g){e.preventDefault();document.getElementById('bellMenu').open=false;go(g.dataset.go);}
+  const s=e.target.closest('[data-stub]'); if(s){e.preventDefault();toast('เมนูนี้ไม่อยู่ในตัวอย่างนี้ — แสดงเฉพาะโมดูล "ติดตาม Refer out"');}
+  const bell=document.getElementById('bellMenu'); if(bell.open&&!bell.contains(e.target)) bell.open=false;
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.getElementById('bellMenu').open=false; closeHv(); closePrint(); } });
+function applyRole(){
+  const r=ROLES[role];
+  document.getElementById('uAvatar').textContent=r.ini;
+  document.getElementById('uName').textContent=r.name;
+  document.getElementById('uBadge').textContent=r.badge;
+  document.getElementById('sbFoot').textContent=r.name+' (สมมติ) · '+r.badge;
+  ['bellMenu','topSearch'].forEach(i=>document.getElementById(i).classList.toggle('hide',!r.access));
+  applySidebar();
+  closeHv();
+  show(location.hash.slice(1)||'list');
+}
+document.getElementById('roleSel').addEventListener('change',e=>{ role=e.target.value; applyRole(); toast('สลับมุมมองตัวอย่างเป็น "'+ROLES[role].badge+'"'+(ROLES[role].access?'':' — ไม่แสดงเมนูติดตาม Refer out')); });
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3600);}
+/* พับ/ขยายเมนูซ้าย (เหมือนของจริง) */
+(function(){const shell=document.getElementById('appShell'),tg=document.getElementById('sidebarToggle');
+  tg.addEventListener('click',()=>{const c=shell.classList.toggle('is-collapsed');tg.setAttribute('aria-expanded',c?'false':'true');});})();
+
+/* ---------- 1) รายการ ---------- */
+function dueChip(c){
+  if(c.st==='done') return `<span class="chip chip-neutral">ปิดการติดตามแล้ว</span>`;
+  if(c.st==='mil2') return c.due2H==null?'<span class="chip chip-neutral">ยังไม่ได้นัดครั้งที่ 2</span>':`<span class="chip chip-neutral">นัดครั้งที่ 2 · ${fmtS(at(c.due2H))}</span>`;
+  const pre=c.st==='retry'?'ติดต่อซ้ำ ':'';
+  if(c.dueH<0) return `<span class="chip chip-overdue">${pre}เกินกำหนด ${dur(c.dueH)}</span>`;
+  return `<span class="chip ${c.dueH<=9.5?'chip-today':'chip-neutral'}">${pre}อีก ${dur(c.dueH)}</span>`;
+}
+/* สถานะการส่งต่อเยี่ยมบ้าน: dead | none | out | fwd | ready | wait */
+function hvState(c){
+  if(c.doneKind==='เสียชีวิต') return 'dead';
+  if(c.zone!=='in_area') return c.st==='done'?'out':'none';
+  if(c.fwdAt) return 'fwd';
+  if(c.st==='done'&&c.doneKind==='จำหน่าย') return 'ready';
+  return 'wait';
+}
+function hvBtn(c,o={}){
+  const sz=o.lg?'btn-lg':'btn-sm', hs=hvState(c);
+  if(hs==='ready') return `<button type="button" class="btn btn-hv ${sz}" data-hv="${c.id}">ส่งต่อเยี่ยมบ้าน</button>`;
+  if(hs==='fwd') return `<span class="chip chip-done">ส่งต่อเยี่ยมบ้านแล้ว เมื่อ ${fmt(c.fwdAt)}</span>`;
+  if(hs==='out') return `<span class="zone-note">นอกเขต — ไม่ส่งต่อเยี่ยมบ้าน</span>`;
+  if(hs==='wait'&&o.wait) return `<button type="button" class="btn btn-secondary ${sz}" disabled>ส่งต่อเยี่ยมบ้าน</button><span class="zone-note">${isMil(c)?'กำลังพลต้องติดตามให้ครบ 2 ครั้งก่อน':'ต้องติดตามให้ครบถ้วนก่อน'}</span>`;
+  if(hs==='dead'&&o.wait) return `<span class="zone-note">เสียชีวิต — ไม่ส่งต่อเยี่ยมบ้าน</span>`;
+  return '';
+}
+function rowHtml(c){
+  const s=ST[c.st], hs=hvState(c);
+  const nxt = c.st==='mil2'?['นัดติดตามครั้งที่ 2 (กำลังพล)',c.due2H==null?'ยังไม่ได้นัด — ยังไม่มีเกณฑ์กำหนด พยาบาลเลือกวันเอง':fmt(at(c.due2H))+' (พยาบาลเลือกวันเอง)']
+    : c.st==='retry'?['นัดติดต่อซ้ำ (ไม่นับเป็นติดตามครั้งที่ 2)',fmt(at(c.dueH))]
+    : c.st==='recall'?['นัดติดตามซ้ำ (Admit)',fmt(at(c.dueH))]
+    : c.st==='done'?['สถานะการติดตาม','ปิดการติดตามแล้ว'+(isMil(c)&&c.doneKind==='จำหน่าย'?' (กำลังพล — ติดตามครบ 2 ครั้ง)':'')]
+    : ['สถานะการติดตาม','ยังไม่มีการติดตาม'+(isMil(c)?' · กำลังพลมีติดตามครั้งที่ 2 หลังครั้งที่ 1':'')];
+  const noLbl = c.st==='done' ? esc(c.doneKind) : (c.st==='retry'?'นัดติดต่อซ้ำ · ':'')+'ติดตามครั้งที่ '+callNo(c);
+  const first = (c.st==='done'&&(hs==='fwd'||hs==='out')) ? hvBtn(c) : dueChip(c);
+  const prim = c.st==='done'
+    ? (hs==='ready'?hvBtn(c):'')
+    : `<button class="btn btn-primary btn-sm" data-act="call" data-id="${c.id}">${c.st==='recall'?'บันทึกผลการติดตามซ้ำ':'บันทึกผลการติดตาม'}</button>`;
+  return `<li><details class="wb-row ${s.sev} ${c.st==='overdue'?'late':''}">
+    <summary class="wb-sum">
+      <div class="wb-z wb-z1">
+        <span class="wb-avatar" aria-hidden="true">${esc(initials(c.name))}</span>
+        <div class="wb-main">
+          <div class="wb-l1"><button class="linkbtn patient-name" data-act="tl" data-id="${c.id}">${esc(c.name)}</button></div>
+          <div class="wb-sub">HN ${c.hn} · อายุ ${c.age} ปี</div>
+          <div class="wb-chips">${zoneChip(c)}${milTag(c)}<span class="chip ${s.c}">${s.t}</span><span class="wb-no">${noLbl}</span>${algTag(c)}</div>
+        </div>
+      </div>
+      <div class="wb-z wb-z2">
+        <div class="wb-hosp">${esc(c.hosp)}</div>
+        <div>${typeChip(c)}</div>
+        <div class="wb-dxl">Dx: ${esc(c.dx)}</div>
+        <a href="#list" class="wb-inl" data-stub>${PHONE}<span>ญาติ/ผู้ป่วย ${esc(c.tel)}</span></a>
+      </div>
+      <div class="wb-z wb-z3">
+        <div class="hv-line">${first}</div>
+        <div class="wb-acts">${prim}<button class="btn btn-secondary btn-sm" data-act="tl" data-id="${c.id}">ไทม์ไลน์</button><span class="wb-chev" aria-hidden="true">&#9662;</span></div>
+      </div>
+    </summary>
+    <div class="wb-detail">
+      <dl class="wb-dl">
+        <div class="full"><dt>เหตุผลการส่งต่อ</dt><dd>${esc(c.reason)}</dd></div>
+        <div><dt>Refer เมื่อ</dt><dd class="tnum">${fmt(at(-c.referH))} · เวร${c.shift}</dd></div>
+        <div><dt>แพทย์เวร Consult</dt><dd>${esc(docLine(c))||'—'}</dd></div>
+        <div><dt>ประเภทการส่งต่อ</dt><dd>${typeChip(c)}</dd></div>
+        <div><dt>กำหนดติดตามครั้งที่ 1 (Refer + 48 ชม.)</dt><dd class="tnum">${fmt(at(FIRST_H-c.referH))}</dd></div>
+        <div><dt>${esc(nxt[0])}</dt><dd>${esc(nxt[1])}</dd></div>
+        <div><dt>สถานะผู้ป่วย</dt><dd>${esc(PSTAT[c.pstat]||'—')}${c.unit?' · '+esc(c.unit):''} ${milTag(c)}</dd></div>
+        <div><dt>สิทธิการรักษา</dt><dd>${esc(c.right||'—')}</dd></div>
+        <div><dt>ประวัติแพ้ยา</dt><dd>${c.alg==='yes'?`<span class="alg-tag">${esc(algText(c))}</span>`:esc(algText(c))}</dd></div>
+        <div><dt>ที่อยู่ (คำนวณเขตจากตำบล)</dt><dd>${esc(addrOf(c))} ${zoneChip(c)}</dd></div>
+        <div><dt>เบอร์ผู้ป่วย/ญาติ</dt><dd>${esc(c.tel)}</dd></div>
+        <div class="full"><dt>ส่งต่อเยี่ยมบ้าน</dt><dd class="hv-line">${hvBtn(c,{wait:true})||'<span class="zone-note">—</span>'}</dd></div>
+      </dl>
+      <div class="btn-row" style="margin-top:0"><button class="btn btn-secondary btn-sm" data-act="tl" data-id="${c.id}">เปิดไทม์ไลน์เคส</button><button class="btn btn-secondary btn-sm" data-print="${c.id}">${PRINT_ICO}พิมพ์ใบสรุป</button></div>
+    </div>
+  </details></li>`;
+}
+function renderList(){
+  const cnt = k=>cases.filter(c=>c.st===k).length;
+  const od=cnt('overdue'), td=cnt('today'), w1=cnt('wait1'), rt=cnt('retry'), m2=cnt('mil2'), rc=cnt('recall'), dn=cnt('done');
+  const nb=document.getElementById('navBadge'); nb.textContent=od; nb.classList.toggle('hide',od===0);
+  document.getElementById('bellBadge').textContent=od;
+  document.getElementById('bellBadge').classList.toggle('hide',od===0);
+  document.getElementById('bellBtn').setAttribute('aria-label','แจ้งเตือน: เคส Refer out เกินกำหนดติดตาม '+od+' ราย');
+  document.getElementById('bellItems').innerHTML = od ? cases.filter(c=>c.st==='overdue').sort((a,b)=>a.dueH-b.dueH).map(c=>`<button type="button" class="bell-item" data-act="call" data-id="${c.id}"><span class="bell-name">${esc(c.name)}</span><span class="bell-sub">HN ${c.hn} · เกินกำหนด ${dur(c.dueH)} · ${esc(c.hosp)}</span></button>`).join('') : '<div class="bell-empty">ไม่มีเคสที่เกินกำหนดติดตาม</div>';
+
+  const active = cases.length-dn;
+  document.getElementById('heroGreet').textContent = `ยินดีต้อนรับ ${ROLES[role].name} — ขณะนี้มีผู้ป่วย Refer out ที่ต้องติดตาม ${od+td+w1+rt+m2+rc} ราย${od?` (เกินกำหนดแล้ว ${od} ราย)`:''}`;
+  document.getElementById('heroNote').textContent = `อยู่ระหว่างติดตาม ${active} ราย · ติดตามครบถ้วน ${dn} ราย · พร้อมส่งต่อเยี่ยมบ้าน ${cases.filter(c=>hvState(c)==='ready').length} ราย`;
+
+  const kp=[
+    ['overdue','k-red','เกินกำหนดติดตามครั้งที่ 1',od,'ราย','เกิน 48 ชม. หลัง Refer — ควรติดตามโดยเร็ว',ico('<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>')],
+    ['today','k-amber','ครบกำหนดวันนี้',td,'ราย','ครบกำหนดติดตามครั้งที่ 1 ภายในวันนี้',ico('<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>')],
+    ['retry','k-teal','รอติดต่อซ้ำ',rt,'ราย','ติดต่อ รพ.ปลายทางไม่ได้ — นัดติดต่อซ้ำ (ทุกสถานะผู้ป่วย)',ico('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>')],
+    ['mil2','k-blue','รอติดตามครั้งที่ 2 (กำลังพล)',m2,'ราย','เฉพาะกำลังพล — พยาบาลเลือกวันเอง ยังไม่มีเกณฑ์กำหนด',ico('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>')],
+    ['recall','k-teal','Admit รอติดตามซ้ำ',rc,'ราย','ติดตามต่อจนกว่าจะจำหน่าย',ico('<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>')],
+    ['done','k-green','ติดตามครบถ้วน',dn,'ราย','จำหน่าย / เสียชีวิต / ปิดการติดตาม (กำลังพลครบ 2 ครั้ง)',ico('<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>')]
+  ];
+  document.getElementById('kpis').innerHTML=kp.map(([k,cls,l,n,u,s,ic])=>`<button type="button" class="kpi-tile ${cls} ${fSt===k?'sel':''}" data-kpi="${k}" aria-pressed="${fSt===k}"><div class="kpi-top"><span class="kpi-ico">${ic}</span><span class="caption">${l}</span></div><span class="kpi-value">${n} <small>${u}</small></span><span class="hint">${s}</span></button>`).join('');
+
+  const worst = Math.max(0,...cases.filter(c=>c.st==='overdue').map(c=>-c.dueH));
+  document.getElementById('alerts').innerHTML = od ? `<div class="wb-alert risk" role="alert">${WARN}<span class="txt">มีผู้ป่วย Refer out เกินกำหนดติดตามครั้งที่ 1 (48 ชม. หลัง Refer) ${od} ราย — เกินกำหนดนานที่สุด ${dur(worst)} ควรติดตามกับ รพ.ปลายทางโดยเร็ว</span><button class="btn btn-secondary btn-sm" data-kpi="overdue">ดูเฉพาะเคสที่เกินกำหนด</button></div>` : '';
+  document.getElementById('alerts').innerHTML += (m2?`<div class="wb-alert warn" role="status">${WARN}<span class="txt">ผู้ป่วยกำลังพลรอติดตามครั้งที่ 2 ${m2} ราย (ยังไม่ได้นัด ${cases.filter(c=>c.st==='mil2'&&c.due2H==null).length} ราย) — ยังไม่มีเกณฑ์กำหนด พยาบาลเลือกวัน-เวลานัดเอง</span><button class="btn btn-secondary btn-sm" data-st="mil2">ดูรายชื่อ</button></div>`:'');
+  document.getElementById('alerts').innerHTML += (rc?`<div class="wb-alert warn" role="status">${WARN}<span class="txt">ผู้ป่วยที่อยู่ระหว่างรักษา (Admit) และรอติดตามซ้ำ ${rc} ราย — ต้องติดตามจนกว่าจะจำหน่าย</span><button class="btn btn-secondary btn-sm" data-st="recall">ดูรายชื่อ</button></div>`:'');
+
+  const stOpts=[['all','ทั้งหมด',cases.length],['overdue',ST.overdue.s,od],['today',ST.today.s,td],['wait1',ST.wait1.s,w1],['retry',ST.retry.s,rt],['mil2',ST.mil2.s,m2],['recall',ST.recall.s,rc],['done',ST.done.s,dn]];
+  document.getElementById('fSt').innerHTML='<span class="pill-label">สถานะ</span>'+stOpts.map(([k,l,n])=>`<button type="button" class="pill ${fSt===k?'is-on':''}" data-st="${k}" aria-pressed="${fSt===k}">${l} (${n})</button>`).join('');
+
+  renderSummary();
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const rows=cases.filter(c=>(fSt==='all'||c.st===fSt)&&(!q||[c.name,c.hn,c.hosp,c.dx].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>ORDER[a.st]-ORDER[b.st]||(dueOf(a)??1e9)-(dueOf(b)??1e9));
+  document.getElementById('tbody').innerHTML = rows.length ? rows.map(rowHtml).join('') :
+    `<li class="wb-empty">${ico('<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>')}<span>ไม่พบเคสตามเงื่อนไขที่เลือก — ลองล้างตัวกรองหรือเปลี่ยนคำค้นหา</span></li>`;
+  document.getElementById('count').textContent=`(แสดง ${rows.length} จาก ${cases.length} ราย)`;
+}
+/* ---------- สรุปการส่งต่อ ---------- */
+/* ช่วง "เดือนนี้" คำนวณจากข้อมูลเคสจริงในรายการ (cases); ไตรมาส/ปีงบประมาณเป็นข้อมูลสมมติที่สอดคล้องกัน (ไตรมาส = เดือนนี้ + ต.ค.–พ.ย. สมมติ) */
+const SUM_HOSP=['รพ.มหาราชนครราชสีมา','รพ.สระบุรี','รพ.ขอนแก่น','รพ.พุทธชินราช พิษณุโลก','รพ.ปากช่องนานา','รพ.บุรีรัมย์'];
+const PRIOR_Q={'รพ.มหาราชนครราชสีมา':[3,2,2,3],'รพ.สระบุรี':[1,1,2,3],'รพ.ขอนแก่น':[2,1,2,2],'รพ.พุทธชินราช พิษณุโลก':[1,0,1,2],'รพ.ปากช่องนานา':[0,0,2,1],'รพ.บุรีรัมย์':[1,1,0,1]};
+const FY_DATA={'รพ.มหาราชนครราชสีมา':[14,11,9,12],'รพ.สระบุรี':[6,4,8,10],'รพ.ขอนแก่น':[9,5,7,8],'รพ.พุทธชินราช พิษณุโลก':[4,2,4,6],'รพ.ปากช่องนานา':[1,0,8,5],'รพ.บุรีรัมย์':[3,3,2,4]};
+const PERIODS=[['month','เดือนนี้'],['quarter','ไตรมาสนี้'],['fy','ปีงบประมาณ 2569']];
+function monthMatrix(){
+  const m={};
+  cases.forEach(c=>{ const d=at(-c.referH); if(d.getFullYear()!==NOW.getFullYear()||d.getMonth()!==NOW.getMonth()) return;
+    const i=TYPES.findIndex(t=>t.k===c.type); (m[c.hosp]=m[c.hosp]||[0,0,0,0])[i<0?3:i]++; });
+  return m;
+}
+function sumMatrix(){
+  const mm=monthMatrix(); if(sumP==='month') return mm;
+  const out={};
+  if(sumP==='quarter'){ SUM_HOSP.forEach(h=>{ const a=mm[h]||[0,0,0,0], b=PRIOR_Q[h]||[0,0,0,0]; out[h]=a.map((x,i)=>x+b[i]); }); Object.keys(mm).forEach(h=>{ if(!out[h]) out[h]=mm[h].slice(); }); return out; }
+  return JSON.parse(JSON.stringify(FY_DATA));
+}
+function renderSummary(){
+  const mat=sumMatrix();
+  const rows=Object.keys(mat).map(h=>({h,v:mat[h],t:mat[h].reduce((a,b)=>a+b,0)})).filter(r=>r.t>0).sort((a,b)=>b.t-a.t||a.h.localeCompare(b.h,'th'));
+  const tot=rows.reduce((a,r)=>a+r.t,0), tt=TYPES.map((_,i)=>rows.reduce((a,r)=>a+r.v[i],0));
+  const per={month:'เดือนนี้ — ธ.ค. 2569 (ตรงกับรายการเคสด้านล่าง)',quarter:'ไตรมาส 1 ปีงบประมาณ 2570 — ต.ค.–ธ.ค. 2569',fy:'ปีงบประมาณ 2569 — 1 ต.ค. 2568 ถึง 30 ก.ย. 2569'}[sumP];
+  document.getElementById('sumSub').textContent='จำนวนผู้ป่วย Refer out จาก ER · '+per;
+  const badge=document.getElementById('sumBadge'); badge.textContent=sumP==='month'?'ข้อมูลตัวอย่าง · คำนวณจากรายการเคส':'ข้อมูลตัวอย่าง (สมมติ)';
+  document.getElementById('sumPeriod').innerHTML=PERIODS.map(([k,l])=>`<button type="button" class="pill ${sumP===k?'is-on':''}" data-per="${k}" aria-pressed="${sumP===k}">${l}</button>`).join('');
+  const pct=n=>tot?Math.round(n*100/tot):0;
+  const tiles=`<div class="sum-tile total"><span class="sum-lbl">Refer ทั้งหมด</span><span class="sum-num">${tot} <small>เคส</small></span><span class="caption">ไป ${rows.length} โรงพยาบาลปลายทาง</span></div>`+
+    TYPES.map((t,i)=>`<div class="sum-tile" style="--tc:${TYPE_COL[t.k]}"><span class="sum-lbl">${esc(t.s)}</span><span class="sum-num">${tt[i]} <small>เคส</small></span><span class="caption">${pct(tt[i])}% ของทั้งหมด</span><span class="sum-bar" aria-hidden="true"><i style="width:${pct(tt[i])}%"></i></span></div>`).join('');
+  const max=Math.max(1,...rows.map(r=>r.t));
+  const legend='<div class="legend">'+TYPES.map(t=>`<span><i class="lg-dot" style="background:${TYPE_COL[t.k]}"></i>${esc(t.s)}</span>`).join('')+'</div>';
+  const bars=rows.map(r=>`<div class="hbar-row"><span class="hbar-name">${esc(r.h)}</span><span class="hbar-track" aria-hidden="true">${r.v.map((n,i)=>n?`<i class="hbar-seg" style="width:${n*100/max}%;background:${TYPE_COL[TYPES[i].k]}" title="${esc(TYPES[i].s)} ${n} เคส"></i>`:'').join('')}</span><span class="hbar-val">${r.t}</span></div>`).join('');
+  const table=`<div class="tbl-wrap"><table class="xt"><caption class="hide">ตารางไขว้ รพ.ปลายทางและประเภทการส่งต่อ (จำนวนเคส)</caption><thead><tr><th scope="col">รพ.ปลายทาง</th>${TYPES.map(t=>`<th scope="col" class="num">${esc(t.s)}</th>`).join('')}<th scope="col" class="num">รวม</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="font-weight:600">${esc(r.h)}</th>${r.v.map(n=>`<td class="num">${n}</td>`).join('')}<td class="num"><b>${r.t}</b></td></tr>`).join('')}</tbody><tfoot><tr><td>รวมทั้งหมด</td>${tt.map(n=>`<td class="num">${n}</td>`).join('')}<td class="num">${tot}</td></tr></tfoot></table></div>`;
+  document.getElementById('sumBody').innerHTML=`<div class="sum-tiles">${tiles}</div>
+    <div><div class="sum-h">Refer ไปโรงพยาบาลใด จำนวนกี่เคส (เรียงจากมากไปน้อย)</div>${legend}${rows.length?bars:'<div class="caption">ไม่มีข้อมูลในช่วงเวลานี้</div>'}</div>
+    <details class="sum-det" open><summary>ตารางข้อมูล รพ.ปลายทาง × ประเภทการส่งต่อ (จำนวนเคส)</summary>${table}</details>`;
+}
+function setQ(v){ document.getElementById('q').value=v; document.getElementById('topQ').value=v; renderList(); }
+document.getElementById('q').addEventListener('input',e=>setQ(e.target.value));
+document.getElementById('topQ').addEventListener('input',e=>{ setQ(e.target.value); if(!document.getElementById('v-list').classList.contains('on')) go('list'); });
+document.addEventListener('click',e=>{
+  const k=e.target.closest('[data-kpi]'); if(k){fSt=(fSt===k.dataset.kpi)?'all':k.dataset.kpi;renderList();document.getElementById('tbody').scrollIntoView({behavior:'smooth',block:'start'});}
+  const s=e.target.closest('[data-st]'); if(s){fSt=s.dataset.st;renderList();}
+  const pr=e.target.closest('[data-per]'); if(pr){sumP=pr.dataset.per;renderSummary();}
+  const hv=e.target.closest('[data-hv]'); if(hv){e.preventDefault();e.stopPropagation();openHv(+hv.dataset.hv);}
+  const a=e.target.closest('[data-act]'); if(a){e.preventDefault();document.getElementById('bellMenu').open=false;selId=+a.dataset.id; go(a.dataset.act);}
+});
+
+/* ---------- 2) ฟอร์ม Refer ---------- */
+const MIL_UNITS=['มทบ.31','ร้อย.มทบ.31','ร้อย.สห.มทบ.31','ศฝ.นศท.มทบ.31','รพ.ค่ายจิรประวัติ','ร.4','ร.4 พัน.1','ร.4 พัน.2','ข.พัน.4 พล.ร.4','ป.4 พัน.4','คลังแสง3.คส.สพ.ทบ.','ผอส.กษส.3 กส.ทบ.','มว.ขบร.สน.3 กอง สพ.พล.ร.4','สง.สด.จว.นว.','สง.สด.จว.อน.'];
+function initForm(){ const rt=document.getElementById('f-rt'); if(!rt.value) rt.value=toLocal(at(-1.8)); setDue(); initSub(); onMil(); }
+/* ตำบล → เขต (จำลอง ZoneResolver: เทียบชื่อตำบลที่พิมพ์กับรายการตำบลในเขต) */
+function initSub(){
+  const dl=document.getElementById('tambons'); if(dl.options.length) return;
+  dl.innerHTML=Object.keys(TAMBON).sort((a,b)=>a.localeCompare(b,'th')).map(k=>`<option value="${esc(k)}">`).join('');
+  const u=document.getElementById('f-unit');
+  u.innerHTML+=MIL_UNITS.map(x=>`<option>${esc(x)}</option>`).join('')+'<option value="other">อื่นๆ (ระบุ)</option>';
+  u.value='ร.4 พัน.2';
+  document.getElementById('f-sub').value='ในเมือง'; onSub();
+}
+function onMil(){
+  const on=document.getElementById('f-status').value!=='civilian';
+  document.getElementById('unitField').classList.toggle('hide',!on);
+  document.getElementById('f-unit-other').hidden=!(on&&document.getElementById('f-unit').value==='other');
+  const st=document.getElementById('f-status').value;
+  document.getElementById('milNote').classList.toggle('hide',st!=='military');
+  document.getElementById('unitHint').textContent = st==='military_family'?'ครอบครัวกำลังพล: ระบุหน่วยต้นสังกัดของผู้มีสิทธิ (กำลังพล)'
+    : st==='retired_family'?'ครอบครัวทหารบำนาญ: ระบุหน่วยต้นสังกัดของผู้มีสิทธิ (ทหารบำนาญ)'
+    : st==='retired'?'ทหารบำนาญ: ระบุหน่วยต้นสังกัดเดิมก่อนปลดเกษียณ' : 'ระบุหน่วยต้นสังกัดของผู้ป่วย';
+}
+document.getElementById('f-status').addEventListener('change',onMil);
+document.getElementById('f-alg').addEventListener('change',()=>{ const y=document.getElementById('f-alg').value==='yes'; document.getElementById('algField').classList.toggle('hide',!y); });
+document.getElementById('f-unit').addEventListener('change',onMil);
+document.querySelectorAll('.ud-tag').forEach(b=>b.addEventListener('click',()=>{ const i=document.getElementById('f-ud'); const t=b.dataset.tag; if(!i.value.includes(t)) i.value=i.value.trim()?i.value.trim().replace(/,\s*$/,'')+', '+t:t; }));
+function knownSub(){ const s=document.getElementById('f-sub').value.trim(); return TAMBON[s]?s:''; }
+function curZone(){
+  const raw=document.getElementById('f-sub').value.trim();
+  if(!raw) return null;
+  if(TAMBON[raw]) return TAMBON[raw].zone;
+  const r=document.querySelector('input[name="zm"]:checked'); return r?r.value:null;
+}
+function onSub(){
+  const s=knownSub();
+  if(s){ document.getElementById('f-amp').value=TAMBON[s].amp; document.getElementById('f-prov').value=TAMBON[s].prov; }
+  document.getElementById('zoneManual').classList.toggle('hide',!!s||!document.getElementById('f-sub').value.trim());
+  renderZone();
+}
+function renderZone(){
+  const raw=document.getElementById('f-sub').value.trim(), s=knownSub(), z=curZone(), box=document.getElementById('zoneBox');
+  const chip=z==='in_area'?'<span class="chip chip-inzone">ในเขต</span>':z==='out_area'?'<span class="chip chip-outzone">นอกเขต</span>':'<span class="chip chip-neutral">ยังไม่ระบุเขต</span>';
+  let t;
+  if(!raw) t='พิมพ์หรือเลือกตำบล เพื่อให้ระบบตรวจเขตจากที่อยู่';
+  else if(!s) t=z?`เลือกเขตเอง: ${z==='in_area'?'ในเขต — ส่งต่อเยี่ยมบ้านได้หลังติดตามครบถ้วน':'นอกเขต — ไม่ส่งต่อเยี่ยมบ้าน'}`:'ไม่พบตำบลในรายการเขตรับผิดชอบ — กรุณาเลือกเขตเอง (ไม่มีค่าเริ่มต้น)';
+  else t=z==='in_area'?`ตำบล${subName(s)} อยู่ในเขตรับผิดชอบ — ส่งต่อเยี่ยมบ้านได้ (หลัง ER ติดตามครบถ้วน)`:`ตำบล${subName(s)} อยู่นอกเขตรับผิดชอบ — ติดตามทางโทรศัพท์ ไม่ส่งต่อเยี่ยมบ้าน`;
+  box.innerHTML=chip+'<span>'+esc(t)+'</span>';
+}
+document.getElementById('f-sub').addEventListener('input',onSub);
+document.querySelectorAll('input[name="zm"]').forEach(r=>r.addEventListener('change',renderZone));
+function setDue(){ const rt=new Date(document.getElementById('f-rt').value||NOW); document.getElementById('f-due').value=toLocal(new Date(rt.getTime()+FIRST_H*H)); document.getElementById('dueHint').textContent='ค่าเริ่มต้น = เวลา Refer + 48 ชม.'; }
+document.getElementById('resetDue').addEventListener('click',()=>{setDue();toast('ตั้งกำหนดติดตามครั้งที่ 1 เป็น Refer + 48 ชม. แล้ว');});
+document.getElementById('f-rt').addEventListener('change',setDue);
+document.getElementById('f-due').addEventListener('input',()=>{
+  const rt=new Date(document.getElementById('f-rt').value), du=new Date(document.getElementById('f-due').value);
+  const h=(du-rt)/H; document.getElementById('dueHint').textContent = h>FIRST_H ? `เกินเกณฑ์ 48 ชม. หลัง Refer (${dur(h)}) — ควรมีเหตุผลเฉพาะ` : `ห่างจากเวลา Refer ${dur(h)}`;
+});
+document.getElementById('referForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const rt=new Date(document.getElementById('f-rt').value), du=new Date(document.getElementById('f-due').value);
+  const dueH=(du-NOW)/H;
+  const zone=curZone(), subV=v('f-sub');
+  if(!subV){toast('กรุณาระบุตำบล เพื่อให้ระบบตรวจเขต');document.getElementById('f-sub').focus();return;}
+  if(!zone){toast('ไม่พบตำบลในรายการ — กรุณาเลือกเขต (ในเขต/นอกเขต) เอง');return;}
+  if(!v('f-type')){toast('กรุณาเลือกประเภทการส่งต่อ');document.getElementById('f-type').focus();return;}
+  const docs=docRows.map(r=>({role:r.role,name:r.name.trim()})).filter(r=>r.name);
+  if(!docs.some(r=>r.role==='Staff')){toast('กรุณาระบุชื่อแพทย์ Staff อย่างน้อย 1 คน');const ins=document.querySelectorAll('#docList input[data-i]');(ins[docRows.findIndex(r=>r.role==='Staff')]||ins[0]).focus();return;}
+  const alg=v('f-alg');
+  if(alg==='yes'&&!v('f-alg-d')){toast('กรุณาระบุชื่อยาและอาการที่แพ้');document.getElementById('f-alg-d').focus();return;}
+  const id=Math.max(...cases.map(c=>c.id))+1;
+  const txR=document.querySelector('input[name="tx"]:checked');
+  cases.push({docs,id,sub:subV,amp:v('f-amp'),prov:v('f-prov'),zone,type:v('f-type'),name:v('f-name'),age:parseInt(v('f-age'))||0,hn:v('f-hn'),hosp:v('f-hosp'),dx:v('f-dx'),shift:v('f-shift').replace('เวร',''),vt:v('f-vt'),referH:(NOW-rt)/H,dueH,st:stOfDue(dueH),reason:v('f-why'),calls:[],tel:v('f-tel'),
+    pstat:v('f-status'),unit:v('f-status')==='civilian'?'':(v('f-unit')==='other'?v('f-unit-other'):v('f-unit')),right:v('f-right'),cid:v('f-cid'),cc:v('f-cc'),ud:v('f-ud'),cg:v('f-cg'),rel:v('f-rel'),house:v('f-house'),oh:v('f-oh'),tx:txR?+txR.value:-1,alg,algD:alg==='yes'?v('f-alg-d'):''});
+  fSt='all';setQ('');
+  go('list'); toast(`บันทึก Refer ของ ${v('f-name')} แล้ว — ตั้งกำหนดติดตามครั้งที่ 1 เวลา ${fmt(du)}`);
+});
+function v(id){return document.getElementById(id).value.trim();}
+
+/* ---------- 3) บันทึกผลโทร ---------- */
+function strip(c){
+  const s=ST[c.st];
+  let due, dueCap='', dueLbl='กำหนดติดตามครั้งที่ '+callNo(c);
+  if(c.st==='done'){ due='ปิดการติดตามแล้ว'; dueLbl='กำหนดติดตาม'; }
+  else if(c.st==='mil2'){ dueLbl='นัดติดตามครั้งที่ 2'; due=c.due2H==null?'ยังไม่ได้นัด':fmtS(at(c.due2H)); dueCap='ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวันเอง'; }
+  else { due=fmtS(at(c.dueH)); dueCap=c.dueH<0?'เกินกำหนดมาแล้ว '+dur(c.dueH):'อีก '+dur(c.dueH); if(c.st==='retry') dueLbl='นัดติดต่อซ้ำ'; }
+  return `<div class="strip-head">
+    <span class="wb-avatar ${s.sev}" aria-hidden="true">${esc(initials(c.name))}</span>
+    <div><div class="t">${esc(c.name)} ${zoneChip(c)} ${milTag(c)} ${typeChip(c)} ${algTag(c)}</div><div class="caption">อายุ ${c.age} ปี · HN ${c.hn} · ${esc(PSTAT[c.pstat]||'')} · ${esc(addrOf(c))}</div><div class="caption">Dx: ${esc(c.dx)}</div></div>
+    <button type="button" class="btn btn-secondary btn-sm" style="margin-left:auto" data-print="${c.id}">${PRINT_ICO}พิมพ์ใบสรุป</button>
+  </div>
+  <div class="strip-grid">
+    <div class="sg"><div class="l">รพ.ปลายทาง</div><div class="v">${esc(c.hosp)}</div></div>
+    <div class="sg"><div class="l">Refer เมื่อ</div><div class="v">${fmtS(at(-c.referH))}</div><div class="caption">เวร${c.shift}</div></div>
+    <div class="sg"><div class="l">${dueLbl}</div><div class="v">${due}</div>${dueCap?`<div class="caption">${dueCap}</div>`:''}</div>
+    <div class="sg"><div class="l">สถานะ</div><div class="v"><span class="chip ${s.c}">${s.t}</span></div></div>
+  </div>
+  <div class="strip-reason"><b>เหตุผลส่งต่อ:</b> ${esc(c.reason)}</div>
+  ${docLine(c)?`<div class="strip-reason"><b>แพทย์เวร Consult:</b> ${esc(docLine(c))}</div>`:''}`;
+}
+function stripStyle(c){ const el=document.querySelectorAll('.strip'); el.forEach(x=>{ const col={'sev-red':'#D92D20','sev-yellow':'#E5A00D','sev-green':'#2E9E4F','sev-palliative':'#17707F','':'#B9CBD2'}[ST[c.st].sev]; x.style.borderLeftColor=col; }); }
+/* แถบข้อเสนอหลังบันทึกผลโทรจนปิดการติดตาม (หน้า #call) */
+function offerMil2(c){
+  const cur=c.due2H==null?'':toLocal(at(c.due2H));
+  return `<div class="card" style="padding:var(--space-4) var(--space-5)"><div class="h3" style="margin-bottom:var(--space-2)">นัดติดตามครั้งที่ 2 <span class="mil-tag">กำลังพล</span></div>
+    <div class="note warn" style="margin:0 0 var(--space-3)"><b>ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวันเอง</b> ระบบไม่คำนวณกำหนดและไม่แจ้งเกินกำหนดอัตโนมัติสำหรับติดตามครั้งที่ 2 · เคสจะ "ติดตามครบถ้วน" เมื่อบันทึกครั้งที่ 2 แล้ว</div>
+    <div class="grid-3"><div class="field"><label for="m2s-dt">วัน-เวลานัดติดตามครั้งที่ 2</label><input type="datetime-local" id="m2s-dt" value="${cur}"></div><div class="field btn-row" style="align-self:end;margin:0"><button type="button" class="btn btn-primary" id="m2save">บันทึกวันนัด</button></div></div></div>`;
+}
+function offerHtml(c){
+  const hs=hvState(c);
+  const back=`<button class="btn btn-secondary btn-lg" data-go="list">กลับรายการ</button>`;
+  if(hs==='ready') return `<div class="card" style="padding:var(--space-4) var(--space-5)"><div class="banner"><div class="banner-text"><div class="h3">ผู้ป่วยอยู่ในเขต — ส่งต่อให้ทีมเยี่ยมบ้านดูแลต่อได้</div><p>ติดตามครบถ้วน (จำหน่าย) · ${esc(addrOf(c))} — เคสจะเข้าสู่สถานะรอตรวจสอบของทีมเยี่ยมบ้าน ซึ่งเป็นผู้ยืนยันแผนดูแล</p></div></div><div class="btn-row">${hvBtn(c,{lg:true})}${back}</div></div>`;
+  if(hs==='fwd') return `<div class="card" style="padding:var(--space-4) var(--space-5)"><div class="hv-line">${hvBtn(c)}${back}</div></div>`;
+  if(hs==='out') return `<div class="card" style="padding:var(--space-4) var(--space-5)"><div class="hv-line"><span class="zone-note">นอกเขต — ไม่ส่งต่อเยี่ยมบ้าน (ติดตามครบถ้วน)</span>${back}</div></div>`;
+  return `<div class="card" style="padding:var(--space-4) var(--space-5)"><div class="hv-line"><span class="zone-note">ปิดการติดตามแล้ว (${esc(c.doneKind)})${hs==='dead'?' — ไม่ส่งต่อเยี่ยมบ้าน':''}</span>${back}</div></div>`;
+}
+function renderCall(){
+  const c=byId(selId); const n=callNo(c);
+  document.getElementById('callStrip').innerHTML=strip(c); stripStyle(c);
+  const prev=c.calls.map(x=>`<div class="callbox"><div class="row"><b>${x.res==='ok'?'ติดตามครั้งที่ '+x.n+(x.recall?' (ติดตามซ้ำ)':''):'ติดต่อ รพ.ปลายทางไม่ได้ (ติดตามครั้งที่ '+x.n+')'}</b>${x.res==='ok'?'<span class="chip chip-done">ได้ข้อมูล</span>':'<span class="chip chip-overdue">ติดต่อไม่ได้</span>'}</div><div class="caption">${fmt(at(x.h))}</div><div class="by">ผู้ติดตาม: ${esc(x.by||'-')}</div><div style="margin-top:4px;font-size:14px">${esc(x.res==='ok'?((x.status||'Admit')+(x.ward?' '+x.ward:'')+(x.tx?' — '+x.tx:'')):x.note)}</div></div>`).join('');
+  const isDone=c.st==='done';
+  document.getElementById('callForm').classList.toggle('hide',isDone);
+  document.getElementById('callOffer').innerHTML=isDone?offerHtml(c):(c.st==='mil2'?offerMil2(c):'');
+  let cur='';
+  if(!isDone){
+    if(c.st==='mil2') cur=`<div class="callbox fut"><div class="row"><b>ติดตามครั้งที่ 2 ${milTag(c)}</b><span class="chip chip-mil">รอติดตาม</span></div><div class="caption">${c.due2H==null?'ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวันเอง (ยังไม่ได้นัด)':'นัดไว้ '+fmt(at(c.due2H))+' — เลือกโดยพยาบาล'}</div></div>`;
+    else cur=`<div class="callbox fut"><div class="row"><b>${c.st==='retry'?'นัดติดต่อซ้ำ · ':''}ติดตามครั้งที่ ${n}</b><span class="chip ${c.dueH<0?'chip-overdue':'chip-neutral'}">${c.dueH<0?'เกินกำหนด — ควรติดตามทันที':'รอติดตาม'}</span></div><div class="caption">กำหนด ${fmt(at(c.dueH))}${c.st==='retry'||c.st==='recall'?'':' (Refer + 48 ชม. = '+fmt(at(FIRST_H-c.referH))+')'}</div><div class="caption" style="margin-top:4px">เบอร์ รพ.ปลายทาง: ใช้เบอร์ที่ได้จากฟอร์ม Refer</div></div>`;
+  }
+  const fut = (!isDone&&isMil(c)&&n===1)?`<div class="callbox fut"><b>ติดตามครั้งที่ 2 ${milTag(c)}</b><div class="caption">เฉพาะผู้ป่วยกำลังพล — หลังบันทึกครั้งที่ 1 พยาบาลเลือกวัน-เวลานัดเอง · ยังไม่มีเกณฑ์กำหนด</div></div>`:'';
+  document.getElementById('callCalls').innerHTML = prev + cur + fut;
+  const rn=document.getElementById('roundNote');
+  rn.classList.toggle('hide',isDone);
+  rn.innerHTML = isMil(c)
+    ? `<b>กำลังบันทึกผลติดตามครั้งที่ ${n}${n>=2?' (ครั้งสุดท้าย)':''}</b> — ผู้ป่วยกำลังพลต้องติดตาม 2 ครั้ง ${n===1?'หลังบันทึกครั้งที่ 1 ให้เลือกวัน-เวลานัดครั้งที่ 2 เอง (ยังไม่มีเกณฑ์กำหนด)':'บันทึกแล้วเคสจะเป็น "ติดตามครบถ้วน"'}`
+    : `<b>กำลังบันทึกผลติดตามครั้งที่ 1</b> — ผู้ป่วยสถานะ${esc(PSTAT[c.pstat]||'นี้')}ติดตามครั้งเดียว ถ้าจำหน่ายหรือเสียชีวิตระบบปิดการติดตามอัตโนมัติ`;
+  document.getElementById('callForm').reset();
+  const by=document.getElementById('c-by'), me=ROLES[role].name, team=TEAM.includes(me)?TEAM:[me,...TEAM];
+  by.innerHTML=team.map(t=>`<option value="${esc(t)}">${esc(t)}${t===me?' (ผู้ใช้ที่เข้าสู่ระบบ)':''}</option>`).join(''); by.value=me;
+  document.getElementById('c-at').value=toLocal(NOW);
+  ['pstAdmit','pstDc','pstDead','pstUnk','safeBox','probBox','resched','recallDue','mil2Box'].forEach(i=>document.getElementById(i).classList.add('hide'));
+  document.getElementById('admitHint').textContent=isMil(c)&&n===1?'ถ้าไม่เลือก "ติดตามซ้ำภายหลัง" ระบบจะให้นัดติดตามครั้งที่ 2 (กำลังพล) เมื่อบันทึก':'ถ้าไม่เลือก "ติดตามซ้ำภายหลัง" ระบบจะปิดการติดตามเมื่อบันทึก';
+  document.getElementById('r-dt').value=toLocal(at(4));
+  document.getElementById('c-recalldt').value=toLocal(at(24));
+}
+document.getElementById('callForm').addEventListener('change',()=>{
+  const f=document.getElementById('callForm'); const pst=(f.pst.value||''); const c=byId(selId);
+  ['Admit','Dc','Dead','Unk'].forEach(k=>document.getElementById('pst'+k).classList.toggle('hide',k.toLowerCase()!==pst));
+  const need2=isMil(c)&&callNo(c)===1&&(pst==='dc'||(pst==='admit'&&!document.getElementById('c-recall').checked));
+  document.getElementById('mil2Box').classList.toggle('hide',!need2);
+  document.getElementById('pstDc').innerHTML = need2
+    ? '<b>จำหน่าย — บันทึกติดตามครั้งที่ 1 เสร็จสิ้น</b> ผู้ป่วยกำลังพลต้องติดตามครั้งที่ 2 ด้วย: เลือกวัน-เวลานัดด้านล่าง (เว้นว่างไว้นัดภายหลังได้) เคสจะอยู่ในสถานะ "รอติดตามครั้งที่ 2 (กำลังพล)" และยังไม่ส่งต่อเยี่ยมบ้านได้จนกว่าจะบันทึกครั้งที่ 2'
+    : `<b>จำหน่าย — ปิดการติดตามอัตโนมัติ</b> เมื่อบันทึก เคสนี้จะเปลี่ยนเป็น "ติดตามครบถ้วน"${isMil(c)?' (กำลังพลครบ 2 ครั้ง)':''} และไม่มีการแจ้งเตือนติดตามอีก`;
+  document.getElementById('pstDead').innerHTML = `<b>เสียชีวิต — ปิดการติดตามอัตโนมัติ</b> เมื่อบันทึก เคสนี้จะเปลี่ยนเป็น "ติดตามครบถ้วน" (เสียชีวิต)${isMil(c)&&callNo(c)===1?' — กำลังพลที่เสียชีวิตไม่ต้องติดตามครั้งที่ 2':''} และไม่มีการแจ้งเตือนติดตามอีก`;
+  document.getElementById('safeBox').classList.toggle('hide',f.safe.value!=='bad');
+  document.getElementById('probBox').classList.toggle('hide',f.prob.value!=='yes');
+  document.getElementById('recallDue').classList.toggle('hide',!(pst==='admit'&&document.getElementById('c-recall').checked));
+});
+function openResched(){document.getElementById('resched').classList.remove('hide');document.getElementById('r-dt').focus();}
+document.getElementById('btnNoAnswer').addEventListener('click',openResched);
+document.getElementById('reschedNo').addEventListener('click',()=>document.getElementById('resched').classList.add('hide'));
+document.getElementById('reschedOk').addEventListener('click',()=>{
+  const c=byId(selId), d=new Date(document.getElementById('r-dt').value);
+  if(isNaN(d)){toast('กรุณาเลือกวัน-เวลาติดต่อซ้ำ');return;}
+  c.calls.push({n:callNo(c),h:(new Date(document.getElementById('c-at').value)-NOW)/H,res:'fail',note:document.getElementById('r-why').value,by:document.getElementById('c-by').value});
+  c.dueH=(d-NOW)/H; c.st='retry';
+  go('list'); toast(`นัดติดต่อซ้ำของ ${c.name} เวลา ${fmt(d)} แล้ว — ยังเป็นติดตามครั้งที่ ${callNo(c)} (ไม่นับเป็นครั้งที่ 2)`);
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#m2save')) return;
+  const c=byId(selId), val=document.getElementById('m2s-dt').value;
+  if(!val){toast('กรุณาเลือกวัน-เวลานัดติดตามครั้งที่ 2');return;}
+  c.due2H=(new Date(val)-NOW)/H; renderCall(); toast(`บันทึกวันนัดติดตามครั้งที่ 2 ของ ${c.name} เป็น ${fmt(new Date(val))} แล้ว`);
+});
+document.getElementById('callForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target, c=byId(selId), pst=f.pst.value;
+  if(!pst){toast('กรุณาเลือกสถานะผู้ป่วยปัจจุบัน (ข้อ 4) ก่อนบันทึก');document.getElementById('q4').scrollIntoView({block:'center'});return;}
+  if(f.safe.value==='bad'&&!v('c-safe')){toast('กรุณากรอกรายละเอียดเหตุการณ์ผิดปกติ (ข้อ 2)');document.getElementById('c-safe').focus();return;}
+  if(f.prob.value==='yes'&&!v('c-prob')){toast('กรุณากรอกรายละเอียดปัญหาในการ Refer (ข้อ 5)');document.getElementById('c-prob').focus();return;}
+  if(pst==='unk'){toast('สถานะ "ยังไม่ทราบ" ปิดการติดตามไม่ได้ — กรุณานัดติดตามครั้งถัดไป');openResched();return;}
+  const wasN=callNo(c), recallOn=pst==='admit'&&document.getElementById('c-recall').checked;
+  const rec={n:wasN,h:(new Date(v('c-at'))-NOW)/H,res:'ok',by:v('c-by'),admit:pst==='admit',ward:v('c-ward'),dx:v('c-dx')||c.dx,tx:v('c-tx'),who:v('c-who'),tel:v('c-tel'),
+    safe:f.safe.value==='bad'?'มีเหตุการณ์ผิดปกติ — '+v('c-safe'):'ปลอดภัยดี',prob:f.prob.value==='yes'?'มีปัญหา — '+v('c-prob'):'ไม่มีปัญหา',status:{admit:'Admit',dc:'จำหน่าย',dead:'เสียชีวิต'}[pst]};
+  c.calls.push(rec); let msg;
+  if(recallOn){rec.recall=true;c.st='recall';c.dueH=(new Date(v('c-recalldt'))-NOW)/H;msg=`บันทึกผลแล้ว — ตั้งกำหนดติดตามซ้ำ ${fmt(new Date(v('c-recalldt')))}`;}
+  else if(isMil(c)&&wasN===1&&pst!=='dead'){
+    const m=v('m2-dt'); c.st='mil2'; c.due2H=m?(new Date(m)-NOW)/H:null;
+    msg='บันทึกติดตามครั้งที่ 1 แล้ว — กำลังพลรอติดตามครั้งที่ 2 ('+(m?'นัด '+fmt(new Date(m)):'ยังไม่ได้นัด — พยาบาลเลือกวันเอง')+')';
+  }
+  else{c.st='done';c.doneKind=pst==='dc'?'จำหน่าย':pst==='dead'?'เสียชีวิต':'Admit (ไม่ติดตามซ้ำ)';msg='บันทึกผลแล้ว — ปิดการติดตามอัตโนมัติ ('+c.doneKind+')';}
+  if(c.st==='done'&&pst==='dc'){ renderCall(); window.scrollTo(0,0); toast(msg); return; }
+  if(c.st==='mil2'){ renderCall(); window.scrollTo(0,0); toast(msg); return; }
+  go('list'); toast(msg);
+});
+
+/* ---------- 4) ไทม์ไลน์ ---------- */
+function kv(rows){return `<div class="info-list">${rows.filter(r=>r[1]).map(r=>`<div class="info-row"><div class="info-label">${r[0]}</div><div class="info-value">${esc(r[1])}</div></div>`).join('')}</div>`;}
+function renderTl(){
+  const c=byId(selId);
+  document.getElementById('tlStrip').innerHTML=strip(c); stripStyle(c);
+  document.getElementById('tlCall').classList.toggle('hide',c.st==='done');
+  document.getElementById('tlHv').innerHTML=hvBtn(c,{lg:true,wait:true});
+  let h=`<div class="timeline-item"><span class="timeline-dot"></span><div class="timeline-date">${fmt(at(-c.referH))} · เวร${c.shift}</div><div class="timeline-title">Refer ออกจาก ER <span class="chip chip-primary">บันทึกโดยพยาบาล ER</span></div>${kv([['รพ.ปลายทาง',c.hosp],['ประเภทการส่งต่อ',typeOf(c.type).t],['สถานะผู้ป่วย',(PSTAT[c.pstat]||'')+(c.unit?' · '+c.unit:'')],['สิทธิการรักษา',c.right],['ประวัติแพ้ยา',algText(c)],['Dx',c.dx],['กำหนดติดตามครั้งที่ 1','ภายใน 48 ชม. หลัง Refer — '+fmt(at(FIRST_H-c.referH))],['ที่อยู่ (ตำบล) / เขต',addrOf(c)+' — '+(c.zone==='in_area'?'ในเขต':'นอกเขต')],['เหตุผลส่งต่อ',c.reason],['แพทย์เวร Consult',docLine(c)],['เบอร์ติดต่อผู้ป่วย/ญาติ',c.tel]])}</div>`;
+  c.calls.forEach(x=>{
+    if(x.res==='fail') h+=`<div class="timeline-item"><span class="timeline-dot risk"></span><div class="timeline-date">${fmt(at(x.h))}</div><div class="timeline-title">ติดต่อ รพ.ปลายทางไม่ได้ (ติดตามครั้งที่ ${x.n}) <span class="chip chip-overdue">ติดต่อไม่ได้</span></div>${kv([['ผู้ติดตาม',x.by],['หมายเหตุ',x.note],['การดำเนินการ','นัดติดต่อซ้ำ (ไม่นับเป็นติดตามครั้งที่ 2)']])}</div>`;
+    else h+=`<div class="timeline-item"><span class="timeline-dot ok"></span><div class="timeline-date">${fmt(at(x.h))}</div><div class="timeline-title">ติดตามครั้งที่ ${x.n}${x.recall?' (ติดตามซ้ำระหว่าง Admit)':''} <span class="chip chip-done">ได้ข้อมูล</span></div>${kv([['ผู้ติดตาม',x.by],['Dx หลังส่งต่อ',x.dx],['ความปลอดภัย',x.safe],['การรักษาที่ได้รับ',x.tx],['สถานะผู้ป่วย',x.status||'Admit'+(x.ward?' — '+x.ward:'')],['ปัญหาในการ Refer',x.prob],['ผู้ให้ข้อมูล',x.who],['เบอร์ รพ.ปลายทาง',x.tel]])}</div>`;
+  });
+  if(c.st==='done') h+=`<div class="timeline-item"><span class="timeline-dot ok"></span><div class="timeline-date">${fmt(at(c.calls[c.calls.length-1].h))}</div><div class="timeline-title">ปิดการติดตาม <span class="chip chip-done">ติดตามครบถ้วน</span></div><div class="note ok"><b>${esc(c.doneKind)}</b> — ระบบปิดการติดตามอัตโนมัติ ไม่มีการแจ้งเตือนติดตามอีก${isMil(c)&&c.doneKind==='จำหน่าย'?' (กำลังพล — ติดตามครบ 2 ครั้งแล้ว)':''}</div></div>`;
+  if(c.st==='done'&&c.fwdAt) h+=`<div class="timeline-item"><span class="timeline-dot ok"></span><div class="timeline-date">${fmt(c.fwdAt)}</div><div class="timeline-title">ส่งต่อเยี่ยมบ้าน <span class="chip chip-done">ส่งต่อแล้ว</span></div>${kv([['ส่งโดย',c.fwdBy||''],['สถานะเคสที่ทีมเยี่ยมบ้าน','รอตรวจสอบ — พยาบาลทีมเยี่ยมบ้านเป็นผู้ยืนยันแผนดูแล']])}</div>`;
+  if(c.st==='mil2') h+=`<div class="timeline-item"><span class="timeline-dot future"></span><div class="timeline-date">${c.due2H==null?'ยังไม่ได้นัด':'นัด '+fmt(at(c.due2H))}</div><div class="timeline-title future">ติดตามครั้งที่ 2 ${milTag(c)} (ยังไม่ดำเนินการ) <span class="chip ${ST.mil2.c}">${ST.mil2.t}</span></div><div class="caption">ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวันเอง · ไม่คำนวณเกินกำหนดอัตโนมัติ</div></div>`;
+  else if(c.st!=='done'){
+    h+=`<div class="timeline-item"><span class="timeline-dot future"></span><div class="timeline-date">กำหนด ${fmt(at(c.dueH))}</div><div class="timeline-title future">${c.st==='retry'?'นัดติดต่อซ้ำ · ':''}ติดตามครั้งที่ ${callNo(c)} (ยังไม่ดำเนินการ) <span class="chip ${ST[c.st].c}">${ST[c.st].t}</span></div><div class="caption">${c.dueH<0?'เกินกำหนดมาแล้ว '+dur(c.dueH):'อีก '+dur(c.dueH)}</div></div>`;
+    if(isMil(c)&&callNo(c)===1) h+=`<div class="timeline-item"><span class="timeline-dot future"></span><div class="timeline-date">หลังบันทึกครั้งที่ 1</div><div class="timeline-title future">ติดตามครั้งที่ 2 ${milTag(c)} <span class="chip chip-neutral">เฉพาะกำลังพล</span></div><div class="caption">ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวัน-เวลานัดเอง</div></div>`;
+  }
+  document.getElementById('tlList').innerHTML=h;
+}
+
+/* ---------- ส่งต่อเยี่ยมบ้าน (modal ยืนยัน) ---------- */
+let hvId=null, hvOpener=null;
+function openHv(id){
+  const c=byId(id); if(!c||hvState(c)!=='ready') return;
+  hvId=id; hvOpener=document.activeElement;
+  const last=c.calls[c.calls.length-1];
+  document.getElementById('hvBody').innerHTML=kv([
+    ['ชื่อ-สกุล',c.name],['HN',c.hn],['Dx',last&&last.dx?last.dx:c.dx],
+    ['ที่อยู่ (ตำบล)',addrOf(c)+' — ในเขต'],
+    ['แหล่งที่มาของเคส','ห้องฉุกเฉิน (ER) — กำหนดให้อัตโนมัติ'],
+    ['ผลการติดตามของ ER',`จำหน่าย — ติดตามครั้งที่ ${last.n} เมื่อ ${fmt(at(last.h))}${last.by?' โดย '+last.by:''}${last.tx?' · '+last.tx:''}`]
+  ]);
+  document.getElementById('hvModal').classList.remove('hide');
+  document.getElementById('hvOk').focus();
+}
+function closeHv(){
+  const m=document.getElementById('hvModal'); if(m.classList.contains('hide')) return;
+  m.classList.add('hide'); hvId=null; if(hvOpener&&document.contains(hvOpener)&&hvOpener.focus) hvOpener.focus();
+}
+document.getElementById('hvNo').addEventListener('click',closeHv);
+document.getElementById('hvBack').addEventListener('click',closeHv);
+document.getElementById('hvOk').addEventListener('click',()=>{
+  const c=byId(hvId); if(!c) return;
+  c.fwdAt=new Date(NOW); c.fwdBy=ROLES[role].name;
+  hvOpener=null; closeHv();
+  show(location.hash.slice(1)||'list');
+  toast(`ส่งต่อเยี่ยมบ้านของ ${c.name} แล้ว — สร้างเคสรอตรวจสอบให้ทีมเยี่ยมบ้าน`);
+});
+
+/* ---------- ใบสรุปพิมพ์ (A4 ขาว-ดำ ตามกระดาษ "ติดตามผู้ป่วย Refer out" ของ ER) ---------- */
+const cbI=(l,on)=>`<span class="cbi"><i class="cb${on?' on':''}"></i>${l}</span>`;
+const itm=(l,val,cls='')=>`<span class="it ${cls}"><b class="sh-l">${l}</b><span class="fv">${val?esc(val):''}</span></span>`;
+const wl=n=>'<div class="wl"></div>'.repeat(n);
+const cellV=(val,n=2)=>val?`<div class="fill">${esc(val)}</div>`:wl(n);
+function sheetHtml(c){
+  const P=c||{}, ps=P.pstat;
+  const staff=(P.docs||[]).filter(d=>d.role==='Staff').map(d=>d.name).join(', '), intern=(P.docs||[]).filter(d=>d.role==='Intern').map(d=>d.name).join(', ');
+  const showR2=!c||isMil(c);
+  const recOf=k=>c?(c.calls.filter(x=>x.res==='ok'&&x.n===k).pop()||null):null;
+  const part=(s,i)=>s&&s.startsWith(i)?(s.split(' — ').slice(1).join(' — ')):'';
+  const col=(rec)=>{
+    const safeOk=rec&&(rec.safe||'').startsWith('ปลอดภัย'), safeBad=rec&&(rec.safe||'').startsWith('มีเหตุการณ์');
+    const probNo=rec&&(rec.prob||'').startsWith('ไม่มี'), probYes=rec&&(rec.prob||'').startsWith('มีปัญหา');
+    const stt=rec?(rec.status||(rec.admit?'Admit':'')):'';
+    return [
+      rec?`<div class="fill">${fmt(at(rec.h))} น.</div>`:'<div class="wl">วันที่ ............ เวลา ........ น.</div>',
+      cellV(rec&&rec.by,1),
+      cellV(rec&&[rec.who,rec.tel].filter(Boolean).join(' · '),1),
+      cellV(rec&&rec.dx),
+      cbI('ปลอดภัยดี',safeOk)+cbI('มีเหตุการณ์ผิดปกติ',safeBad)+(safeBad?`<div class="fill">${esc(part(rec.safe,'มีเหตุการณ์'))}</div>`:(rec?'':wl(1))),
+      cellV(rec&&rec.tx),
+      cbI('Admit',stt==='Admit')+cbI('จำหน่าย',stt==='จำหน่าย')+cbI('เสียชีวิต',stt==='เสียชีวิต')+`<div class="fill">${stt==='Admit'&&rec.ward?'หอผู้ป่วย: '+esc(rec.ward):(rec?'':'หอผู้ป่วย (ถ้า Admit): ....................')}</div>`,
+      cbI('ไม่มีปัญหา',probNo)+cbI('มีปัญหา',probYes)+(probYes?`<div class="fill">${esc(part(rec.prob,'มีปัญหา'))}</div>`:(rec?'':wl(1)))
+    ];
+  };
+  const r1=recOf(1), r2=recOf(2), c1=col(r1), c2=showR2?col(r2):null;
+  const labels=['วัน-เวลาที่ติดตาม','ผู้ติดตาม','ผู้ให้ข้อมูล รพ.ปลายทาง / เบอร์โทร','1. การวินิจฉัยหลังส่งต่อ','2. ความปลอดภัยระหว่างส่งต่อ','3. การรักษาที่ได้รับ','4. สถานะผู้ป่วย','5. ปัญหาการ Refer / Feedback'];
+  const hd1=`ติดตามครั้งที่ 1<small>ภายใน 48 ชม. หลัง Refer${c?' — '+fmt(at(FIRST_H-c.referH))+' น.':''}</small>`;
+  const hd2=`ติดตามครั้งที่ 2 (เฉพาะกำลังพล)<small>ยังไม่มีเกณฑ์กำหนด — พยาบาลเลือกวันเอง${c&&c.due2H!=null?' · นัด '+fmt(at(c.due2H))+' น.':''}</small>`;
+  const tbl=`<table class="sh-tab"><thead><tr><th style="width:${showR2?'22%':'27%'}">หัวข้อการติดตาม</th><th>${hd1}</th>${showR2?`<th>${hd2}</th>`:''}</tr></thead><tbody>${labels.map((l,i)=>`<tr><th scope="row">${l}</th><td>${c1[i]}</td>${showR2?`<td>${c2[i]}</td>`:''}</tr>`).join('')}</tbody></table>`;
+  const sign=(k,rec)=>`<div><div class="sl"></div>ลงชื่อ ........................................ ผู้ติดตาม${showR2?' (ครั้งที่ '+k+')':''}<br>( ${rec&&rec.by?esc(rec.by):'..........................................'} )<br>วันที่ ${rec?fmt(at(rec.h)).split(' ').slice(0,3).join(' '):'.........../.........../...........'}</div>`;
+  const pcb=[['civilian','ประชาชน'],['military','กำลังพล'],['military_family','ครอบครัวกำลังพล'],['retired','ทหารบำนาญ'],['retired_family','ครอบครัวทหารบำนาญ']].map(([k,l])=>cbI(l,ps===k)).join('');
+  const shiftC=['เช้า','บ่าย','ดึก'].map(s=>cbI('เวร'+s,P.shift===s)).join('');
+  const typeC=TYPES.map(t=>cbI(t.s,c&&P.type===t.k)).join('');
+  return `<h2 class="sh-title">ติดตามผู้ป่วย Refer out</h2>
+  <div class="sh-sub">ห้องอุบัติเหตุและฉุกเฉิน (ER)</div>
+  <div class="sh-line"><b class="sh-l">Visit ER</b>${shiftC}${itm('เวลา',c?P.vt+' น.':'','g1')}${itm('Refer รพ.',P.hosp,'g2')}</div>
+  <div class="sh-line">${itm('วัน-เวลา Refer',c?fmt(at(-P.referH))+' น.':'','g2')}<span><b class="sh-l">ประเภท</b> ${typeC}</span></div>
+  <div class="sh-line">${itm('ชื่อ-สกุล',P.name,'g3')}${itm('อายุ',c?P.age+' ปี':'','g1')}${itm('HN',P.hn,'g1')}</div>
+  <div class="sh-line">${itm('สิทธิการรักษา',P.right,'g2')}${itm('เลขบัตรประชาชน',P.cid,'g2')}</div>
+  <div class="sh-line"><b class="sh-l">สถานะผู้ป่วย</b>${pcb}</div>
+  <div class="sh-line">${itm('หน่วยต้นสังกัด (กรณีกำลังพล/ทหารบำนาญ/ครอบครัว)',P.unit,'full')}</div>
+  <div class="sh-line">${itm('ที่อยู่ปัจจุบัน',c?[P.house,addrOf(c)].filter(Boolean).join(' '):'','g3')}<span>${cbI('ในเขต',c&&P.zone==='in_area')}${cbI('นอกเขต',c&&P.zone==='out_area')}</span></div>
+  <div class="sh-line">${itm('เบอร์โทร',P.tel,'g2')}${itm('ชื่อญาติ',P.cg,'g2')}${itm('ความสัมพันธ์',P.rel,'g2')}</div>
+  <div class="sh-line"><b class="sh-l">ประวัติแพ้ยา</b>${cbI('ไม่มี',c&&P.alg==='none')}${cbI('ไม่ทราบ',c&&P.alg==='unknown')}${cbI('มี ระบุ',c&&P.alg==='yes')}${itm('',P.alg==='yes'?P.algD:'','g2')}</div>
+  <div class="sh-line">${itm('CC',P.cc,'full')}</div>
+  <div class="sh-line">${itm('Dx',P.dx,'g3')}${itm('U/D',P.ud,'g2')}</div>
+  <div class="sh-line"><b class="sh-l">สถานะการรักษาเดิม</b>${itm('รักษาที่ รพ.',P.oh,'g2')}${cbI('รักษาสม่ำเสมอ',c&&P.tx===0)}${cbI('ขาดยา',c&&P.tx===1)}${cbI('Loss F/U',c&&P.tx===2)}</div>
+  <div class="sh-line"><b class="sh-l">แพทย์เวร Consult</b>${itm('Staff',staff,'g2')}${itm('Intern',intern,'g2')}</div>
+  <div class="sh-line">${itm('เหตุผลการส่งต่อ',P.reason,'full')}</div>
+  <div class="sh-sec">ผลการติดตาม</div>
+  ${tbl}
+  <div class="sh-sign">${sign(1,r1)}${showR2?sign(2,r2):''}</div>
+  <div class="sh-foot"><span>หน่วยงาน: ห้องอุบัติเหตุและฉุกเฉิน (ER) · ระบบ Chira Continuity Care (Triple C)</span><span>พิมพ์เมื่อ ${fmt(NOW)} น. · พิมพ์โดย ${esc(ROLES[role].name)} · ข้อมูลตัวอย่างสมมติ</span></div>`;
+}
+let prOpener=null;
+function openPrint(id){
+  const c=id?byId(id):null; prOpener=document.activeElement;
+  document.getElementById('sheet').innerHTML=sheetHtml(c);
+  document.getElementById('prSub').textContent=c?`${c.name} · HN ${c.hn} · A4 แนวตั้ง ขาว-ดำ`:'ใบเปล่าสำหรับเขียนด้วยมือ · A4 แนวตั้ง ขาว-ดำ';
+  document.getElementById('prModal').classList.remove('hide'); document.body.classList.add('is-printing');
+  document.getElementById('prPrint').focus();
+}
+function closePrint(){
+  const m=document.getElementById('prModal'); if(m.classList.contains('hide')) return;
+  m.classList.add('hide'); document.body.classList.remove('is-printing'); if(prOpener&&document.contains(prOpener)&&prOpener.focus) prOpener.focus();
+}
+document.getElementById('prClose').addEventListener('click',closePrint);
+document.getElementById('prBack').addEventListener('click',closePrint);
+document.getElementById('prPrint').addEventListener('click',()=>window.print());
+document.addEventListener('click',e=>{ const p=e.target.closest('[data-print]'); if(p){e.preventDefault();e.stopPropagation();openPrint(+p.dataset.print);} });
+
+/* start */
+renderList();
+applyRole();
+</script>
+</body>
+</html>

@@ -11,6 +11,9 @@ class Ward extends Model
 {
     use HasFactory;
 
+    /** ชื่อหน่วยงานห้องฉุกเฉิน (ตาม migration 2026_10_05 / WardSeeder) — ใช้ตัดสินสิทธิ์โมดูล Refer out */
+    public const EMERGENCY_ROOM_NAME = 'ห้องฉุกเฉิน';
+
     protected $fillable = [
         'name',
         'is_active',

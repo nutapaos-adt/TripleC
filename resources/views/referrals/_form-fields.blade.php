@@ -97,7 +97,7 @@
     <div class="field">
         <label>สถานะผู้ป่วย</label>
         <select name="patient_status" id="patient_status" required>
-            @foreach (\App\Models\Referral::PATIENT_STATUS_LABELS as $value => $label)
+            @foreach (\App\Models\Referral::patientStatusChoices() as $value => $label)
                 <option value="{{ $value }}" @selected(old('patient_status', $referral?->patient_status ?? 'civilian') === $value)>{{ $label }}</option>
             @endforeach
         </select>

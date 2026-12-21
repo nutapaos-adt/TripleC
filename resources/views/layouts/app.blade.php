@@ -41,11 +41,12 @@
                         @php
                             $inVisitResults = request()->routeIs('ward.visit-results');
                             $inFollowUpList = request()->routeIs('follow-up-plans.index');
-                            $searchAction = $inVisitResults ? route('ward.visit-results') : ($inFollowUpList ? route('follow-up-plans.index') : route('referrals.index'));
+                            $inErRefers = request()->routeIs('er-refers.*');
+                            $searchAction = $inVisitResults ? route('ward.visit-results') : ($inFollowUpList ? route('follow-up-plans.index') : ($inErRefers ? route('er-refers.index') : route('referrals.index')));
                         @endphp
                         <form method="GET" action="{{ $searchAction }}" class="topbar-search" role="search">
                             <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                            <input type="search" name="q" value="{{ (request()->routeIs('referrals.index') || $inVisitResults || $inFollowUpList) ? request('q') : '' }}" placeholder="ค้นหาชื่อผู้ป่วยหรือ HN" aria-label="ค้นหาผู้ป่วยด้วยชื่อ HN หรือเบอร์โทร" maxlength="60">
+                            <input type="search" name="q" value="{{ (request()->routeIs('referrals.index') || request()->routeIs('er-refers.index') || $inVisitResults || $inFollowUpList) ? request('q') : '' }}" placeholder="ค้นหาชื่อผู้ป่วยหรือ HN" aria-label="ค้นหาผู้ป่วยด้วยชื่อ HN หรือเบอร์โทร" maxlength="60">
                         </form>
 
                         <div class="topbar-right">
